@@ -330,7 +330,7 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
       amount: 49.9,
       planName: 'Pro',
       billingCycle: 'MONTHLY',
-      provider: 'stripe',
+      provider: 'mercadopago',
       paymentDate,
     });
 
@@ -346,6 +346,26 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
     const html: string = enqueue.mock.calls[0][0].html;
     expect(html).toContain('Pro');
     expect(html).toMatch(/R\$\s*49,90/);
+  });
+
+  it('sendPaymentFailedEmail e sendPaymentAlertEmail: type e dedupeKey', async () => {
+    const { service, enqueue } = build();
+
+    await service.sendPaymentFailedEmail({
+      to: 'a@b.c',
+      providerPaymentId: '123',
+      status: 'rejected',
+    });
+    await service.sendPaymentAlertEmail({ to: 'dono@b.c', kind: 'chargeback', reference: '123' });
+
+    expect(enqueue.mock.calls[0][0]).toMatchObject({
+      type: 'billing.payment-failed',
+      dedupeKey: '123:rejected',
+    });
+    expect(enqueue.mock.calls[1][0]).toMatchObject({
+      type: 'billing.payment-alert',
+      dedupeKey: 'chargeback:123',
+    });
   });
 
   it('sendPlanChangedEmail: dedupeKey = <paymentId>:<planId antigo>:<planId novo>', async () => {
@@ -418,7 +438,7 @@ describe('MailService — e-mails de cobrança (billing-emails)', () => {
         amount: 10,
         planName: 'Pro',
         billingCycle: 'MONTHLY',
-        provider: 'stripe',
+        provider: 'mercadopago',
         paymentDate: new Date(),
       }),
     ).resolves.toBeUndefined();

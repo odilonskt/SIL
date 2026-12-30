@@ -87,7 +87,7 @@ Produza `openspec/security/br-coverage.md` com **uma linha por regra `BR-*`** cu
 - `BR-LINK-006` — `GET /public-api/products/random` devolve link monetizado de outro usuário
 - `BR-PAY-005` — Webhook do MP perde aprovação de Pix/boleto (`pending` grava evento e bloqueia `approved`)
 - `BR-PAY-008` — Valor/moeda pagos não são validados na ativação
-- `BR-PAY-010` — Stripe cobra os mesmos centavos em qualquer moeda
+- `BR-PAY-004` — webhook do Mercado Pago só com assinatura válida
 - `BR-PAY-011` — Plano vencido não volta ao FREE, bloqueia até links
 - `BR-PAY-012` — Estorno/chargeback mantêm plano pago
 - `BR-PAY-015` — `api-key.guard` ignora `expiresAt` da assinatura
@@ -109,7 +109,7 @@ Produza `openspec/security/br-coverage.md` com **uma linha por regra `BR-*`** cu
 
 Se alguma dessas regras já foi corrigida desde o levantamento (2026-11-06), **anote a evidência** e atualize o status no catálogo.
 
-Saída adicional: `openspec/security/backend-attack-surface.md` (superfícies: `/auth`, `/2fa`, `/payments`, `/public-api`, `/automation`, webhooks de MP/Stripe/Telegram/Discord, publishers BullMQ, `content/ai-generate`, `/marketplace/preview`) e `openspec/security/threat-model.md` (STRIDE por superfície, referenciando `BR-XXX` em cada ameaça).
+Saída adicional: `openspec/security/backend-attack-surface.md` (superfícies: `/auth`, `/2fa`, `/payments`, `/public-api`, `/automation`, webhooks de Mercado Pago/Telegram/Discord, publishers BullMQ, `content/ai-generate`, `/marketplace/preview`) e `openspec/security/threat-model.md` (STRIDE por superfície, referenciando `BR-XXX` em cada ameaça).
 
 ---
 

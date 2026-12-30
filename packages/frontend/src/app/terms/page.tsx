@@ -43,9 +43,15 @@ const sections: LegalSection[] = [
     ],
   },
   {
-    title: "6. Assinaturas e pagamentos",
+    title: "6. Planos, pagamentos, cancelamento e reembolso",
     paragraphs: [
-      "Planos pagos são cobrados de forma recorrente conforme o ciclo escolhido, processados por um provedor de pagamentos terceiro. Você pode cancelar sua assinatura a qualquer momento; o acesso aos recursos do plano permanece até o fim do período já pago.",
+      "Os preços são em reais (BRL) e aparecem antes do pagamento. Cada compra de plano vale um período de 30 dias (mensal) ou 365 dias (anual). Não há renovação automática nem cobrança recorrente: para continuar, você paga de novo.",
+      "O pagamento é processado pelo Mercado Pago (cartão, Pix ou boleto), e o SIL não recebe os dados do seu cartão. O plano é liberado quando o Mercado Pago confirma o pagamento; Pix e boleto podem levar mais tempo.",
+      "Renovar o mesmo plano antes do fim soma o novo período ao que resta. Ao trocar de plano ou de ciclo, o período novo começa na confirmação do pagamento e os dias que restavam do anterior não são somados.",
+      "Você pode cancelar sua assinatura a qualquer momento em Assinatura e pagamentos; o acesso aos recursos do plano permanece até o fim do período já pago, e depois a conta volta ao plano Grátis. O cancelamento, por si só, não devolve o valor pago.",
+      "Direito de arrependimento: se você é consumidor, pode desistir da compra em até 7 dias contados da contratação ou do recebimento do serviço, com devolução dos valores pagos, atualizados (art. 49 do Código de Defesa do Consumidor). Peça pelo canal de contato da seção 14 ou abra um chamado em Ajuda.",
+      "Outros casos de reembolso: [a definir: política de reembolso]. Quando um pagamento é devolvido ou contestado, o acesso ou o saldo que ele liberou pode ser removido.",
+      "Pacotes de posts extras são uma compra única, não uma assinatura. A quantidade e a validade aparecem antes do pagamento, e o saldo não usado expira ao fim da validade.",
     ],
   },
   {
@@ -69,7 +75,8 @@ const sections: LegalSection[] = [
   {
     title: "10. Suspensão e encerramento",
     paragraphs: [
-      "Podemos suspender ou encerrar contas que violem estes Termos, em especial as regras de uso aceitável da seção 4. Você pode encerrar sua conta a qualquer momento.",
+      "Podemos suspender ou encerrar contas que violem estes Termos, em especial as regras de uso aceitável da seção 4.",
+      "Você pode encerrar sua conta a qualquer momento, pedindo pelo canal de contato da seção 14 (ainda não há botão para isso). O destino dos dados está na Política de Privacidade.",
     ],
   },
   {
@@ -99,7 +106,10 @@ const sections: LegalSection[] = [
   },
   {
     title: "14. Contato",
-    paragraphs: ["Dúvidas sobre estes Termos: [e-mail de contato a definir]."],
+    paragraphs: [
+      "O serviço é oferecido por [a definir: razão social ou nome do responsável], CNPJ ou CPF [a definir], endereço [a definir].",
+      "Dúvidas sobre estes Termos: [a definir: e-mail de contato].",
+    ],
   },
 ];
 

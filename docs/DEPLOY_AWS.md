@@ -73,7 +73,7 @@ streaming que pode ficar sem bytes enquanto o modelo pensa; o teto da execução
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (32+).
 - Sem erro no boot, mas quebram em produção se faltarem: `REDIS_URL` (cai em `localhost:6379`: filas e rate limit
   param), `CREDENTIAL_ENCRYPTION_KEY` (sem ela o cadastro de canais é recusado), `FRONTEND_URL` (CORS, links de e-mail),
-  `API_BASE_URL` (webhooks), chaves e `*_WEBHOOK_SECRET` da Stripe, `SMTP_*`.
+  `API_BASE_URL` (webhooks), `MERCADOPAGO_ACCESS_TOKEN`, `*_WEBHOOK_SECRET`, `SMTP_*`.
 - Lista completa: `packages/backend/src/config/env.schema.ts` e [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md).
 - `TRUST_PROXY_HOPS=1` (atrás só do ALB). Se a porta 3001 ficar exposta fora do ALB, qualquer um forja
   `X-Forwarded-For` e fura o limite por IP.
@@ -82,20 +82,20 @@ streaming que pode ficar sem bytes enquanto o modelo pensa; o teto da execução
 - Os workers do BullMQ rodam no mesmo processo da API: mínimo de uma tarefa sempre de pé.
 - O cookie de login é `sameSite: strict`: o navegador só fala com o Worker da Cloudflare, que repassa `/api/v1` ao ALB (DEPLOY_CLOUDFLARE.md).
 
-## Segredos (bots, Stripe, pagamentos): conceito
+## Segredos (bots e pagamentos): conceito
 
 | Onde | O que guarda |
 | --- | --- |
-| `.env` local | só desenvolvimento, com chaves de **teste** (Stripe `sk_test_`, bots de teste). Nunca commitado, nunca com chave live. |
-| AWS Secrets Manager (`sil/prod/app`) | produção: `JWT_SECRET`, `JWT_COOKIE_ENCRYPTION_KEY`, `LOG_PII_HMAC_KEY`, `CREDENTIAL_ENCRYPTION_KEY`, tokens dos bots (Telegram, Discord), `TELEGRAM_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `DATABASE_URL`, `REDIS_URL`, `SMTP_USER`, `SMTP_PASSWORD`, `GEMINI_API_KEY`. Injetados na tarefa pela task definition (`secrets`). |
+| `.env` local | só desenvolvimento, com chaves de **teste** (Mercado Pago de teste, bots de teste). Nunca commitado, nunca com chave live. |
+| AWS Secrets Manager (`sil/prod/app`) | produção: `JWT_SECRET`, `JWT_COOKIE_ENCRYPTION_KEY`, `LOG_PII_HMAC_KEY`, `CREDENTIAL_ENCRYPTION_KEY`, tokens dos bots (Telegram, Discord), `TELEGRAM_WEBHOOK_SECRET`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `PAYMENT_ALERT_EMAIL`, `DATABASE_URL`, `REDIS_URL`, `SMTP_USER`, `SMTP_PASSWORD`, `GEMINI_API_KEY`. Injetados na tarefa pela task definition (`secrets`). |
 | GitHub (vars) | só identificadores não secretos (ARNs, nomes, URLs). Nenhum segredo de aplicação. |
 
 Variáveis **não secretas** vão direto na task definition do backend: `NODE_ENV=production`, `TRUST_PROXY_HOPS=1`,
 `API_BASE_URL=https://api.<dominio>`, `FRONTEND_URL=<URL do Worker>` (variável `frontend_url` do Terraform), `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
 `MAIL_FROM` (o `EMAIL_PROVIDER` só aceita `smtp`; Amazon SES funciona pela interface SMTP).
 
-Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; Stripe live e test nunca se misturam
-(o webhook secret é do endpoint live); chave Stripe restrita ao que o app usa; rotacione tokens de bot e chaves da Stripe
+Regras: a execution role lê só o ARN desse segredo; a imagem não contém segredo; credenciais de produção e de teste nunca se misturam
+(o webhook secret é do endpoint live); rotacione tokens de bot e do Mercado Pago
 se houver suspeita de vazamento (a `CREDENTIAL_ENCRYPTION_KEY` rotaciona pelo procedimento abaixo, sem perder as credenciais já salvas).
 O wizard `scripts/wizard-aws-migracao.sh` cadastra tudo com entrada oculta, sem deixar o valor em disco nem na linha de comando.
 
@@ -182,7 +182,7 @@ ElastiCache ~12, WAF ~9, IPv4 público ~15, resto ~5. Orçamento e anomalia: `co
 
 - **Painel** `sil-producao` (CloudWatch, `dashboard.tf`): ALB (requisições, 5xx, p95, alvos saudáveis), WAF bloqueios, ECS CPU/memória, RDS CPU/conexões/espaço, Redis memória/conexões. Alarme novo `sil-alb-latencia-p95` (p95 > 2 s por 15 min). Custo: centavos. Desfazer: apague `dashboard.tf` e aplique.
 - **Performance Insights do RDS não foi ligado**: a classe padrão `db.t4g.micro` não o suporta (a AWS recusa e o apply falharia). Ligue só ao subir `db_instance_class`.
-- **Ordem (a dona executa; nada é automático):** 1) merge na `main` e o workflow Deploy publica a imagem com `/status/live`; 2) preencha `alert_emails` no `terraform.tfvars`; 3) `terraform plan` e confira (EFS access point do canvas, nova task definition, WAF, painel, alarme, `STRIPE_ENABLED_CURRENCIES=brl`); 4) `terraform apply`; 5) confirme o e-mail do SNS e abra o painel.
+- **Ordem (a dona executa; nada é automático):** 1) merge na `main` e o workflow Deploy publica a imagem com `/status/live`; 2) preencha `alert_emails` no `terraform.tfvars`; 3) `terraform plan` e confira (EFS access point do canvas, nova task definition, WAF, painel, alarme); 4) `terraform apply`; 5) confirme o e-mail do SNS e abra o painel.
 
 ## Depois do primeiro deploy
 
@@ -210,9 +210,9 @@ Fonte: `packages/backend/src/config/env.schema.ts` (Zod). Valores reais só no c
 | Segurança | `LOG_PII_HMAC_KEY` | Obrigatória | 32 ou mais caracteres (`openssl rand -hex 32`). Hash do e-mail nos logs e na fila |
 | Segurança | `TRUST_PROXY_HOPS` | Recomendada | `1` atrás do nginx ou do ALB, com a porta 3001 fechada ao público |
 | Google OAuth2 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Opcionais no schema | Sem elas o login com Google fica desligado. Se o produto oferece esse login, defina as três |
-| Stripe | `STRIPE_SECRET_KEY` | Opcional | Sem ela não há cobrança |
-| Stripe | `STRIPE_WEBHOOK_SECRET` | Obrigatória se houver `STRIPE_SECRET_KEY` | Valida a assinatura do webhook |
-| Stripe | `STRIPE_ENABLED_CURRENCIES`, `STRIPE_TAX_ENABLED`, `STRIPE_CHECKOUT_TTL_MINUTES`, `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Opcionais | Têm padrão |
+| Mercado Pago | `MERCADOPAGO_ACCESS_TOKEN` | Opcional | Sem ela não há cobrança |
+| Mercado Pago | `MERCADOPAGO_WEBHOOK_SECRET` | Obrigatória se houver `MERCADOPAGO_ACCESS_TOKEN` | Valida a assinatura do webhook |
+| Mercado Pago | `PAYMENT_ALERT_EMAIL` | Obrigatória se houver `MERCADOPAGO_ACCESS_TOKEN` | Recebe os alertas de pagamento |
 | IA | `GEMINI_API_KEY` | Opcional | Sem ela a geração de texto com IA fica desligada |
 | IA | `GEMINI_CONTENT_MODEL`, `AI_*` (limite por minuto, cache, tokens, prazo, teto de custo) | Opcionais | Têm padrão; `AI_COST_CEILING_CENTS` não tem teto se faltar |
 | Bots | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opcionais | Sem o token, o canal Telegram fica desligado |

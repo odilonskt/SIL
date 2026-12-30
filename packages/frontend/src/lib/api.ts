@@ -545,3 +545,29 @@ export const getAiMonitoring = async () =>
 
 export const getHealthMonitoring = async () =>
   (await api.get<HealthMonitoring>("/admin/monitoring/health")).data;
+
+// --- Funil de vendas ---
+
+export type FunnelStep = "pricing_view" | "subscribe_click";
+
+/**
+ * Contagem anônima de acessos, sem esperar resposta. `rawApi` porque um erro aqui (inclusive 401) não pode
+ * redirecionar nem atrapalhar o clique.
+ */
+export function trackFunnelStep(step: FunnelStep): void {
+  void rawApi.post("/payments/funnel", { step }).catch(() => {});
+}
+
+export interface SalesFunnel {
+  days: number;
+  pricingViews: number;
+  subscribeClicks: number;
+  checkoutsCreated: number;
+  paid: number;
+  pending: number;
+  failed: number;
+  expired: number;
+}
+
+export const getSalesFunnel = async () =>
+  (await api.get<SalesFunnel>("/payments/admin/funnel", { params: { days: 30 } })).data;

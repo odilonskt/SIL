@@ -196,7 +196,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | ID | Nome | Status | Evidência | Prior. | OS |
 |---|---|---|---|---|---|
 | BR-REF-001 | Desconto só no servidor e só na primeira compra | implementada | `referrals/referrals.service.ts:69-99` | P0 | |
-| BR-REF-002 | Conversão uma vez por indicado | parcial | `payments/payments.service.ts:209-266,309-315` | P1 | sim |
+| BR-REF-002 | Conversão uma vez por indicado | parcial | `payments/application/payments.service.ts` (`conversionOf`) | P1 | sim |
 | BR-REF-003 | Código de indicação | implementada | `referrals/referral-code.util.ts:4-14` | P2 | |
 | BR-REF-004 | Validação pública sem enumeração | implementada | `referrals/referrals.controller.ts:21-26` | P1 | |
 | BR-REF-005 | Captura no cadastro | parcial | `auth/auth.service.ts:197-215` | P2 | |
@@ -209,26 +209,27 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 |---|---|---|---|---|---|
 | BR-PAY-001 | Assinatura válida | implementada | `shared/plan-access/plan-access.service.ts:10-20` | P0 | |
 | BR-PAY-002 | Primeira assinatura no cadastro (FREE, ou o teste grátis da BR-PAY-022) | implementada | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`) | P1 | |
-| BR-PAY-003 | Checkout com usuário e preço do servidor | implementada | `payments/payments.service.ts:121-160` | P0 | |
-| BR-PAY-004 | Webhook só com assinatura válida | parcial | `payments/providers/stripe.provider.ts` (`constructEvent`; o Mercado Pago foi removido, #100) | P0 | |
-| BR-PAY-005 | Webhook idempotente sem perder aprovação | contraditória | `payments/payments.service.ts:58-80` | P0 | sim |
+| BR-PAY-003 | Checkout com usuário e preço do servidor | implementada | `payments/application/payments.service.ts` | P0 | |
+| BR-PAY-004 | Webhook só com assinatura válida | implementada | `payments/infrastructure/mercadopago-signature.ts` | P0 | |
+| BR-PAY-005 | Webhook idempotente sem perder aprovação | implementada | `payments/application/payments.service.ts` (`processEvent`) | P0 | |
 | BR-PAY-006 | Cota de publicações | contraditória | `shared/plan-access/plan-access.service.ts:172-198` | P0 | sim |
-| BR-PAY-007 | Período da assinatura | parcial | `payments/payments.service.ts:268-325` | P1 | |
-| BR-PAY-008 | Valor e moeda pagos conferem com o plano | ausente | `payments/payments.service.ts:209-307` | P0 | sim |
-| BR-PAY-009 | Webhook do Stripe | parcial | `payments/payments.service.ts:169-266` | P1 | |
-| BR-PAY-010 | Moeda e preço por moeda | contraditória | `payments/dto/create-checkout.dto.ts:26-35` | P0 | sim |
-| BR-PAY-011 | Vencimento volta ao FREE | implementada | `shared/plan-access/plan-access.service.ts` (`expireOverdueSubscriptions`); job `expire-subscriptions` a cada 5 min, com ou sem Stripe | P1 | |
-| BR-PAY-012 | Estorno e chargeback | ausente | `payments/payments.service.ts:74` | P1 | sim |
-| BR-PAY-013 | Pagamento sem plano correspondente | parcial | `payments/payments.service.ts:268-280` | P1 | |
+| BR-PAY-007 | Período da assinatura | implementada | `payments/domain/payment-rules.ts` (`renewalPeriod`) | P1 | |
+| BR-PAY-008 | Valor e moeda pagos conferem com o plano | implementada | `payments/application/payments.service.ts` (`applyConfirmed`) | P0 | |
+| BR-PAY-009 | Webhook do Mercado Pago | implementada | `payments/application/payments.service.ts` | P1 | |
+| BR-PAY-010 | Moeda (só BRL) | implementada | `payments/presentation/dto/create-checkout.dto.ts` | P0 | |
+| BR-PAY-011 | Vencimento volta ao FREE | implementada | `shared/plan-access/plan-access.service.ts` (`expireOverdueSubscriptions`); job `expire-subscriptions` a cada 5 min, com ou sem Mercado Pago | P1 | |
+| BR-PAY-012 | Estorno e chargeback | implementada | `payments/application/payments.service.ts` (`applyReversed`) | P1 | |
+| BR-PAY-013 | Pagamento sem plano correspondente | implementada | `payments/application/payments.service.ts` (`applyEvent`) | P1 | |
 | BR-PAY-014 | Gate de automação | implementada | `automation/guards/plan-feature.guard.ts:13-19` | P0 | |
 | BR-PAY-015 | Acesso à API por plano | parcial | `api-keys/guards/api-key.guard.ts:75` | P1 | sim |
-| BR-PAY-016 | Catálogo público de planos | implementada | `payments/payments.controller.ts:26-30` | P3 | |
+| BR-PAY-016 | Catálogo público de planos | implementada | `payments/presentation/payments.controller.ts` | P3 | |
 | BR-PAY-017 | Membros de equipe | ausente | `prisma/schema.prisma:326-345` | P3 | |
 | BR-PAY-018 | Valor monetário exato | parcial | `prisma/schema.prisma:351-366` | P2 | |
 | BR-PAY-019 | Upgrade, downgrade e cancelamento | parcial | — | P2 | Cancelar e reativar implementados; troca de plano ainda não |
 | BR-PAY-020 | Risco por IP no pagamento | ausente | `auth/examples/ip-validation-usage.example.ts` | P3 | |
-| BR-PAY-021 | Compra do pacote de posts extras (Stripe, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/payments.service.ts` (`createPublicationPackCheckout`, `confirmStripePack`, `applyPackReversed`); `payments/utils/publication-pack-offer.ts` | P1 | sim |
+| BR-PAY-021 | Compra do pacote de posts extras (Mercado Pago, pagamento único) | parcial (preço do pacote de 1 mês pendente do dono) | `payments/application/payments.service.ts` (`createPublicationPackCheckout`, `confirmPack`, `applyPackReversed`); `payments/domain/publication-pack-offer.ts` | P1 | sim |
 | BR-PAY-022 | Teste grátis do Profissional no cadastro | implementada (prazo provisório: 7 dias, pedido do time em 2026-12-19; confirmar com o dono) | `shared/plan-access/plan-access.service.ts` (`assignFreePlan`, `signupTrial`); env `SIGNUP_TRIAL_DAYS` | P1 | |
+| BR-PAY-023 | Funil de vendas (contadores anônimos) | implementada | `payments/application/sales-funnel.service.ts` | P3 | |
 
 ## Métricas ([ANALYTICS.md](ANALYTICS.md))
 
@@ -279,10 +280,6 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 
 | Regra | Por quê | Change existente |
 |---|---|---|
-| BR-PAY-005 | Pix/boleto: `pending` grava o evento e a aprovação seguinte é descartada; plano nunca ativa | `fix-payment-webhook-idempotency` |
-| BR-PAY-008 | Plano é ativado com qualquer valor e moeda pagos | `fix-payment-webhook-idempotency` |
-| BR-PAY-010 | Stripe cobra os mesmos centavos em qualquer moeda escolhida pelo cliente | — (#100, #342) |
-| BR-PAY-012 | Estorno e chargeback mantêm o plano pago | `fix-payment-webhook-idempotency` |
 | BR-PAY-011 | Plano vencido não volta ao FREE e bloqueia tudo | — (#93) |
 | BR-PAY-006 | Cota conta rascunho e não é atômica, ao contrário do doc | — (#63) |
 | BR-PAY-015 | API continua liberada após vencimento da assinatura | `harden-api-keys-and-pii-retention` (#75) |
@@ -310,12 +307,11 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-CAMP-010 | Campanha não pausa quando o plano vence ou a conexão cai | — (#69) |
 | BR-CONT-001 | Saída da IA sem validação (o "de/por" invertido e os presets com afirmação sem dado já foram corrigidos) | — |
 | BR-ANLT-008 | Cliques de campanha contados em dobro; `ctr` não é CTR | — (#106) |
-| BR-REF-002 | Stripe não registra conversão de indicação | — |
 | BR-SEC-006, BR-SEC-007 | Logs com IP sem prazo; sem exportação/exclusão LGPD | `harden-api-keys-and-pii-retention` (parte), #78 |
 
 ## Documentado, não implementado (resumo)
 
-- `fix-payment-webhook-idempotency`, `fix-oauth-account-takeover`, `harden-two-factor`, `harden-auth-input-policy`,
+- `fix-oauth-account-takeover`, `harden-two-factor`, `harden-auth-input-policy`,
   `enforce-account-deactivation`, `harden-api-keys-and-pii-retention`, `fix-cross-user-data-exposure`,
   `fix-telegram-link-binding`, `add-email-login-otp`, `adicionar-temu-awin`, `add-home-featured-offers`,
   `add-marketplace-provider-contract-tests`, `polish-products-affiliate-links`: sem código.
@@ -330,7 +326,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 Shopee/Rakuten com conta da plataforma; Awin (outras) aceita qualquer URL; cotas de links (10/100/ilimitado) e de IA;
 IP do clique em claro por 90 dias; regex de bot inclui pré-visualização de WhatsApp/Telegram; pesos da pontuação de
 oferta; feed público SAAS_FEED; resposta do bot do Telegram em grupos; rehash bcrypt → Argon2id; alerta de novo
-dispositivo; papel lido do banco; sessões revogadas na troca de papel; Stripe completo (tarefas não marcadas).
+dispositivo; papel lido do banco; sessões revogadas na troca de papel; checkout do Mercado Pago (BR-PAY).
 
 ## Changes implementadas com tarefas desmarcadas
 

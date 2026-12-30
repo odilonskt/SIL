@@ -27,7 +27,12 @@
   },
   "Monitor": {
     "emptyBlocked": "지금은 모니터를 만들 수 없습니다.",
-    "done": { "created": "모니터를 만들었습니다.", "paused": "모니터를 일시중지했습니다.", "resumed": "모니터를 다시 시작했습니다.", "deleted": "모니터를 삭제했습니다." },
+    "done": {
+      "created": "모니터를 만들었습니다.",
+      "paused": "모니터를 일시중지했습니다.",
+      "resumed": "모니터를 다시 시작했습니다.",
+      "deleted": "모니터를 삭제했습니다."
+    },
     "emptyHint": "모니터를 만들면 특가 출처를 지켜보고 내 채널에 게시할 수 있습니다.",
     "intro": "모니터는 선택한 출처를 읽고 발송 한도 안에서 채널에 게시합니다. 판매는 보장되지 않습니다.",
     "usage": "모니터 {max}개 중 {used}개 사용 중",
@@ -36,8 +41,16 @@
     "loadError": "모니터를 불러오지 못했습니다",
     "actionError": "작업을 완료하지 못했습니다",
     "lockedOut": "한도를 넘는 시도가 많아 모니터가 잠시 차단되었습니다.",
-    "plan": { "title": "특가 모니터를 사용할 수 없습니다", "rule": "현재 요금제에는 특가 모니터가 포함되어 있지 않습니다.", "action": "내 요금제 보기" },
-    "status": { "ACTIVE": "작동 중", "PAUSED": "일시중지", "PAUSED_BY_GUARD": "보호 기능으로 중지" },
+    "plan": {
+      "title": "특가 모니터를 사용할 수 없습니다",
+      "rule": "현재 요금제에는 특가 모니터가 포함되어 있지 않습니다.",
+      "action": "내 요금제 보기"
+    },
+    "status": {
+      "ACTIVE": "작동 중",
+      "PAUSED": "일시중지",
+      "PAUSED_BY_GUARD": "보호 기능으로 중지"
+    },
     "every": "{minutes}분마다",
     "pause": "일시중지",
     "resume": "다시 시작",
@@ -49,16 +62,48 @@
     "deleteDescription": "{name}와(과) 대기열이 삭제됩니다.",
     "deleteConfirm": "모니터 삭제",
     "whatsappGroup": "WhatsApp 그룹",
-    "sourceStatus": { "BLOCKED_BY_SITE": "사이트에서 차단", "DISABLED": "비활성화" },
-    "hold": { "OUTSIDE_WINDOW": "설정한 시간대를 기다리는 중입니다.", "QUIET_HOURS": "야간 무음 시간: 지금은 WhatsApp에 보내지 않습니다." },
+    "sourceStatus": {
+      "BLOCKED_BY_SITE": "사이트에서 차단",
+      "DISABLED": "비활성화"
+    },
+    "hold": {
+      "OUTSIDE_WINDOW": "설정한 시간대를 기다리는 중입니다.",
+      "QUIET_HOURS": "야간 무음 시간: 지금은 WhatsApp에 보내지 않습니다."
+    },
     "last24h": "최근 24시간",
-    "counts": { "found": "발견", "published": "게시됨", "discarded": "제외됨" },
+    "counts": {
+      "found": "발견",
+      "published": "게시됨",
+      "discarded": "제외됨"
+    },
     "noOffers": "아직 발견된 특가가 없습니다.",
     "recentOffers": "최근 특가 ({count})",
-    "offerStatus": { "QUEUED": "대기 중", "PUBLISHED": "게시됨", "DISCARDED": "제외됨" },
-    "reason": { "EXPIRED": "대기열에서 만료", "QUEUE_FULL": "대기열이 가득 참", "INVALID_URL": "잘못된 주소", "UNSUPPORTED_STORE": "연동되지 않은 스토어", "STORE_NOT_ACCEPTED": "필터에 없는 스토어", "NO_KEYWORD_MATCH": "키워드 없음", "BELOW_MIN_DISCOUNT": "최소 할인율 미달", "PRODUCT_UNAVAILABLE": "공식 상품 정보 없음", "NO_AFFILIATE_LINK": "제휴 링크를 만들 수 없음", "PLAN_LIMIT": "요금제 한도", "PLAN_DAILY_LIMIT": "요금제 일일 한도", "OTHER": "게시되지 않음" },
+    "offerStatus": {
+      "QUEUED": "대기 중",
+      "PUBLISHED": "게시됨",
+      "DISCARDED": "제외됨"
+    },
+    "reason": {
+      "EXPIRED": "대기열에서 만료",
+      "QUEUE_FULL": "대기열이 가득 참",
+      "INVALID_URL": "잘못된 주소",
+      "UNSUPPORTED_STORE": "연동되지 않은 스토어",
+      "STORE_NOT_ACCEPTED": "필터에 없는 스토어",
+      "NO_KEYWORD_MATCH": "키워드 없음",
+      "BELOW_MIN_DISCOUNT": "최소 할인율 미달",
+      "PRODUCT_UNAVAILABLE": "공식 상품 정보 없음",
+      "NO_AFFILIATE_LINK": "제휴 링크를 만들 수 없음",
+      "PLAN_LIMIT": "요금제 한도",
+      "PLAN_DAILY_LIMIT": "요금제 일일 한도",
+      "OTHER": "게시되지 않음"
+    },
     "form": {
-      "steps": { "sources": "출처", "destination": "게시 대상", "schedule": "시간대와 간격", "filters": "스토어와 필터" },
+      "steps": {
+        "sources": "출처",
+        "destination": "게시 대상",
+        "schedule": "시간대와 간격",
+        "filters": "스토어와 필터"
+      },
       "step": "{total}단계 중 {current}단계",
       "pages": "특가 페이지(한 줄에 하나)",
       "pagesHint": "목록 페이지, 블로그 또는 RSS, https만. 최대 {max}개.",
@@ -82,8 +127,26 @@
       "minDiscount": "최소 할인율(%)",
       "keywords": "키워드(선택)",
       "keywordsHint": "쉼표로 구분하세요. 최대 20개.",
-      "risk": { "title": "켜기 전에 알아둘 위험", "terms": "스토어, 사이트, 채널에는 각자의 약관이 있습니다. 읽고 공유할 수 있는 출처만 사용하세요.", "ban": "QR 코드 방식의 WhatsApp은 공식 API가 아닙니다. 번호가 제한되거나 차단될 수 있습니다.", "lgpd": "그룹 메시지는 다른 사람의 것입니다(브라질 개인정보보호법 LGPD). 본문은 링크를 찾는 데만 쓰며 본문, 작성자, 번호는 저장하지 않습니다.", "accept": "이 모니터의 위험을 읽었으며 동의합니다." },
-      "errors": { "https": "한 줄에 https 주소 하나를 입력하세요.", "tooManyPages": "페이지는 최대 {max}개입니다.", "tooManyGroups": "그룹은 최대 {max}개입니다.", "noSource": "페이지나 그룹을 하나 이상 추가하세요.", "tooManySources": "요금제상 모니터당 출처는 최대 {max}개입니다.", "required": "이 항목을 입력하세요.", "interval": "{min}~1440 사이의 정수를 입력하세요.", "hour": "0~23 사이의 시를 입력하세요.", "discount": "0~95 사이의 정수를 입력하세요.", "keywords": "키워드는 최대 20개, 각 60자까지입니다.", "risk": "위험에 동의하려면 확인란을 선택하세요." },
+      "risk": {
+        "title": "켜기 전에 알아둘 위험",
+        "terms": "스토어, 사이트, 채널에는 각자의 약관이 있습니다. 읽고 공유할 수 있는 출처만 사용하세요.",
+        "ban": "QR 코드 방식의 WhatsApp은 공식 API가 아닙니다. 번호가 제한되거나 차단될 수 있습니다.",
+        "lgpd": "그룹 메시지는 다른 사람의 것입니다(브라질 개인정보보호법 LGPD). 본문은 링크를 찾는 데만 쓰며 본문, 작성자, 번호는 저장하지 않습니다.",
+        "accept": "이 모니터의 위험을 읽었으며 동의합니다."
+      },
+      "errors": {
+        "https": "한 줄에 https 주소 하나를 입력하세요.",
+        "tooManyPages": "페이지는 최대 {max}개입니다.",
+        "tooManyGroups": "그룹은 최대 {max}개입니다.",
+        "noSource": "페이지나 그룹을 하나 이상 추가하세요.",
+        "tooManySources": "요금제상 모니터당 출처는 최대 {max}개입니다.",
+        "required": "이 항목을 입력하세요.",
+        "interval": "{min}~1440 사이의 정수를 입력하세요.",
+        "hour": "0~23 사이의 시를 입력하세요.",
+        "discount": "0~95 사이의 정수를 입력하세요.",
+        "keywords": "키워드는 최대 20개, 각 60자까지입니다.",
+        "risk": "위험에 동의하려면 확인란을 선택하세요."
+      },
       "createError": "모니터를 만들지 못했습니다",
       "create": "모니터 만들기",
       "next": "다음",
@@ -95,16 +158,34 @@
     "tab": "전송 대기열",
     "description": "전송하려고 만든 게시물과 그 상태입니다.",
     "emptyHint": "만든 전송이 여기에 표시됩니다.",
-    "columns": { "when": "생성일", "message": "게시물", "channel": "채널", "state": "상태" },
+    "columns": {
+      "when": "생성일",
+      "message": "게시물",
+      "channel": "채널",
+      "state": "상태"
+    },
     "filterLabel": "상태로 필터",
-    "status": { "ALL": "전체", "DRAFT": "초안", "SCHEDULED": "예약됨", "ASSISTED": "직접 전송 대기", "SENT": "전송됨", "FAILED": "실패", "CANCELED": "취소됨" },
+    "status": {
+      "ALL": "전체",
+      "DRAFT": "초안",
+      "SCHEDULED": "예약됨",
+      "ASSISTED": "직접 전송 대기",
+      "SENT": "전송됨",
+      "FAILED": "실패",
+      "CANCELED": "취소됨"
+    },
     "empty": "대기열이 아직 비어 있습니다.",
     "emptyFiltered": "이 상태의 전송이 없습니다.",
     "compose": "게시물 작성",
     "loadError": "전송 대기열을 불러오지 못했습니다",
     "limit": "최근 {count}건을 표시합니다."
   },
-  "CommandMenu": { "open": "화면과 작업 검색", "title": "빠른 검색", "placeholder": "화면 이름을 입력하세요", "empty": "결과가 없습니다." },
+  "CommandMenu": {
+    "open": "화면과 작업 검색",
+    "title": "빠른 검색",
+    "placeholder": "화면 이름을 입력하세요",
+    "empty": "결과가 없습니다."
+  },
   "Nav": {
     "brand": "SIL",
     "features": "기능",
@@ -384,14 +465,38 @@
       "helpSupport": "도움말 및 지원",
       "plans": "요금제 보기",
       "products": "내 상품",
-      "e400": { "title": "요청을 이해하지 못했습니다", "text": "일부 데이터가 불완전합니다. 돌아가서 항목을 확인한 뒤 다시 보내 주세요." },
-      "e401": { "title": "계속하려면 로그인하세요", "text": "세션이 종료되었습니다." },
-      "e403": { "title": "접근 권한이 없는 계정입니다", "text": "이 영역은 다른 역할 또는 요금제 전용입니다." },
-      "e408": { "title": "요청 시간이 너무 오래 걸렸습니다", "text": "연결이 끊겼거나 느려졌습니다. 인터넷을 확인하고 다시 시도해 주세요." },
-      "e429": { "title": "연속 시도가 너무 많습니다", "text": "잠시 기다린 후 다시 시도해 주세요." },
-      "e502": { "title": "서비스 응답 없음", "text": "SIL이 사용하는 서비스에서 오류가 났습니다. 게시물을 다시 보내기 전에 대기열을 확인하세요." },
-      "e503": { "title": "점검 중", "text": "SIL이 점검 중입니다. 나중에 다시 시도해 주세요." },
-      "e504": { "title": "응답이 제때 도착하지 않았습니다", "text": "두 번 게시되지 않도록 다시 보내기 전에 대기열을 확인하세요." }
+      "e400": {
+        "title": "요청을 이해하지 못했습니다",
+        "text": "일부 데이터가 불완전합니다. 돌아가서 항목을 확인한 뒤 다시 보내 주세요."
+      },
+      "e401": {
+        "title": "계속하려면 로그인하세요",
+        "text": "세션이 종료되었습니다."
+      },
+      "e403": {
+        "title": "접근 권한이 없는 계정입니다",
+        "text": "이 영역은 다른 역할 또는 요금제 전용입니다."
+      },
+      "e408": {
+        "title": "요청 시간이 너무 오래 걸렸습니다",
+        "text": "연결이 끊겼거나 느려졌습니다. 인터넷을 확인하고 다시 시도해 주세요."
+      },
+      "e429": {
+        "title": "연속 시도가 너무 많습니다",
+        "text": "잠시 기다린 후 다시 시도해 주세요."
+      },
+      "e502": {
+        "title": "서비스 응답 없음",
+        "text": "SIL이 사용하는 서비스에서 오류가 났습니다. 게시물을 다시 보내기 전에 대기열을 확인하세요."
+      },
+      "e503": {
+        "title": "점검 중",
+        "text": "SIL이 점검 중입니다. 나중에 다시 시도해 주세요."
+      },
+      "e504": {
+        "title": "응답이 제때 도착하지 않았습니다",
+        "text": "두 번 게시되지 않도록 다시 보내기 전에 대기열을 확인하세요."
+      }
     },
     "loading": "불러오는 중...",
     "loadingStep1": "최고의 특가를 찾는 중…",
@@ -642,7 +747,7 @@
     },
     "pricing": {
       "question": "비용은 얼마인가요? 무료 플랜이 있나요?",
-      "answer": "첫 링크를 생성할 수 있는 무료 플랜이 있습니다. 각 플랜의 가격과 한도는 요금제 페이지에 항상 최신으로 표시됩니다."
+      "answer": "첫 링크를 생성할 수 있는 무료 플랜이 있습니다. 각 플랜의 가격과 한도는 요금제 페이지에 항상 최신으로 표시됩니다. 결제는 Mercado Pago(카드, Pix, boleto)를 통해 브라질 헤알로 이루어집니다."
     },
     "results": {
       "question": "결과는 얼마나 걸리나요?",
@@ -1227,7 +1332,9 @@
     "quickConnectBot": "봇 연결",
     "quickNewLink": "제휴 링크 만들기",
     "quickCompose": "게시물 만들기",
-    "quickPlans": "요금제 및 결제"
+    "quickPlans": "요금제 및 결제",
+    "planRenew": "요금제 갱신",
+    "planSubscribe": "요금제 구독"
   },
   "Auth": {
     "common": {
@@ -1932,7 +2039,16 @@
     "title": "사용 분석 쿠키",
     "body": "로그인을 위해 필수 쿠키를 사용합니다. 허용하시면 화면 사용 방식(클릭과 스크롤, 텍스트와 입력란은 가림)을 파악해 SIL을 개선하기 위해 Microsoft Clarity도 사용합니다. 언제든지 '개인정보 및 쿠키'에서 바꿀 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
     "accept": "사용 분석 허용",
-    "reject": "필수만"
+    "reject": "필수만",
+    "adsTitle": "광고 쿠키",
+    "adsBody": "로그인을 위해 필수 쿠키를 사용합니다. 허용하시면 광고 효과를 측정하기 위해 Meta와 Google Ads 픽셀도 사용하며, 이름이나 이메일은 보내지 않습니다. 언제든지 '개인정보 및 쿠키'에서 바꿀 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
+    "adsAccept": "광고 허용",
+    "mixedTitle": "선택 쿠키",
+    "mixedBody": "로그인을 위해 필수 쿠키를 사용합니다. 허용하시면 화면 사용 방식을 파악하는 Microsoft Clarity와 광고를 측정하는 Meta·Google Ads 픽셀도 사용합니다. 각각 선택할 수 있으며 '개인정보 및 쿠키'에서 바꿀 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
+    "analyticsLabel": "화면 사용 분석",
+    "adsLabel": "광고(광고 효과 측정)",
+    "save": "선택 저장",
+    "acceptAll": "모두 허용"
   },
   "AccountMenu": {
     "privacy": "개인정보 및 쿠키",
@@ -2117,5 +2233,62 @@
       "expired": "이 이미지는 만료되었습니다. 'PNG 내보내기'를 눌러 다시 만드세요.",
       "invalid_url": "내려받기 링크가 올바르지 않습니다. 'PNG 내보내기'를 눌러 다시 시도하세요."
     }
+  },
+  "Payments": {
+    "secure": "Mercado Pago로 결제: 카드, Pix 또는 boleto. SIL은 카드 정보를 받지 않습니다. 브라질 헤알(BRL)로 청구됩니다.",
+    "noAutoRenew": "자동 갱신은 없습니다. 언제든 해지할 수 있으며 결제한 기간이 끝날 때까지 이용할 수 있습니다.",
+    "support": "고객지원 문의",
+    "chosenTitle": "선택한 요금제",
+    "pay": "Mercado Pago로 결제",
+    "redirecting": "Mercado Pago 여는 중…",
+    "polling": "결제를 확인하고 있습니다. 몇 초만 기다려 주세요…",
+    "confirmed": "결제가 확인되었습니다! 요금제가 업데이트되었습니다.",
+    "timeout": "결제를 확인하고 있습니다. 잠시 후 새로고침해 주세요.",
+    "pending": "결제 확인을 기다리는 중입니다(Pix 또는 boleto). Mercado Pago가 확인하면 요금제가 활성화됩니다.",
+    "refresh": "상태 새로고침",
+    "failure": "결제가 완료되지 않았으며 요금제는 변경되지 않았습니다.",
+    "retry": "다시 시도",
+    "endsOn": "{plan} 이용 기간은 {date}까지입니다.",
+    "ended": "{plan} 이용 기간이 {date}에 종료되었습니다.",
+    "renewNow": "지금 갱신",
+    "subscribeNow": "지금 구독",
+    "lapsed": "결제한 기간이 끝나 계정이 무료 요금제입니다.",
+    "seePlans": "요금제 보기",
+    "badCheckoutUrl": "결제 페이지를 열 수 없습니다. 다시 시도하거나 고객지원에 문의해 주세요.",
+    "packSuccess": "Mercado Pago에서 돌아왔습니다. 결제가 확인되면 게시물이 잔액에 추가됩니다.",
+    "packPending": "결제 확인을 기다리는 중입니다(Pix 또는 boleto). Mercado Pago가 확인하면 게시물이 추가됩니다.",
+    "packFailure": "추가 패키지 구매가 완료되지 않았습니다. 다시 시도할 수 있습니다.",
+    "progress": {
+      "title": "결제 진행 상황",
+      "created": "주문 생성됨",
+      "awaiting": "결제 대기 중",
+      "pastDue": "주문 기한이 지났습니다. 이미 결제했다면 확인을 기다려 주세요",
+      "paid": "결제 접수됨",
+      "approved": "승인됨",
+      "active": "플랜 활성화됨",
+      "credited": "게시 수량이 잔액에 추가됨",
+      "failed": "결제가 승인되지 않음",
+      "expired": "결제 없이 주문이 만료됨",
+      "refunded": "환불됨",
+      "done": "완료"
+    }
+  },
+  "AdminFunnel": {
+    "title": "판매 퍼널",
+    "description": "최근 30일.",
+    "loadError": "퍼널을 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "empty": "최근 30일 동안 방문이나 주문이 없습니다.",
+    "stagesTitle": "가격 확인부터 결제까지",
+    "pricingViews": "가격 페이지 방문 수",
+    "subscribeClicks": "가격표의 구독 클릭 수",
+    "checkoutsCreated": "생성된 주문",
+    "paid": "결제된 주문",
+    "hitsNote": "방문과 클릭은 사람 수가 아니라 횟수입니다. 같은 사람이 여러 번 집계될 수 있습니다.",
+    "outcomesTitle": "미결제 주문",
+    "pending": "결제 대기",
+    "failed": "거절됨",
+    "expired": "만료됨",
+    "refundedNote": "생성된 주문에는 환불된 주문도 포함됩니다."
   }
 }

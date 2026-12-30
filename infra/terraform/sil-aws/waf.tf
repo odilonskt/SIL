@@ -13,8 +13,8 @@ variable "waf_rate_limit" {
 
 locals {
   waf_exempt_paths = {
-    AWSManagedRulesCommonRuleSet          = ["/api/v1/telegram-bot/webhook", "/api/v1/payments/webhooks/stripe"]
-    AWSManagedRulesAmazonIpReputationList = ["/api/v1/payments/webhooks/stripe"]
+    AWSManagedRulesCommonRuleSet          = ["/api/v1/telegram-bot/webhook", "/api/v1/payments/webhooks/mercadopago"]
+    AWSManagedRulesAmazonIpReputationList = ["/api/v1/payments/webhooks/mercadopago"]
   }
 }
 
@@ -54,9 +54,9 @@ resource "aws_wafv2_web_acl" "sil" {
           vendor_name = "AWS"
 
           # Webhooks de terceiros ficam fora de grupos que os barram: o Telegram chama sem User-Agent (CommonRuleSet,
-          # NoUserAgent_HEADER) e a Stripe cai na lista de reputação de IP e no CommonRuleSet (corpo JSON assinado). Cada
+          # NoUserAgent_HEADER) e o Mercado Pago pode cair na lista de reputação de IP e no CommonRuleSet (notificação automática). Cada
           # caminho único sai só dos grupos listados em local.waf_exempt_paths. Quem protege a rota é a assinatura/segredo
-          # verificada no backend (x-telegram-bot-api-secret-token, Stripe-Signature), não o WAF.
+          # verificada no backend (x-telegram-bot-api-secret-token, x-signature), não o WAF.
           dynamic "scope_down_statement" {
             for_each = length(lookup(local.waf_exempt_paths, rule.key, [])) > 0 ? [1] : []
             content {

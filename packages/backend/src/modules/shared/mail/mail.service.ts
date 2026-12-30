@@ -27,7 +27,7 @@ export interface PaymentApprovedEmailData {
   currency?: string;
   planName: string;
   billingCycle: 'MONTHLY' | 'YEARLY';
-  provider: 'stripe';
+  provider: 'mercadopago';
   paymentDate: Date;
 }
 
@@ -39,6 +39,34 @@ export interface PlanChangedEmailData {
   oldPlanName: string;
   newPlanId: string;
   newPlanName: string;
+}
+
+export interface PaymentFailedEmailData {
+  to: string;
+  userId?: string;
+  /** Id do pagamento no provedor (nunca dado de cartão). */
+  providerPaymentId: string;
+  status: 'rejected' | 'cancelled';
+}
+
+const PAYMENT_ALERTS = {
+  unmatched: 'Pagamento recebido sem checkout correspondente',
+  amount_mismatch: 'Valor ou moeda diferente do checkout',
+  duplicate_charge: 'Mesmo checkout pago duas vezes (avaliar reembolso)',
+  chargeback: 'Contestação (chargeback) aberta',
+  approved_after_reversal: 'Pagamento aprovado depois de estornado (conferir no painel)',
+  invalid_signature: 'Várias notificações com assinatura inválida na última hora',
+} as const;
+
+export type PaymentAlertKind = keyof typeof PAYMENT_ALERTS;
+
+export interface PaymentAlertEmailData {
+  to: string;
+  kind: PaymentAlertKind;
+  /** Id do pagamento no provedor (ou a hora, no alerta de assinatura): nenhum dado pessoal. */
+  reference: string;
+  /** `Payment.id` local, quando há. */
+  paymentId?: string;
 }
 
 export interface SubscriptionExpiryEmailData {
@@ -381,7 +409,7 @@ export class MailService {
    * produz um `jobId` novo, então a fila de #164 recusa o segundo enfileiramento.
    */
   async sendPaymentApprovedEmail(data: PaymentApprovedEmailData): Promise<void> {
-    const providerLabel = 'cartão de crédito via Stripe';
+    const providerLabel = 'Mercado Pago';
     const cycleLabel = data.billingCycle === 'YEARLY' ? 'anual' : 'mensal';
     const html = `
       <p>Recebemos seu pagamento. Obrigado!</p>
@@ -400,6 +428,44 @@ export class MailService {
       subject: 'Pagamento aprovado — recibo',
       html: this.layout(html, 'Pagamento aprovado', 'Seu recibo está neste e-mail.', 'success'),
       dedupeKey: data.paymentId,
+    });
+  }
+
+  /** Pagamento recusado ou cancelado. `dedupeKey` = `<id do pagamento no provedor>:<status>`. */
+  async sendPaymentFailedEmail(data: PaymentFailedEmailData): Promise<void> {
+    const statusLabel = data.status === 'cancelled' ? 'cancelado' : 'recusado';
+    const html = `
+      <p>Seu pagamento foi ${statusLabel}. Nada foi cobrado.</p>
+      <p>Confira o saldo, o limite ou os dados da forma de pagamento e tente de novo.
+      Pix e outro cartão também são opções.</p>
+      ${this.appButton('/settings/billing', 'Tentar de novo')}
+    `;
+    await this.enqueue({
+      type: 'billing.payment-failed',
+      to: data.to,
+      userId: data.userId,
+      subject: 'Pagamento não concluído',
+      html: this.layout(html, 'Pagamento não concluído', 'Você pode tentar de novo.', 'warning'),
+      dedupeKey: `${data.providerPaymentId}:${data.status}`,
+    });
+  }
+
+  /** Aviso ao dono (PAYMENT_ALERT_EMAIL). */
+  async sendPaymentAlertEmail(data: PaymentAlertEmailData): Promise<void> {
+    const title = PAYMENT_ALERTS[data.kind];
+    const rows: [string, string][] = [['Referência', this.escape(data.reference)]];
+    if (data.paymentId) rows.push(['Transação', data.paymentId]);
+    const html = `
+      <p>${title}.</p>
+      ${this.details(rows)}
+      <p>Confira no painel do Mercado Pago e no log de auditoria.</p>
+    `;
+    await this.enqueue({
+      type: 'billing.payment-alert',
+      to: data.to,
+      subject: `[SIL] ${title}`,
+      html: this.layout(html, 'Alerta de pagamento', title, 'danger'),
+      dedupeKey: `${data.kind}:${data.reference}`,
     });
   }
 

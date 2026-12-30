@@ -6492,7 +6492,7 @@
           }
         },
         {
-          "name": "POST /payments/webhooks/stripe",
+          "name": "POST /payments/webhooks/mercadopago",
           "event": [
             {
               "listen": "test",
@@ -6515,7 +6515,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/payments/webhooks/stripe",
+              "raw": "{{baseUrl}}/api/v1/payments/webhooks/mercadopago",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -6524,7 +6524,7 @@
                 "v1",
                 "payments",
                 "webhooks",
-                "stripe"
+                "mercadopago"
               ]
             },
             "body": {
@@ -6536,7 +6536,7 @@
                 }
               }
             },
-            "description": "Acesso: público. Teste manual: sem assinatura válida responde 400. Handler: stripeWebhook."
+            "description": "Acesso: público. Teste manual: sem assinatura válida responde 400. Handler: mercadoPagoWebhook."
           }
         }
       ]

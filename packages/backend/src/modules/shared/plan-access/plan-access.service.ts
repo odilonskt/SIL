@@ -224,7 +224,18 @@ export class PlanAccessService {
   async revokePaidPlan(
     userId: string,
     db: Pick<PrismaService, 'plan' | 'subscription'> = this.prisma,
+    expiredBefore?: Date,
   ): Promise<void> {
+    // `expiredBefore` (job de vencimento): a condição vai no UPDATE, então uma renovação que entrou entre a leitura
+    // e a escrita não é rebaixada.
+    const write = (data: Prisma.SubscriptionUncheckedUpdateManyInput) =>
+      expiredBefore
+        ? db.subscription.updateMany({
+            where: { userId, status: 'ACTIVE', expiresAt: { lt: expiredBefore } },
+            data,
+          })
+        : db.subscription.update({ where: { userId }, data });
+
     const subscription = await db.subscription.findUnique({
       where: { userId },
       select: { id: true },
@@ -239,23 +250,22 @@ export class PlanAccessService {
     });
 
     if (!freePlan) {
-      await db.subscription.update({
-        where: { userId },
-        data: { status: 'CANCELED', expiresAt: null, cancelAtPeriodEnd: false, canceledAt: null },
+      await write({
+        status: 'CANCELED',
+        expiresAt: null,
+        cancelAtPeriodEnd: false,
+        canceledAt: null,
       });
       return;
     }
 
-    await db.subscription.update({
-      where: { userId },
-      data: {
-        planId: freePlan.id,
-        status: 'ACTIVE',
-        startedAt: new Date(),
-        expiresAt: null,
-        cancelAtPeriodEnd: false,
-        canceledAt: null,
-      },
+    await write({
+      planId: freePlan.id,
+      status: 'ACTIVE',
+      startedAt: new Date(),
+      expiresAt: null,
+      cancelAtPeriodEnd: false,
+      canceledAt: null,
     });
   }
 
@@ -270,7 +280,7 @@ export class PlanAccessService {
       select: { userId: true },
     });
     for (const { userId } of overdue) {
-      await this.revokePaidPlan(userId);
+      await this.revokePaidPlan(userId, this.prisma, now);
     }
     return { expired: overdue.length };
   }

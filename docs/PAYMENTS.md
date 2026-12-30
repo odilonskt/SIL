@@ -1,136 +1,142 @@
-# Pagamentos (Stripe)
+# Pagamentos (Mercado Pago)
 
-Código em `packages/backend/src/modules/payments/`. Spec: `openspec/changes/stripe-pagamento-global/`.
+Código: `packages/backend/src/modules/payments/`, em camadas (como `modules/zapi/`): `domain/` (regras e a porta
+`PaymentProvider`, sem Nest, Prisma nem HTTP), `application/` (casos de uso, usa o `PrismaService` direto),
+`infrastructure/` (Mercado Pago, assinatura do webhook, fila) e `presentation/` (rotas e DTOs). Um segundo provedor
+entra implementando a porta e sendo registrado em `payments.module.ts`.
 
 ## Provedor
 
-O único provedor é a Stripe. O Mercado Pago foi removido (#100): sem rota de webhook, sem `MERCADOPAGO_*` e sem a
-reconciliação diária dele. Pagamentos e webhooks antigos ficam no banco com `provider = "mercadopago"` (só leitura), e
-assinaturas já pagas por ele valem até `expiresAt`; a renovação passa pela Stripe.
+O único provedor é o Mercado Pago, pelo **Checkout Pro** (o comprador paga na página do Mercado Pago; nenhum dado de
+cartão passa pelo SIL). Só **BRL**. A Stripe foi removida: pagamentos antigos ficam no banco com `provider = "stripe"`
+(só leitura) e assinaturas já pagas valem até `expiresAt`. As linhas `PlanPrice` em USD/EUR continuam no banco, sem uso.
 
-| | Stripe |
+| | |
 | --- | --- |
-| Moeda | `brl` (padrão quando o cliente não informa), `usd`, `eur` por padrão (`STRIPE_ENABLED_CURRENCIES`) |
-| Preço | `PlanPrice(planId, currency, amountMinor)`, sem conversão cambial |
-| Prazo do checkout | `STRIPE_CHECKOUT_TTL_MINUTES` (30 a 1440) |
-| Webhook | `POST /payments/webhooks/stripe` (`Stripe-Signature`) |
+| Preço | `PlanPrice(planId, "brl")`, menos o desconto de indicação calculado no servidor |
+| Prazo do checkout | 1 hora (`CHECKOUT_TTL_MS`) |
+| Webhook | `POST /api/v1/payments/webhooks/mercadopago` (`x-signature`) |
 
-O DTO do checkout só aceita `provider: "stripe"` (ou omitido); qualquer outro valor, inclusive `mercadopago`, responde
-400. `currency` é opcional (padrão `brl`). Chaves `sk_test_*` e `sk_live_*` têm o mesmo comportamento; o boot só loga o
-modo (`test` ou `live`), nunca a chave. Variáveis: `docs/ENVIRONMENT_VARIABLES.md`.
+`POST /payments/checkout` recebe `planId` (e, opcionalmente, `provider: "mercadopago"` e `currency: "brl"`; outros
+valores respondem 400) e devolve `checkoutUrl`, `transactionId` e `expiresAt`.
 
 ## Id do pagamento
 
-`Payment.id` (uuid) nasce em `createCheckout` e é o número da transação do checkout ao recibo:
+`Payment.id` (uuid) nasce no checkout e é o número da transação até o recibo. Vai ao Mercado Pago como
+`external_reference` (só o id, sem dado pessoal) e como `X-Idempotency-Key` da preferência. A preferência leva ainda o
+e-mail do comprador (preenche o campo) e o nome `SIL` na fatura.
 
-- Stripe: `client_reference_id`, `metadata.payment_id` (também em `payment_intent_data.metadata`) e a
-  `Idempotency-Key` `payment:<Payment.id>` da criação da sessão (reenvio por timeout devolve a mesma sessão).
-- `external_reference` do checkout: `<userId>:<planId>:<paymentId>` (3º segmento = `Payment.id`).
-- Exposto em `GET /payments/me/history` (só os pagamentos do usuário autenticado) e na resposta do checkout
-  (`transactionId`, mais `expiresAt`, o fim do prazo da sessão).
+`Payment.externalReference` nasce `pending:<id>` e vira o id do pagamento no Mercado Pago na confirmação;
+`providerPaymentIntentId` guarda o mesmo id.
 
-`Payment.externalReference` nasce `pending:<id>` e vira o id do provedor (Session da Stripe) na confirmação; não é o
-número exibido ao usuário. `providerPaymentIntentId` é gravado na confirmação: `charge.*` e disputas não trazem a
-Session e são casados por ele. `Payment.planId` guarda o plano vendido.
+## Retorno ao site
 
-## Valor e moeda
+| Compra | Sucesso | Falha | Pendente (Pix, boleto) |
+| --- | --- | --- | --- |
+| Plano | `/settings/billing?status=success` | `?status=failure` | `?status=pending` |
+| Pacote de posts | `/bots?pack=success` | `?pack=cancel` | `?pack=pending` |
 
-`Payment.amountInMinor` (inteiro na menor unidade) e `Payment.currency` (ISO 4217 minúsculo) são a fonte de verdade;
-`Payment.amount` (Float) fica por compatibilidade. Moedas sem casas (JPY, KRW...) e com 3 casas (BHD, KWD...) seguem
-`utils/currency.ts`: nunca se divide por 100 às cegas. O desconto de indicação incide sobre o preço da moeda. Stripe
-Tax (`automatic_tax`) só liga com `STRIPE_TAX_ENABLED=true` e exige cadastro fiscal no painel (não está disponível
-para contas de todos os países: na conta de teste do projeto a Stripe responde "Stripe Tax isn't yet supported for
-your country").
+O retorno nunca ativa nada: quem ativa é o webhook (ou a reconciliação).
 
-## Catálogo de planos na Stripe
+## Estados
 
-Cada plano pago existe na Stripe como um Product por tier (`sil_starter`, `sil_pro`, `sil_business`,
-`sil_enterprise`; FREE não é cobrado) e um Price **avulso** (`one_time`) por tier e ciclo, com `lookup_key`
-`sil_<tier>_<monthly|yearly>` e as moedas em `currency_options`. Os ids de Product e os `lookup_key` são únicos na
-conta: recriar falha em vez de duplicar. Só `app`, `plan_tier` e `billing_cycle` vão no `metadata` (nada de dado
-pessoal). A chave é derivada em `utils/stripe-catalog.ts`; nada novo no banco.
+O estado vem sempre de `GET /v1/payments/{id}`, nunca do corpo da notificação.
 
-**O valor cobrado continua vindo do banco** (`PlanPrice`, já com o desconto de indicação). O catálogo só evita criar
-um Product novo a cada checkout (`StripeProvider.resolveLineItem`):
-
-| Situação | Item do checkout |
+| Status no Mercado Pago | Efeito |
 | --- | --- |
-| Price do catálogo com o mesmo valor na moeda | O Price do catálogo (e `currency` fixada na sessão) |
-| Valor diferente (desconto de indicação, ou catálogo defasado) | `price_data` com o valor do servidor ligado ao Product do catálogo |
-| Sem catálogo na conta, Price recorrente ou falha na consulta | Comportamento antigo: Product avulso com o nome do plano |
+| `approved` | Confere valor e moeda, ativa a assinatura ou credita o pacote |
+| `approved` + `partially_refunded` | Não revoga; audita `PAYMENT_PARTIAL_REFUND` |
+| `pending`, `in_process`, outros | Nada é gravado (Pix/boleto em aberto) |
+| `rejected`, `cancelled` | `PENDING` -> `FAILED` e e-mail ao comprador |
+| `refunded` | `REFUNDED` + revoga |
+| `charged_back` | Revoga na abertura e alerta; `status_detail = settled` audita a perda |
+| `charged_back` + `reimbursed` | Disputa ganha: restaura |
 
-O webhook compara valor e moeda ao `Payment` gravado (ver "Segurança do webhook"), então um Price do catálogo
-errado nunca ativa plano por valor menor. O catálogo da conta de teste foi criado pelo MCP da Stripe; para
-produção, criar os mesmos Products e Prices (mesmos ids e `lookup_key`) na conta live antes de depender deles.
-Os valores USD/EUR foram aprovados pelo dono em 2026-11-16 (tabela em `prisma/seed.ts`, `FOREIGN_PRICES_MINOR`):
-BRL convertido pelo câmbio de referência do BCE do dia (1 EUR = 1,1014 USD = 6,2838 BRL), arredondado para cima até
-"x,99". A entrada no mercado é por fases (Brasil, depois EUA, depois Europa): o que o cliente vê em cada fase é
-`STRIPE_ENABLED_CURRENCIES` (só `brl` na fase 1, `brl,usd` na 2, `brl,usd,eur` na 3), e o catálogo da Stripe ganha
-`currency_options` de cada moeda na fase dela. **O seed não sobrescreve** USD/EUR que já existem no banco: um banco
-que rodou o seed antigo (câmbio 5,5/6,0) precisa de um `UPDATE` em `PlanPrice` antes de liberar a moeda.
-
-Toda sessão vai com `adaptive_pricing: { enabled: false }`: a Stripe vem com o adaptive pricing ligado e, ligado,
-converteria o valor para a moeda local do cliente, o que contradiz "sem conversão cambial" (BR-PAY-010).
-
-## Prazo e expiração
-
-A sessão é criada com `expires_at = agora + TTL + 1 min` (a folga evita que um TTL de 30 min chegue à Stripe com
-menos de 30; o total nunca passa de 24 h) e `Payment.expiresAt` guarda o mesmo instante. Expiram por dois caminhos:
-
-- Job `expire-pending` na fila `payment-reconciliation` (a cada 5 min, só com `STRIPE_SECRET_KEY`): `PENDING` com
-  `expiresAt` vencido vira `EXPIRED`. Não toca confirmados nem pagamentos no prazo.
-- Evento `checkout.session.expired`.
-
-Confirmação válida depois de `EXPIRED` (ou `FAILED`, nova tentativa de cartão) vira `CONFIRMED` e ativa o plano.
-
-## Eventos da Stripe
-
-| Evento | Efeito |
-| --- | --- |
-| `checkout.session.completed` (`paid`) | Confirma: valida valor e moeda, ativa a assinatura |
-| `checkout.session.completed` (`unpaid`) | Ignorado; boleto/débito só confirmam em `async_payment_succeeded` |
-| `checkout.session.async_payment_succeeded` | Confirma |
-| `checkout.session.async_payment_failed`, `payment_intent.payment_failed` | `PENDING` -> `FAILED`; não ativa nem revoga |
-| `checkout.session.expired` | `PENDING` -> `EXPIRED` |
-| `charge.refunded` total | `REFUNDED` + revoga (`PAYMENT_REFUNDED`); parcial só audita (`PAYMENT_PARTIAL_REFUND`) |
-| `charge.dispute.created` | Revoga na abertura (`PAYMENT_CHARGED_BACK`) |
-| `charge.dispute.closed` ganha | Volta a `CONFIRMED`, reativa o plano se o período pago segue vigente e não há pagamento mais recente (`PAYMENT_DISPUTE_WON`); perdida só audita (`PAYMENT_DISPUTE_LOST`) |
-| outros | `200` sem efeito |
-
-Revogação segue a regra única de `applyReversedPayment` (entrada neutra, igual para os dois provedores): não revoga
-se há pagamento confirmado mais recente ou se a assinatura já está em outro plano.
+- **Expiração:** o job `expire-pending` (a cada 5 min, só com `MERCADOPAGO_ACCESS_TOKEN`) primeiro procura pagamento
+  aprovado pela `external_reference` (recupera webhook perdido) e só então marca `EXPIRED`. Aprovação depois de
+  `EXPIRED` ou `FAILED` ainda confirma; para o webhook perdido nesse caso, o job relê os `EXPIRED` e `FAILED` dos
+  últimos 7 dias (cada um no máximo a cada 6 h, 100 por rodada).
+- **Boleto e Pix:** vencem em 3 dias (`date_of_expiration` da preferência); pago depois disso, o Mercado Pago devolve o
+  valor ao pagador.
+- **Renovação empilhada:** contestação ganha devolve o acesso até o `periodEnd` gravado. Reembolsar a renovação mais
+  recente leva ao FREE mesmo havendo período anterior pago (decisão do dono pendente).
+- **Cobrança em dobro:** segundo pagamento aprovado do mesmo checkout não muda nada no plano, audita
+  `PAYMENT_DUPLICATE_CHARGE` e alerta. O reembolso é manual, no painel do Mercado Pago.
+- **Aprovado depois de estornado:** nunca reativa (`PAYMENT_APPROVED_AFTER_REVERSAL`).
 
 ## Segurança do webhook
 
-1. Corpo acima de 256 KB: `413` antes de qualquer verificação.
-2. Assinatura e tolerância de timestamp (`STRIPE_WEBHOOK_TOLERANCE_SECONDS`, padrão 300): falha = `401` genérico,
-   sem ler banco nem gravar `WebhookEvent`.
-3. `WebhookEvent` `RECEIVED` antes do efeito (chave `(provider, event.id)`), claim atômico e efeitos na mesma
-   transação. Reentrega de evento já processado: `200` com `duplicate: true`.
-4. Valor e moeda do evento são comparados ao `Payment` gravado; divergência não ativa, marca `FAILED`, grava
-   `PAYMENT_AMOUNT_MISMATCH` e responde `200`. Sem `Payment` correspondente: `PAYMENT_UNMATCHED_REFERENCE`.
-5. Evento fora de ordem (estorno antes da confirmação): erro `503` controlado, `WebhookEvent` `FAILED`, a Stripe
-   reentrega.
-6. Logs e `WebhookEvent.lastError` só têm `event.id`, tipo e mensagem truncada; nunca payload nem dados pessoais.
+1. Corpo acima de 64 KB: `413`.
+2. `x-signature` (HMAC-SHA256 sobre `data.id`, `x-request-id` e `ts`), comparada em tempo constante; `ts` fora de 24 h
+   é recusado. Falha = `401`, sem consultar o Mercado Pago nem gravar no banco. Janela larga de propósito: o efeito é
+   idempotente e o estado vem da API.
+3. Consulta o pagamento na API antes de confiar em qualquer estado.
+4. `WebhookEvent` idempotente (chave `id:status:status_detail`), claim atômico e efeitos na mesma transação, com trava
+   por pagamento e por usuário.
+5. Valor ou moeda diferente do `Payment` gravado: não ativa, marca `FAILED`, audita `PAYMENT_AMOUNT_MISMATCH`.
+6. Logs nunca levam payload, token nem dado pessoal.
+
+## Alertas
+
+Com `PAYMENT_ALERT_EMAIL` definido, chega e-mail em: valor divergente, pagamento sem checkout correspondente,
+cobrança em dobro, aprovado depois de estorno, contestação (chargeback) e 10 assinaturas inválidas na mesma hora (um
+aviso por hora, contado por instância). Em produção a variável é obrigatória; fora dela, sem ela o alerta fica só no log.
+
+## Funil de vendas
+
+Contadores diários próprios, sem cookie, IP ou id de usuário.
+
+- `POST /payments/funnel` `{ "step": "pricing_view" | "subscribe_click" }`: público, 10 por minuto por IP, `204`.
+- `GET /payments/admin/funnel?days=30` (1 a 90, só `ADMIN`): `days`, `pricingViews`, `subscribeClicks`,
+  `checkoutsCreated`, `paid`, `pending`, `failed`, `expired`. Os cinco últimos vêm das linhas de `Payment` (plano e
+  pacote) criadas no período; `checkoutsCreated` inclui também os reembolsados. Dias em UTC.
+- Limites: os dois primeiros números ficam só no Redis (perdidos se a instância for trocada ou limpa) e, por a rota ser
+  pública, podem ser inflados. São métrica de acompanhamento, não de cobrança.
+
+## Para ligar em produção
+
+**Antes do deploy** (o código novo não recebe mais eventos da Stripe): confirmar no painel da Stripe, em modo live, que
+não há sessão de checkout aberta, pagamento pendente nem cobrança ainda no prazo de reembolso ou contestação. Em
+2026-12-30 a conta live mostrava 0 sessões e 0 cobranças; conferir de novo no dia.
+
+1. No painel do Mercado Pago (Suas integrações), criar a aplicação com Checkout Pro e copiar o **Access Token de
+   produção**: `MERCADOPAGO_ACCESS_TOKEN`.
+2. Em Webhooks, modo produção: URL `https://<api>/api/v1/payments/webhooks/mercadopago`, evento **Pagamentos**;
+   copiar a assinatura secreta: `MERCADOPAGO_WEBHOOK_SECRET`.
+3. Definir `API_BASE_URL` (sem `/api/v1`), `FRONTEND_URL` e `PAYMENT_ALERT_EMAIL`. Em produção o boot falha sem eles,
+   sem o segredo, ou com token `TEST-`.
+4. No ECS, as três chaves de `app_secret_keys` (`MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`,
+   `PAYMENT_ALERT_EMAIL`) precisam existir no segredo `sil/prod/app`, senão a tarefa não sobe.
+5. Ativar o Pix na conta (chave Pix cadastrada), ou ele não aparece no checkout.
+6. Fazer uma compra real de valor baixo e reembolsar pelo painel: confere ativação e revogação.
+
+## Teste manual (credenciais de teste)
+
+Usar só contas e credenciais de teste do Mercado Pago, com o backend exposto por um túnel HTTPS em `API_BASE_URL` (o
+Mercado Pago não alcança `localhost`). Pagar com os cartões de teste da documentação.
+
+Com `FRONTEND_URL` em `http://localhost` não há retorno automático ao site (o Mercado Pago só aceita `auto_return`
+com https). Em loja de teste, o e-mail da conta que compra precisa ser de usuário de teste (`…@testuser.com`).
+
+1. Aprovado: assinar um plano; `Payment` `CONFIRMED` e assinatura `ACTIVE`.
+2. Recusado: cartão de recusa; `Payment` `FAILED`, e-mail ao comprador, plano inalterado.
+3. Pix/boleto: volta em `?status=pending`; o plano só ativa quando o pagamento aprova.
+4. Assinatura inválida: `POST` no webhook com `x-signature` errada responde `401` sem linha em `WebhookEvent`.
+5. Reembolso pelo painel: `Payment` `REFUNDED` e plano revogado.
+6. Webhook perdido: bloquear a notificação, pagar, esperar o `expire-pending`; o `Payment` deve virar `CONFIRMED`.
+7. Assinatura das notificações vindas da `notification_url` da preferência: confirmar que passam no `x-signature` com o
+   segredo do painel (sem `401` no log).
+8. Pagamento dividido em dois cartões: cada parte chega com valor menor que o do checkout e hoje cai em
+   `PAYMENT_AMOUNT_MISMATCH`. Conferir o que o Mercado Pago envia antes de vender.
+9. Boleto e Pix: conferir no comprovante o vencimento de 3 dias, mesmo com a preferência valendo 1 hora.
+
+## Não confirmado
+
+- O significado de `charged_back` + `reimbursed` (tratado como disputa ganha) segue a documentação de pagamentos; a da
+  Orders API descreve o termo de outro jeito. Conferir na primeira contestação real.
+- Nada acima foi executado contra o Mercado Pago de verdade: os testes usam respostas simuladas.
 
 ## Pendências de produto
 
-- Preços USD/EUR do seed são os aprovados em 2026-11-16 (ver "Catálogo de planos na Stripe"). O seed não
-  sobrescreve USD/EUR já existentes: bancos que rodaram o seed antigo precisam de `UPDATE` em `PlanPrice`.
-- Comissão de indicação só é registrada para pagamentos em BRL (o desconto e o preço do plano da indicação são em centavos de real).
-- Frontend (seletor de moeda, status com id e prazo): Fase 3, fora desta change.
-
-## Roteiro de teste manual (somente modo de teste)
-
-Use chaves `sk_test_`/`whsec_` locais; o backend recusa `sk_live_` fora de produção. Nunca use cartão real.
-
-1. Backend em `:3001` e frontend em `:3000`. Encaminhe os webhooks: `stripe listen --forward-to localhost:3001/payments/webhooks/stripe`.
-   O CLI imprime o `whsec_...` da sessão: coloque-o em `STRIPE_WEBHOOK_SECRET` do seu `.env` local e reinicie.
-2. **Pagamento aprovado:** em `/settings/billing` assine um plano e pague com `4242 4242 4242 4242` (data futura, CVC qualquer).
-   Esperado: volta em `?status=success`, aparece "Estamos confirmando seu pagamento" e depois "Pagamento confirmado"; o `Payment` fica `CONFIRMED` e a assinatura `ACTIVE`.
-3. **Assinatura inválida:** `curl -i -X POST localhost:3001/payments/webhooks/stripe -H 'Stripe-Signature: t=1,v1=bad' -H 'Content-Type: application/json' -d '{}'`.
-   Esperado: 401, nenhuma linha nova em `WebhookEvent`.
-4. **Evento duplicado:** `stripe events resend <evt_id>` (ou reenvie pelo Dashboard de teste). Esperado: 200, `duplicate: true`, plano ativado uma só vez.
-5. **Cartão recusado:** pague com `4000 0000 0000 0002`. Esperado: a Stripe recusa na própria página; o `Payment` fica `PENDING` até `expiresAt` e então `EXPIRED` (job `expire-pending`).
-6. **Webhook perdido (reconciliação):** pare o `stripe listen`, pague com `4242...`, aguarde passar `expiresAt` (ou ajuste-o no banco local) e deixe o job `expire-pending` rodar.
-   Esperado: o `Payment` vira `CONFIRMED` (não `EXPIRED`) e o plano é ativado, pela consulta da sessão na Stripe. Com a Stripe fora do ar, o `Payment` segue `PENDING` e é tentado de novo na rodada seguinte.
+- Venda em outra moeda e checkout de cripto/stablecoin: fora desta entrega (a porta já permite outro provedor).
+- Comissão de indicação continua só para pagamentos de plano em BRL.

@@ -1,4 +1,4 @@
-import { safeExternalRedirect, safeHttpsUrl, safeRedirect } from "./safe-redirect";
+import { safeCheckoutUrl, safeExternalRedirect, safeHttpsUrl, safeRedirect } from "./safe-redirect";
 
 describe("safeRedirect", () => {
   it.each([
@@ -49,5 +49,25 @@ describe("safeHttpsUrl", () => {
     expect(safeHttpsUrl("https://wa.me@evil.test/", ["wa.me"])).toBeNull();
     expect(safeHttpsUrl("https://WA.ME/55", ["wa.me"])).toBe("https://WA.ME/55");
     expect(safeHttpsUrl("https://wa.me./55", ["wa.me"])).toBeNull();
+  });
+});
+
+describe("safeCheckoutUrl", () => {
+  it("só aceita o checkout do Mercado Pago em https", () => {
+    for (const ok of [
+      "https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=1",
+      "https://sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=1",
+    ]) {
+      expect(safeCheckoutUrl(ok)).toBe(ok);
+    }
+    for (const bad of [
+      // eslint-disable-next-line sonarjs/no-clear-text-protocols -- é o caso recusado
+      "http://www.mercadopago.com.br/x",
+      "https://mercadopago.com.br.evil.test/x",
+      "https://www.mercadopago.com.br@evil.test/x",
+      "",
+    ]) {
+      expect(safeCheckoutUrl(bad)).toBeNull();
+    }
   });
 });

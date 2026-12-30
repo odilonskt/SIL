@@ -140,7 +140,7 @@ const HTTP = ['Get', 'Post', 'Put', 'Patch', 'Delete'];
 // Webhooks assinados: sem a assinatura a rota rejeita (código lido em cada controller).
 // Leituras públicas com fixture de sucesso conhecida: rodam sem o cookie jar e exigem 2xx.
 const ANON_OK = ['api/v1/categories', 'api/v1/status'];
-const SIGNED_WEBHOOKS = { 'discord-bot/interactions': [401], 'payments/webhooks/stripe': [400], 'telegram-bot/webhook': [403, 429] };
+const SIGNED_WEBHOOKS = { 'discord-bot/interactions': [401], 'payments/webhooks/mercadopago': [400], 'telegram-bot/webhook': [403, 429] };
 const folders = [];
 let total = 0;
 for (const file of controllers) {

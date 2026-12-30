@@ -87,6 +87,7 @@ interface PlanCardProps {
   isChosen: boolean;
   buttonLabel: string;
   busy: boolean;
+  quiet: boolean;
   onSubscribe: (planId: string) => void;
 }
 
@@ -97,6 +98,7 @@ function PlanOption({
   isChosen,
   buttonLabel,
   busy,
+  quiet,
   onSubscribe,
 }: Readonly<PlanCardProps>) {
   const Icon = TIER_ICON[plan.tier];
@@ -149,7 +151,7 @@ function PlanOption({
       ) : (
         <Button
           className="mt-4 w-full"
-          variant={isCurrent ? "outline" : "default"}
+          variant={isCurrent || quiet ? "outline" : "default"}
           disabled={busy}
           onClick={() => onSubscribe(plan.id)}
         >
@@ -167,6 +169,9 @@ interface PlansSectionProps {
   chosenTier: PlanTier | null | undefined;
   getButtonLabel: (planId: string) => string;
   onSubscribe: (planId: string) => void;
+  initialCycle?: BillingCycle;
+  /** Já há uma ação principal acima: os botões da lista deixam de ser verdes. */
+  quiet?: boolean;
 }
 
 export function PlansSection({
@@ -176,8 +181,10 @@ export function PlansSection({
   chosenTier,
   getButtonLabel,
   onSubscribe,
+  initialCycle = "MONTHLY",
+  quiet = false,
 }: Readonly<PlansSectionProps>) {
-  const [cycle, setCycle] = useState<BillingCycle>("MONTHLY");
+  const [cycle, setCycle] = useState<BillingCycle>(initialCycle);
   const picked = pickPlans(plans, cycle);
   const savings = Math.max(
     0,
@@ -239,6 +246,7 @@ export function PlansSection({
                 isChosen={plan.tier === chosenTier}
                 buttonLabel={getButtonLabel(plan.id)}
                 busy={checkingOutPlanId === plan.id}
+                quiet={quiet}
                 onSubscribe={onSubscribe}
               />
             ))}

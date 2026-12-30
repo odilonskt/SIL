@@ -13,23 +13,24 @@ import {
   EXPIRE_SUBSCRIPTIONS_JOB,
   PAYMENT_RECONCILIATION_QUEUE,
   PaymentReconciliationProcessor,
-} from './payment-reconciliation.processor';
-import { PaymentReconciliationService } from './payment-reconciliation.service';
-import { PaymentsController } from './payments.controller';
-import { PaymentsService } from './payments.service';
-import { PaymentProviderRegistry } from './payment-provider.registry';
-import { PAYMENT_PROVIDERS } from './payment-provider.tokens';
-import { PaymentProvider } from './interfaces/payment-provider.interface';
-import { StripeProvider } from './providers/stripe.provider';
+} from './infrastructure/payment-reconciliation.processor';
+import { PaymentReconciliationService } from './application/payment-reconciliation.service';
+import { PaymentsController } from './presentation/payments.controller';
+import { PaymentsService } from './application/payments.service';
+import { PaymentProviderRegistry } from './application/payment-provider.registry';
+import { PAYMENT_PROVIDERS, PaymentProvider } from './domain/payment.ports';
+import { MercadoPagoProvider } from './infrastructure/mercadopago.provider';
+import { SalesFunnelService } from './application/sales-funnel.service';
+import { SalesFunnelController } from './presentation/sales-funnel.controller';
 
 // Único lugar que precisa ser editado ao adicionar um novo provedor de
 // pagamento (mesmo padrão de `MARKETPLACE_PROVIDER_CLASSES`).
 // Varredura de checkouts vencidos: a cada 5 min (o prazo do checkout é de 30 min ou mais).
 const EXPIRE_PENDING_INTERVAL_MS = 5 * 60 * 1000;
-// Assinatura vencida (paga ou do teste grátis do cadastro) volta ao FREE a cada 5 min, com ou sem Stripe (BR-PAY-011).
+// Assinatura vencida (paga ou do teste grátis do cadastro) volta ao FREE a cada 5 min, com ou sem Mercado Pago (BR-PAY-011).
 const EXPIRE_SUBSCRIPTIONS_INTERVAL_MS = 5 * 60 * 1000;
 
-const PAYMENT_PROVIDER_CLASSES = [StripeProvider] as const;
+const PAYMENT_PROVIDER_CLASSES = [MercadoPagoProvider] as const;
 
 @Module({
   imports: [
@@ -42,8 +43,9 @@ const PAYMENT_PROVIDER_CLASSES = [StripeProvider] as const;
     // A conexão BullMQ é global (shared/queue/queue.module.ts).
     BullModule.registerQueue({ name: PAYMENT_RECONCILIATION_QUEUE }),
   ],
-  controllers: [PaymentsController],
+  controllers: [PaymentsController, SalesFunnelController],
   providers: [
+    SalesFunnelService,
     PaymentsService,
     PaymentReconciliationService,
     PaymentReconciliationProcessor,
@@ -62,11 +64,11 @@ export class PaymentsModule implements OnModuleInit {
     private readonly config: ConfigService,
   ) {}
 
-  // Idempotente por id: reiniciar o app só atualiza o agendador existente. Sem Stripe não há checkout com prazo a
-  // expirar. O agendador diário de reconciliação do Mercado Pago é removido (o Redis guarda agendadores antigos).
+  // Idempotente por id: reiniciar o app só atualiza o agendador existente. Sem Mercado Pago não há checkout com prazo
+  // a expirar. O antigo agendador diário de reconciliação é removido (o Redis guarda agendadores antigos).
   async onModuleInit() {
     await this.queue.removeJobScheduler('payment-reconciliation-daily');
-    // Sem Stripe ainda há assinatura que vence: o teste grátis do cadastro (BR-PAY-022).
+    // Sem Mercado Pago ainda há assinatura que vence: o teste grátis do cadastro (BR-PAY-022).
     await this.queue.upsertJobScheduler(
       'subscription-expire',
       { every: EXPIRE_SUBSCRIPTIONS_INTERVAL_MS },
@@ -75,7 +77,7 @@ export class PaymentsModule implements OnModuleInit {
         opts: { attempts: 3, removeOnComplete: { count: 5 }, removeOnFail: { count: 5 } },
       },
     );
-    if (this.config.get<string>('STRIPE_SECRET_KEY')) {
+    if (this.config.get<string>('MERCADOPAGO_ACCESS_TOKEN')) {
       await this.queue.upsertJobScheduler(
         'payment-expire-pending',
         { every: EXPIRE_PENDING_INTERVAL_MS },

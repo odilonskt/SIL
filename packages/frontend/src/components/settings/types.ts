@@ -25,7 +25,7 @@ export type PlanTier =
   | "GRUPOS_MASTER";
 export type BillingCycle = "MONTHLY" | "YEARLY";
 export type SubscriptionStatus = "ACTIVE" | "CANCELED" | "EXPIRED" | "INACTIVE";
-export type PaymentStatus = "PENDING" | "CONFIRMED" | "FAILED" | "REFUNDED";
+export type PaymentStatus = "PENDING" | "CONFIRMED" | "FAILED" | "REFUNDED" | "EXPIRED";
 
 export const PLAN_TIER_LABEL: Record<PlanTier, string> = {
   FREE: "Grátis",
@@ -56,6 +56,7 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   CONFIRMED: "Confirmado",
   FAILED: "Falhou",
   REFUNDED: "Reembolsado",
+  EXPIRED: "Expirado",
 };
 
 /** Estado do pagamento: sempre cor e palavra, nunca o neon da marca (reservado à ação principal). */
@@ -64,6 +65,7 @@ export const PAYMENT_BADGE = {
   PENDING: "warning",
   FAILED: "destructive",
   REFUNDED: "outline",
+  EXPIRED: "outline",
 } as const;
 
 export interface Plan {
@@ -102,6 +104,9 @@ export interface PaymentRecord {
   amount: number;
   status: PaymentStatus;
   createdAt: string;
+  /** Prazo do checkout enquanto PENDING. */
+  expiresAt?: string | null;
+  kind?: "PLAN" | "PUBLICATION_PACK";
 }
 
 export interface MySubscriptionResponse {

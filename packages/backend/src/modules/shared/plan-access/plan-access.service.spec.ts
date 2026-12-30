@@ -13,6 +13,7 @@ describe('PlanAccessService', () => {
     subscription: {
       findUnique: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
       findMany: jest.Mock;
       upsert: jest.Mock;
     };
@@ -33,6 +34,7 @@ describe('PlanAccessService', () => {
       subscription: {
         findUnique: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn(),
         upsert: jest.fn(),
       },
@@ -1211,8 +1213,8 @@ describe('PlanAccessService', () => {
 
       await expect(service.expireOverdueSubscriptions(now)).resolves.toEqual({ expired: 1 });
 
-      expect(prisma.subscription.update).toHaveBeenCalledWith({
-        where: { userId: 'trial-user' },
+      expect(prisma.subscription.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'trial-user', status: 'ACTIVE', expiresAt: { lt: now } },
         data: expect.objectContaining({ planId: 'free-plan', status: 'ACTIVE', expiresAt: null }),
       });
     });
@@ -1231,10 +1233,12 @@ describe('PlanAccessService', () => {
         where: { status: 'ACTIVE', expiresAt: { lt: now }, plan: { tier: { not: 'FREE' } } },
         select: { userId: true },
       });
-      expect(prisma.subscription.update).toHaveBeenCalledTimes(2);
-      expect(prisma.subscription.update).toHaveBeenCalledWith(
+      // Condicionado no UPDATE: renovação que entrou depois da leitura não é rebaixada.
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
+      expect(prisma.subscription.updateMany).toHaveBeenCalledTimes(2);
+      expect(prisma.subscription.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { userId: 'u1' },
+          where: { userId: 'u1', status: 'ACTIVE', expiresAt: { lt: now } },
           data: expect.objectContaining({ planId: 'free-plan', expiresAt: null }),
         }),
       );
@@ -1243,7 +1247,7 @@ describe('PlanAccessService', () => {
     it('sem vencidas não altera nada', async () => {
       prisma.subscription.findMany.mockResolvedValue([]);
       await expect(service.expireOverdueSubscriptions()).resolves.toEqual({ expired: 0 });
-      expect(prisma.subscription.update).not.toHaveBeenCalled();
+      expect(prisma.subscription.updateMany).not.toHaveBeenCalled();
     });
   });
 

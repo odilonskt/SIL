@@ -6,7 +6,7 @@ Uso: python scripts/sync-env.py <arquivo.env> [--apply] [--secret-id sil/prod/ap
 Destinos (docs/DEPLOY_AWS.md):
   github-secret  só o que um workflow lê em `secrets.X` (ex.: ANTHROPIC_API_KEY, STAGING_*)
   github-var     só o que um workflow lê em `vars.X` (não sensível: URLs, ids)
-  aws-secret     segredos de runtime (JWT, Stripe, tokens/segredos de webhook dos bots, DATABASE_URL...)
+  aws-secret     segredos de runtime (JWT, Mercado Pago, tokens/segredos de webhook dos bots, DATABASE_URL...)
                  -> AWS Secrets Manager, nunca GitHub: qualquer workflow leria
   ignorado       o resto (config comum vai na task definition do ECS)
 Sem --apply só lista NOMES. Use um arquivo de PRODUÇÃO: o .env de desenvolvimento tem chaves de teste.
@@ -14,7 +14,7 @@ Sem --apply só lista NOMES. Use um arquivo de PRODUÇÃO: o .env de desenvolvim
 import json, re, subprocess, sys
 from pathlib import Path
 
-SENSITIVE = re.compile(r"SECRET|TOKEN|KEY|PASSWORD|_PASS$|MAIL_USER|WEBHOOK|DATABASE_URL|REDIS_URL|SMTP_USER|STRIPE|DSN", re.I)
+SENSITIVE = re.compile(r"SECRET|TOKEN|KEY|PASSWORD|_PASS$|MAIL_USER|WEBHOOK|DATABASE_URL|REDIS_URL|SMTP_USER|MERCADOPAGO|DSN", re.I)
 PLAIN = re.compile(r"(_MINUTES|_SECONDS|_MS|_DAYS|_TTL|_CURRENCIES|_ENABLED|MAX_TOKENS|_PER_MINUTE|_MAX|_MIN)$")
 
 

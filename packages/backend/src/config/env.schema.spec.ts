@@ -598,104 +598,42 @@ describe('TELEGRAM_WEBHOOK_SECRET (#80)', () => {
   });
 });
 
-describe('Stripe (stripe-pagamento-global)', () => {
-  it('sem nenhuma variavel Stripe o boot funciona e aplica os padroes', () => {
-    const env = validateEnv(base);
-    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
-    expect(env.STRIPE_CHECKOUT_TTL_MINUTES).toBe(30);
-    expect(env.STRIPE_ENABLED_CURRENCIES).toEqual(['brl', 'usd', 'eur']);
-    expect(env.STRIPE_TAX_ENABLED).toBe(false);
-    expect(env.STRIPE_WEBHOOK_TOLERANCE_SECONDS).toBe(300);
+describe('Mercado Pago', () => {
+  const production = {
+    ...base,
+    NODE_ENV: 'production',
+    MERCADOPAGO_ACCESS_TOKEN: 'APP_USR-abc',
+    MERCADOPAGO_WEBHOOK_SECRET: 'segredo',
+    PAYMENT_ALERT_EMAIL: 'dono@example.com',
+    API_BASE_URL: 'https://api.example.com',
+    FRONTEND_URL: 'https://app.example.com',
+  };
+
+  it('sem variáveis o boot funciona; string vazia conta como ausente', () => {
+    const env = validateEnv({ ...base, MERCADOPAGO_ACCESS_TOKEN: '', PAYMENT_ALERT_EMAIL: '' });
+    expect(env.MERCADOPAGO_ACCESS_TOKEN).toBeUndefined();
+    expect(env.PAYMENT_ALERT_EMAIL).toBeUndefined();
   });
 
-  it('aceita a chave sk_test_ fora de producao', () => {
-    expect(validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc123' }).STRIPE_SECRET_KEY).toBe(
-      'sk_test_abc123',
+  it('produção completa sobe; token de teste é aceito só fora de produção', () => {
+    expect(() => validateEnv(production)).not.toThrow();
+    expect(() => validateEnv({ ...base, MERCADOPAGO_ACCESS_TOKEN: 'TEST-abc' })).not.toThrow();
+    expect(() => validateEnv({ ...production, MERCADOPAGO_ACCESS_TOKEN: 'TEST-abc' })).toThrow(
+      /MERCADOPAGO_ACCESS_TOKEN/,
     );
   });
 
-  it('recusa sk_live_ fora de producao e aceita em producao', () => {
-    expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_live_abc123' })).toThrow(
-      /STRIPE_SECRET_KEY/,
-    );
-    expect(() =>
-      validateEnv({ ...base, NODE_ENV: 'development', STRIPE_SECRET_KEY: 'sk_live_abc123' }),
-    ).toThrow(/sk_live_/);
-    expect(
-      validateEnv({
-        ...base,
-        NODE_ENV: 'production',
-        STRIPE_SECRET_KEY: 'sk_live_abc123',
-        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
-      }).STRIPE_SECRET_KEY,
-    ).toBe('sk_live_abc123');
-  });
-
-  it.each(['pk_test_abc', 'rk_live_abc', 'abc', 'sk_test_'])(
-    'rejeita STRIPE_SECRET_KEY %j citando a variavel',
+  it.each(['MERCADOPAGO_WEBHOOK_SECRET', 'PAYMENT_ALERT_EMAIL', 'API_BASE_URL', 'FRONTEND_URL'])(
+    'em produção com token, %s é obrigatório',
     (key) => {
-      expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: key })).toThrow(/STRIPE_SECRET_KEY/);
+      expect(() => validateEnv({ ...production, [key]: undefined })).toThrow(key);
     },
   );
 
-  it('string vazia conta como ausente (.env.example traz as chaves vazias)', () => {
-    const env = validateEnv({ ...base, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
-    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
-    expect(env.STRIPE_WEBHOOK_SECRET).toBeUndefined();
-  });
-
-  it('rejeita STRIPE_WEBHOOK_SECRET sem o prefixo whsec_', () => {
-    expect(() => validateEnv({ ...base, STRIPE_WEBHOOK_SECRET: 'segredo' })).toThrow(
-      /STRIPE_WEBHOOK_SECRET/,
+  it('PAYMENT_ALERT_EMAIL precisa ser um e-mail', () => {
+    expect(() => validateEnv({ ...base, PAYMENT_ALERT_EMAIL: 'dono' })).toThrow(
+      /PAYMENT_ALERT_EMAIL/,
     );
-  });
-
-  it.each(['29', '1441', 'abc', '45.5'])('rejeita STRIPE_CHECKOUT_TTL_MINUTES %j', (ttl) => {
-    expect(() => validateEnv({ ...base, STRIPE_CHECKOUT_TTL_MINUTES: ttl })).toThrow(
-      /STRIPE_CHECKOUT_TTL_MINUTES/,
-    );
-  });
-
-  it.each([
-    ['30', 30],
-    ['1440', 1440],
-  ])('aceita STRIPE_CHECKOUT_TTL_MINUTES %s', (ttl, expected) => {
-    expect(
-      validateEnv({ ...base, STRIPE_CHECKOUT_TTL_MINUTES: ttl }).STRIPE_CHECKOUT_TTL_MINUTES,
-    ).toBe(expected);
-  });
-
-  it('normaliza STRIPE_ENABLED_CURRENCIES (minusculo, sem espacos) e rejeita codigo invalido', () => {
-    expect(
-      validateEnv({ ...base, STRIPE_ENABLED_CURRENCIES: ' BRL, usd ,JPY' })
-        .STRIPE_ENABLED_CURRENCIES,
-    ).toEqual(['brl', 'usd', 'jpy']);
-    expect(() => validateEnv({ ...base, STRIPE_ENABLED_CURRENCIES: 'brl,dolar' })).toThrow(
-      /STRIPE_ENABLED_CURRENCIES/,
-    );
-  });
-
-  it('STRIPE_TAX_ENABLED so liga com "true"', () => {
-    expect(validateEnv({ ...base, STRIPE_TAX_ENABLED: 'true' }).STRIPE_TAX_ENABLED).toBe(true);
-    expect(() => validateEnv({ ...base, STRIPE_TAX_ENABLED: 'sim' })).toThrow(/STRIPE_TAX_ENABLED/);
-  });
-
-  it('producao com STRIPE_SECRET_KEY e sem STRIPE_WEBHOOK_SECRET falha o boot', () => {
-    expect(() =>
-      validateEnv({ ...base, NODE_ENV: 'production', STRIPE_SECRET_KEY: 'sk_live_abc' }),
-    ).toThrow(/STRIPE_WEBHOOK_SECRET/);
-  });
-
-  it('producao com as duas variaveis, ou fora de producao sem o segredo, sobe', () => {
-    expect(() =>
-      validateEnv({
-        ...base,
-        NODE_ENV: 'production',
-        STRIPE_SECRET_KEY: 'sk_live_abc',
-        STRIPE_WEBHOOK_SECRET: 'whsec_abc',
-      }),
-    ).not.toThrow();
-    expect(() => validateEnv({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc' })).not.toThrow();
   });
 });
 

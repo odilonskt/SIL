@@ -1,12 +1,12 @@
 /**
- * E2E do fluxo comercial: pagamento (webhook Stripe assinado) -> API de afiliados (Shopee) gera o link ->
+ * E2E do fluxo comercial: pagamento (webhook do Mercado Pago assinado) -> API de afiliados (Shopee) gera o link ->
  * texto e imagem -> bot do Telegram publica no grupo.
  *
  * Roda o app de verdade (AppModule, Postgres e Redis reais, guards, filtros, criptografia, fila mockada em
  * test/__mocks__). O que é SIMULADO é só a resposta HTTP dos serviços de terceiros, por host, em `global.fetch`:
  * as URLs de Shopee, Awin e Telegram são fixas no código, então não há como apontá-las para um servidor local.
- * Qualquer outro host faz o teste falhar (a rede real nunca é tocada). A chave da Stripe e o segredo do webhook são
- * descartáveis: a assinatura é gerada e verificada localmente (`constructEvent`), sem chamar a Stripe.
+ * Qualquer outro host faz o teste falhar (a rede real nunca é tocada). O token e o segredo do webhook do Mercado
+ * Pago são descartáveis: a assinatura é gerada aqui e a consulta do pagamento é simulada como os demais serviços.
  *
  * Só roda com E2E_FLUXO=1 e contra o Postgres/Redis descartáveis (podman) em 127.0.0.1:55432 e :56379:
  *   podman run -d --name sil-e2e-pg -p 127.0.0.1:55432:5432 -e POSTGRES_USER=e2e -e POSTGRES_PASSWORD=e2e_local_only \
@@ -19,8 +19,7 @@ import { ForbiddenException, INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
-import { createHash, randomUUID } from 'crypto';
-import Stripe from 'stripe';
+import { createHash, createHmac, randomUUID } from 'crypto';
 import request from 'supertest';
 import { SalesPostDispatchQueueService } from '../src/modules/automation/queue/sales-post-dispatch-queue.service';
 import { RetryableDispatchError } from '../src/modules/automation/retryable-dispatch.error';
@@ -33,7 +32,7 @@ import { PlanAccessService } from '../src/modules/shared/plan-access/plan-access
 import { PrismaService } from '../src/modules/shared/prisma/prisma.service';
 
 const ENABLED = process.env.E2E_FLUXO === '1';
-const WEBHOOK_SECRET = 'whsec_e2e_local_only';
+const WEBHOOK_SECRET = 'e2e-webhook-secret-local-only';
 const JWT_SECRET = 'e2e-jwt-secret-with-more-than-32-characters';
 const SHOPEE_SECRET = 'e2e-shopee-secret';
 const SHOPEE_APP_ID = 'e2e-shopee-app';
@@ -47,8 +46,8 @@ Object.assign(process.env, {
   REDIS_URL: 'redis://127.0.0.1:56379',
   JWT_SECRET,
   CREDENTIAL_ENCRYPTION_KEY: 'e2e-credential-key-not-a-secret',
-  STRIPE_SECRET_KEY: 'sk_test_e2e_local_only',
-  STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+  MERCADOPAGO_ACCESS_TOKEN: 'TEST-e2e-local-only',
+  MERCADOPAGO_WEBHOOK_SECRET: WEBHOOK_SECRET,
   SHOPEE_AFFILIATE_APP_ID: SHOPEE_APP_ID,
   SHOPEE_AFFILIATE_SECRET: SHOPEE_SECRET,
   FRONTEND_URL: 'http://localhost:3000',
@@ -73,6 +72,9 @@ interface Call {
 }
 
 const calls: Call[] = [];
+// O que a API do Mercado Pago responde em GET /v1/payments/{id}.
+const mpPayments = new Map<string, Record<string, unknown>>();
+let mpSeq = 0;
 const happyShopee = (query: string): Reply =>
   query.includes('productOfferV2')
     ? {
@@ -117,6 +119,9 @@ function installFakeFetch() {
       reply = shopeeScript(String(body.query ?? ''));
     } else if (url.hostname === 'api.telegram.org') {
       reply = telegramScript(url.pathname.split('/').pop() ?? '', body);
+    } else if (url.hostname === 'api.mercadopago.com') {
+      const found = mpPayments.get(url.pathname.split('/').pop() ?? '');
+      reply = found ? { json: found } : { status: 404 };
     } else {
       throw new Error(`fetch inesperado: o teste fecha a rede (${url.hostname})`);
     }
@@ -154,7 +159,6 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
   let tags: MarketplaceTagsService;
   let salesPosts: SalesPostsService;
   const jwt = new JwtService({ secret: JWT_SECRET });
-  const stripe = new Stripe('sk_test_e2e_local_only');
   let seq = 0;
   // O Queue falso de test/__mocks__ não tem `getJob`: este spec troca só o enfileiramento e confere o que foi pedido.
   const enqueue = jest.fn(async (_salesPostId: string, _runAt?: Date) => undefined);
@@ -292,7 +296,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       data: {
         id: paymentId,
         userId,
-        provider: 'stripe',
+        provider: 'mercadopago',
         externalReference: `pending:${paymentId}`,
         amount: plan.priceInCents / 100,
         amountInMinor: plan.priceInCents,
@@ -305,63 +309,53 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
     return { paymentId, plan };
   }
 
-  function stripeEvent(type: string, object: Record<string, unknown>) {
-    return {
-      id: `evt_${randomUUID().replace(/-/g, '')}`,
-      object: 'event',
-      api_version: '2020-08-27',
-      created: Math.floor(Date.now() / 1000),
-      type,
-      livemode: false,
-      pending_webhooks: 1,
-      request: { id: null, idempotency_key: null },
-      data: { object },
-    };
-  }
-
-  function sessionCompleted(
-    userId: string,
-    paymentId: string,
-    planId: string,
-    amount: number,
-    overrides: Record<string, unknown> = {},
-  ) {
-    const id = randomUUID().replace(/-/g, '');
-    return stripeEvent('checkout.session.completed', {
-      id: `cs_test_${id}`,
-      object: 'checkout.session',
-      payment_status: 'paid',
-      payment_intent: `pi_${id}`,
-      currency: 'brl',
-      amount_total: amount,
-      client_reference_id: paymentId,
-      metadata: { payment_id: paymentId, user_id: userId, plan_id: planId },
+  /** Cria o pagamento na API simulada do Mercado Pago e devolve o id dele. */
+  function mpPayment(paymentId: string, amount: number, overrides: Record<string, unknown> = {}) {
+    mpSeq += 1;
+    const id = `${Date.now()}${mpSeq}`;
+    mpPayments.set(id, {
+      id: Number(id),
+      status: 'approved',
+      status_detail: 'accredited',
+      transaction_amount: amount / 100,
+      currency_id: 'BRL',
+      external_reference: paymentId,
       ...overrides,
     });
+    return id;
   }
 
   function sendWebhook(
-    event: unknown,
-    opts: { secret?: string; tamper?: boolean; noSignature?: boolean } = {},
+    mpId: string,
+    opts: { secret?: string; signedId?: string; noSignature?: boolean } = {},
   ) {
-    const payload = JSON.stringify(event);
-    const header = stripe.webhooks.generateTestHeaderString({
-      payload,
-      secret: opts.secret ?? WEBHOOK_SECRET,
-    });
-    let req = request(server)
-      .post('/api/v1/payments/webhooks/stripe')
-      .set('Content-Type', 'application/json');
-    if (!opts.noSignature) req = req.set('Stripe-Signature', header);
-    return req.send(opts.tamper ? payload.replace('"paid"', '"unpaid"') : payload);
+    const ts = Date.now();
+    const v1 = createHmac('sha256', opts.secret ?? WEBHOOK_SECRET)
+      .update(`id:${opts.signedId ?? mpId};request-id:e2e;ts:${ts};`)
+      .digest('hex');
+    const req = request(server)
+      .post(`/api/v1/payments/webhooks/mercadopago?data.id=${mpId}&type=payment`)
+      .set('x-request-id', 'e2e');
+    if (!opts.noSignature) req.set('x-signature', `ts=${ts},v1=${v1}`);
+    return req.send({});
   }
 
   async function payAndConfirm(user: TestUser, tier: string, cycle: 'MONTHLY' | 'YEARLY') {
     const { paymentId, plan } = await pendingPayment(user.id, tier, cycle);
-    const event = sessionCompleted(user.id, paymentId, plan.id, plan.priceInCents);
-    const res = await sendWebhook(event);
+    const mpId = mpPayment(paymentId, plan.priceInCents);
+    const res = await sendWebhook(mpId);
     expect(res.status).toBe(200);
-    return { paymentId, plan, event };
+    return { paymentId, plan, mpId };
+  }
+
+  /** Reembolso total no painel do Mercado Pago, seguido da notificação. */
+  function refund(mpId: string) {
+    mpPayments.set(mpId, {
+      ...mpPayments.get(mpId),
+      status: 'refunded',
+      status_detail: 'refunded',
+    });
+    return sendWebhook(mpId);
   }
 
   const auditCount = (action: string) => prisma.auditLog.count({ where: { action } });
@@ -415,18 +409,15 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
   });
 
   // =========================================================================================================
-  describe('2. Pagamento (webhook Stripe)', () => {
+  describe('2. Pagamento (webhook do Mercado Pago)', () => {
     it('assinatura inválida: 401, sem gravar nada e sem ativar plano', async () => {
       const user = await createUser('sigfail');
       const { paymentId, plan } = await pendingPayment(user.id, 'PRO', 'MONTHLY');
       const events = await prisma.webhookEvent.count();
 
-      const res = await sendWebhook(
-        sessionCompleted(user.id, paymentId, plan.id, plan.priceInCents),
-        {
-          secret: 'whsec_outro_segredo',
-        },
-      );
+      const res = await sendWebhook(mpPayment(paymentId, plan.priceInCents), {
+        secret: 'outro-segredo',
+      });
 
       expect(res.status).toBe(401);
       expect(await prisma.webhookEvent.count()).toBe(events);
@@ -436,26 +427,16 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       expect(await planAccess.hasAutomationAccess(user.id)).toBe(false);
     });
 
-    it('sem o header Stripe-Signature: 400', async () => {
-      const res = await sendWebhook({ any: 'thing' }, { noSignature: true });
+    it('sem o header x-signature: 400', async () => {
+      const res = await sendWebhook('1', { noSignature: true });
       expect(res.status).toBe(400);
     });
 
-    it('corpo adulterado depois de assinado: 401 e o plano não ativa', async () => {
+    it('assinatura feita para outro pagamento: 401 e o plano não ativa', async () => {
       const user = await createUser('tamper');
       const { paymentId, plan } = await pendingPayment(user.id, 'PRO', 'MONTHLY');
-      const event = sessionCompleted(user.id, paymentId, plan.id, plan.priceInCents, {
-        payment_status: 'unpaid',
-      });
 
-      // Assinado como "unpaid" e adulterado para "paid" no envio.
-      const payload = JSON.stringify(event);
-      const header = stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
-      const res = await request(server)
-        .post('/api/v1/payments/webhooks/stripe')
-        .set('Content-Type', 'application/json')
-        .set('Stripe-Signature', header)
-        .send(payload.replace('"unpaid"', '"paid"'));
+      const res = await sendWebhook(mpPayment(paymentId, plan.priceInCents), { signedId: '1' });
 
       expect(res.status).toBe(401);
       expect(await planAccess.hasAutomationAccess(user.id)).toBe(false);
@@ -463,10 +444,10 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
     it('valor pago menor que o do plano: não ativa, marca FAILED e audita PAYMENT_AMOUNT_MISMATCH', async () => {
       const user = await createUser('mismatch');
-      const { paymentId, plan } = await pendingPayment(user.id, 'PRO', 'MONTHLY');
+      const { paymentId } = await pendingPayment(user.id, 'PRO', 'MONTHLY');
       const before = await auditCount('PAYMENT_AMOUNT_MISMATCH');
 
-      const res = await sendWebhook(sessionCompleted(user.id, paymentId, plan.id, 100));
+      const res = await sendWebhook(mpPayment(paymentId, 100));
 
       expect(res.status).toBe(200);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
@@ -481,20 +462,21 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       const { paymentId, plan } = await pendingPayment(user.id, 'PRO', 'MONTHLY');
 
       const res = await sendWebhook(
-        sessionCompleted(user.id, paymentId, plan.id, plan.priceInCents, { currency: 'usd' }),
+        mpPayment(paymentId, plan.priceInCents, { currency_id: 'USD' }),
       );
 
       expect(res.status).toBe(200);
       expect(await planAccess.hasAutomationAccess(user.id)).toBe(false);
     });
 
-    it('pagamento "unpaid" (boleto/Pix pendente) não ativa o plano', async () => {
+    it('pagamento "pending" (boleto/Pix em aberto) não ativa o plano', async () => {
       const user = await createUser('unpaid');
       const { paymentId, plan } = await pendingPayment(user.id, 'PRO', 'MONTHLY');
 
       const res = await sendWebhook(
-        sessionCompleted(user.id, paymentId, plan.id, plan.priceInCents, {
-          payment_status: 'unpaid',
+        mpPayment(paymentId, plan.priceInCents, {
+          status: 'pending',
+          status_detail: 'pending_waiting_transfer',
         }),
       );
 
@@ -507,7 +489,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
     it('pagamento válido: confirma, ativa o plano PRO por 30 dias e audita', async () => {
       const user = await createUser('paid');
-      const { paymentId, plan, event } = await payAndConfirm(user, 'PRO', 'MONTHLY');
+      const { paymentId, plan, mpId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
 
       const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
       expect(payment.status).toBe('CONFIRMED');
@@ -518,7 +500,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       expect(days).toBeGreaterThan(29.9);
       expect(days).toBeLessThan(30.1);
       const stored = await prisma.webhookEvent.findFirstOrThrow({
-        where: { provider: 'stripe', externalEventId: event.id },
+        where: { provider: 'mercadopago', externalEventId: `${mpId}:approved:accredited` },
       });
       expect(stored.status).toBe('PROCESSED');
       expect(await planAccess.hasAutomationAccess(user.id)).toBe(true);
@@ -526,11 +508,11 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
     it('reentrega do mesmo evento: 200 duplicate, sem ativar nem auditar duas vezes', async () => {
       const user = await createUser('replay');
-      const { event } = await payAndConfirm(user, 'PRO', 'MONTHLY');
+      const { mpId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
       const confirmed = await auditCount('PAYMENT_CONFIRMED');
       const subBefore = await prisma.subscription.findUniqueOrThrow({ where: { userId: user.id } });
 
-      const res = await sendWebhook(event);
+      const res = await sendWebhook(mpId);
 
       expect(res.status).toBe(200);
       expect(res.body.duplicate).toBe(true);
@@ -867,24 +849,12 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
   // =========================================================================================================
   describe('6. Pagamento deixa de valer: o bot volta a ser barrado', () => {
-    it('reembolso total (charge.refunded): revoga o plano e a publicação volta a dar 403', async () => {
+    it('reembolso total: revoga o plano e a publicação volta a dar 403', async () => {
       const user = await prepareUser('reembolso');
-      const { paymentId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
+      const { paymentId, mpId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
       expect((await compose(user, { mode: 'publish' })).status).toBe(201);
-      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
 
-      const res = await sendWebhook(
-        stripeEvent('charge.refunded', {
-          id: `ch_${randomUUID().replace(/-/g, '')}`,
-          object: 'charge',
-          amount: payment.amountInMinor,
-          amount_refunded: payment.amountInMinor,
-          refunded: true,
-          currency: 'brl',
-          payment_intent: payment.providerPaymentIntentId,
-          metadata: { payment_id: paymentId },
-        }),
-      );
+      const res = await refund(mpId);
 
       expect(res.status).toBe(200);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } })).status).toBe(
@@ -1010,22 +980,10 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
     it('plano revogado por estorno: quem já tem grupos os mantém, mas não cria novos', async () => {
       const user = await createUser('limite-estorno');
-      const { paymentId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
+      const { mpId } = await payAndConfirm(user, 'PRO', 'MONTHLY');
       await connect(user.id);
-      const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
 
-      await sendWebhook(
-        stripeEvent('charge.refunded', {
-          id: `ch_${randomUUID().replace(/-/g, '')}`,
-          object: 'charge',
-          amount: payment.amountInMinor,
-          amount_refunded: payment.amountInMinor,
-          refunded: true,
-          currency: 'brl',
-          payment_intent: payment.providerPaymentIntentId,
-          metadata: { payment_id: paymentId },
-        }),
-      );
+      await refund(mpId);
 
       await expect(connect(user.id)).rejects.toThrow(ForbiddenException);
       expect(await countGroups(user.id)).toBe(1);

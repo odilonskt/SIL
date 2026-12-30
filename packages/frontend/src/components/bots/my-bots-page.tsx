@@ -11,13 +11,14 @@ import {
   type SocialPlatform,
 } from "@/components/automations/types";
 import { ChannelLogo } from "@/components/brand/platform-logo";
+import { PaymentTrust } from "@/components/settings/payment-trust";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
-import { safeExternalRedirect } from "@/lib/safe-redirect";
+import { safeCheckoutUrl } from "@/lib/safe-redirect";
 
 interface BotSummary {
   connection: { id: string; platform: SocialPlatform; label: string; isActive: boolean };
@@ -120,7 +121,13 @@ export function MyBotsPage(): React.JSX.Element {
         "/payments/publication-pack/checkout",
         { offerId: "pack_250_12m" }
       );
-      window.location.href = safeExternalRedirect(response.data.checkoutUrl);
+      const url = safeCheckoutUrl(response.data.checkoutUrl);
+      if (!url) {
+        setError("Não foi possível abrir o pagamento. Tente de novo ou fale com o suporte.");
+        setBuyingPack(false);
+        return;
+      }
+      window.location.href = url;
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao iniciar a compra do pacote"));
       setBuyingPack(false);
@@ -233,6 +240,7 @@ export function MyBotsPage(): React.JSX.Element {
                     : "Comprar 250 posts (validade de 12 meses)"}
                 </Button>
               )}
+              {summary.usage.limit !== null && <PaymentTrust className="mt-2" />}
             </CardContent>
           </Card>
 

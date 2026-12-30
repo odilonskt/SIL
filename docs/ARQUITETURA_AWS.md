@@ -38,7 +38,7 @@ flowchart LR
     BE -->|saída| NAT
   end
 
-  NAT -->|HTTPS| EXT[Stripe · Google OAuth2 · Gemini<br/>Telegram · Discord · WhatsApp · SMTP]
+  NAT -->|HTTPS| EXT[Mercado Pago · Google OAuth2 · Gemini<br/>Telegram · Discord · WhatsApp · SMTP]
   EXT -.->|webhooks| ALB
   SM[Secrets Manager] -.->|segredos| BE
   BE -.->|logs| CW[CloudWatch]
