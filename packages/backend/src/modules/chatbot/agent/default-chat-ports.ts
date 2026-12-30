@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { hashRecipient } from '../../shared/mail/pii/hash-recipient';
 import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
 import { ChatQuotaGuard, ChatUsageRecorder } from './chat-ports';
 import type { ChatUsageRecord } from './chat-ports';
@@ -25,7 +26,7 @@ export class LoggerChatUsageRecorder extends ChatUsageRecorder {
 
   async record(usage: ChatUsageRecord): Promise<void> {
     this.logger.log(
-      `chat_usage promptVersion=${usage.promptVersion} userId=${usage.userId} step=${usage.step} attempts=${usage.attempts} in=${usage.inputTokens} out=${usage.outputTokens} toolUse=${usage.toolUseTokens} costCents~${usage.estimatedCostCents.toFixed(4)} toolWeight=${usage.toolCostWeight}`,
+      `chat_usage promptVersion=${usage.promptVersion} user=${hashRecipient(usage.userId)} step=${usage.step} attempts=${usage.attempts} in=${usage.inputTokens} out=${usage.outputTokens} toolUse=${usage.toolUseTokens} costCents~${usage.estimatedCostCents.toFixed(4)} toolWeight=${usage.toolCostWeight}`,
     );
   }
 }

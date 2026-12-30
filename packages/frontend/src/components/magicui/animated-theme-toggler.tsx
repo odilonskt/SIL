@@ -267,7 +267,7 @@ export const AnimatedThemeToggler = ({
     }
 
     const ready = transition?.ready;
-    if (ready !== undefined && typeof ready.then === "function") {
+    if (typeof ready?.then === "function") {
       ready
         .then(() => {
           const anim = document.documentElement.animate(

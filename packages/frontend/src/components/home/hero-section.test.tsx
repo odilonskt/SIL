@@ -38,7 +38,9 @@ describe("HeroSection", () => {
     const items = container.querySelectorAll("ul > li[data-front]");
     expect(items).toHaveLength(SHOWCASE_OFFERS.length);
     expect(
-      [...items].filter((li) => li.getAttribute("aria-hidden") === "true" && li.hasAttribute("inert"))
+      [...items].filter(
+        (li) => li.getAttribute("aria-hidden") === "true" && li.hasAttribute("inert")
+      )
     ).toHaveLength(SHOWCASE_OFFERS.length - 1);
     expect(screen.getAllByRole("article")).toHaveLength(1);
   });

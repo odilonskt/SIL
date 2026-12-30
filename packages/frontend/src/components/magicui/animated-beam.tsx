@@ -46,7 +46,7 @@ export function AnimatedBeam({
   startYOffset = 0,
   endXOffset = 0,
   endYOffset = 0,
-}: AnimatedBeamProps) {
+}: Readonly<AnimatedBeamProps>) {
   const id = useId();
   const [pathD, setPathD] = useState("");
   const [svgDimensions, setSvgDimensions] = useState({ width: 0, height: 0 });

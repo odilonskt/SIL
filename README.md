@@ -1,6 +1,9 @@
 # SIL — automação de marketing de afiliados
 
-O SIL ajuda quem divulga produtos como afiliado a fazer em um painel só o que hoje se faz à mão em várias abas:
+**No ar:** <https://sil.odilon123c-b5f.workers.dev/> · **Pitch:** <https://www.youtube.com/watch?v=7aMGrJ89AFs>
+
+Quem vende como afiliado repete o mesmo trabalho para cada oferta e cada canal: gerar o link, escrever o anúncio, postar
+na hora certa e depois descobrir o que foi clicado. O SIL ajuda quem divulga produtos como afiliado a fazer em um painel só o que hoje se faz à mão em várias abas:
 **gerar o link de afiliado** pela integração oficial da loja, **montar o anúncio**, **publicar ou agendar** nos canais da
 pessoa (Telegram, Discord, grupos de WhatsApp) e **acompanhar os cliques** de cada link. O SIL não promete vendas nem
 comissão: a venda e a comissão ficam no painel de afiliados da própria loja.
@@ -104,9 +107,9 @@ Páginas públicas, em modo escuro:
 
 | Pessoa | Papel | Principais entregas |
 |---|---|---|
-| Odilon de Campos | Dono do produto, arquitetura, back e infra | Arquitetura e deploy (AWS + Cloudflare), pagamentos (Stripe), bots da plataforma, WhatsApp em grupos, composer que publica e agenda, segurança, CI/CD |
+| Odilon de Campos | Dono do produto, arquitetura, back e infra | Arquitetura e deploy (AWS + Cloudflare), pagamentos (Stripe), bots da plataforma, WhatsApp em grupos, composer que publica e agenda, janela do chat no painel (streaming, roteiros, desfazer), segurança, CI/CD |
 | Sérgio Santos | Back — chatbot | Núcleo do agente (loop de ferramentas, tetos), conversa com streaming e cota, pesquisa de produto com fonte, ações com confirmar e desfazer |
-| Stella | Front — chatbot | Janela do chat no painel (streaming, histórico, acessibilidade, RTL) |
+| Stella Gonçalves | Front | Logos de canal nas listas de bots, automações e relatórios, gráfico do painel carregado sob demanda, escape do JSON-LD (XSS) |
 | Pedro Sousa Freitas | Back — Canvas | Contrato do documento, API de artes com limite por plano, upload com URL assinada |
 | Beatriz Nunes | Front — Canvas | Tipos, cliente da API e fixtures do Canvas no front |
 | Mateus Felipe | QA | Testes (unitários, API, integração front/back, responsividade em 5 larguras), issues `[qa]`, correções (429, mensagens de credencial e de id/loja inválidos, `__name` em produção), menu na ordem de uso, suporte no painel, tutorial e visual das docs, integração do Demo Day |
@@ -116,7 +119,7 @@ no front; o **chat** precisa de `GEMINI_API_KEY` e `CHATBOT_ENABLED=true` para r
 
 ## Pré-requisitos
 
-- Node.js 24 ou superior e Yarn 1.22 (`packageManager: yarn@1.22.22`)
+- Node.js 24.x (outro major é recusado pelo Yarn) e Yarn 1.22 (`packageManager: yarn@1.22.22`)
 - PostgreSQL. Redis para rate limit e filas (BullMQ). Ou Docker, ver [`docs/DOCKER.md`](docs/DOCKER.md)
 
 ## Começar
@@ -151,5 +154,7 @@ Docker e deploy: `make help`, `scripts/prod.sh` e [`docs/DEPLOY.md`](docs/DEPLOY
 
 - Segurança: [`SECURITY.md`](SECURITY.md). Toda rota é autenticada e limitada por taxa por padrão.
 - Fluxo de branches: [`docs/GIT_FLOW.md`](docs/GIT_FLOW.md). Padrão de código: [`docs/CODE_STANDARDS.md`](docs/CODE_STANDARDS.md).
-- Integrações com marketplaces e canais usam **somente APIs oficiais**: nada de scraping, spam ou contornos de limite.
+- Marketplaces e canais usam a API oficial onde ela existe. As exceções (grupos de WhatsApp via Baileys e monitor de
+  ofertas em páginas) exigem opt-in, risco declarado e limites de ritmo. Nada de spam ou contorno de limite.
+- Agente do chat (prompt, ferramentas e evals): [`docs/CHAT_AGENTE.md`](docs/CHAT_AGENTE.md).
 - Para agentes de IA (Claude Code): leia [`CLAUDE.md`](CLAUDE.md).

@@ -20,7 +20,9 @@ describe("RootLayout", () => {
     ["ar", "rtl"],
   ])("define lang=%s e dir=%s no <html>", async (locale, dir) => {
     (getLocale as jest.Mock).mockResolvedValue(locale);
-    const html = await RootLayout({ children: null });
+    const html = (await RootLayout({ children: null })) as React.ReactElement<
+      Record<"lang" | "dir", string>
+    >;
     expect(html.type).toBe("html");
     expect(html.props.lang).toBe(locale);
     expect(html.props.dir).toBe(dir);

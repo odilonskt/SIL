@@ -49,6 +49,7 @@ describe("getApiErrorMessage por status", () => {
     [422, "Campo inválido"],
     [403, "Limite de 30 publicações por mês do seu plano atingido"],
     [429, "Muitas requisições"],
+    [501, "Link da Amazon: gere pelo SiteStripe e cole aqui"],
   ])("repassa o texto do servidor em %i", (status, message) => {
     expect(getApiErrorMessage(makeAxiosError({ message }, status), "fallback")).toBe(message);
   });
