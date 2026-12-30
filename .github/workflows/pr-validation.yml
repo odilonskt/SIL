@@ -118,10 +118,7 @@ jobs:
       - name: 🔍 ESLint backend
         run: yarn --cwd packages/backend lint:check
 
-      # Consulta explícita: o frontend tem 55 erros de ESLint hoje (dívida existente). Consultivo até zerar;
-      # depois remova o continue-on-error e inclua "Lint" nos checks obrigatórios.
-      - name: 🔍 ESLint frontend (consultivo)
-        continue-on-error: true
+      - name: 🔍 ESLint frontend
         run: yarn --cwd packages/frontend lint
 
   type-check:

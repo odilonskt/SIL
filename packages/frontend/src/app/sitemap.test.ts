@@ -15,7 +15,7 @@ describe("sitemap", () => {
         "https://exemplo.com.br/precos",
         "https://exemplo.com.br/blog/post-um",
         "https://exemplo.com.br/docs/primeiros-passos",
-      ]),
+      ])
     );
     expect(urls.filter((u) => u === "https://exemplo.com.br/docs")).toHaveLength(1);
     expect(new Set(urls).size).toBe(urls.length);

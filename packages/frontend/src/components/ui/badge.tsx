@@ -31,7 +31,7 @@ export interface BadgeProps
   dot?: boolean;
 }
 
-function Badge({ className, variant, dot, children, ...props }: BadgeProps) {
+function Badge({ className, variant, dot, children, ...props }: Readonly<BadgeProps>) {
   return (
     <div className={cn(badgeVariants({ variant }), dot && "gap-1.5", className)} {...props}>
       {dot && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
