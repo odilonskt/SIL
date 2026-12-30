@@ -37,3 +37,7 @@ test('interface sem imagem ou sem resultado falha', () => {
 test('label sem-captura libera', () => {
   assert.equal(check({ files: ui, body: '', labels: ['sem-captura'] }).ok, true);
 });
+test('teste de frontend não é mudança de tela', () => {
+  const files = ['packages/frontend/src/app/page.spec.tsx', 'packages/frontend/src/__tests__/a.tsx'];
+  assert.equal(check({ files, body: '', labels: [] }).ok, true);
+});

@@ -3,12 +3,13 @@
 // Escape consciente: label `sem-captura` (ex.: mudança visual invisível, como refactor de classe CSS idêntica).
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { TEST } from './pr-scope.mjs';
 
 const UI = /^packages\/frontend\/(src|public|messages)\/.*\.(tsx|css|svg|json)$/;
 const IMAGE = /!\[[^\]]*\]\([^)\s]+\)|<img\s[^>]*src=|github\.com\/user-attachments\//i;
 
 export function check({ files, body, labels }) {
-  const ui = files.filter((f) => UI.test(f));
+  const ui = files.filter((f) => UI.test(f) && !TEST.test(f));
   if (!ui.length) return { ok: true, reason: 'sem mudança de interface' };
   if (labels.includes('sem-captura')) return { ok: true, reason: 'label sem-captura' };
   const missing = [];
