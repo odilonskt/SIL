@@ -1,6 +1,7 @@
 name: Validação de PR
 
-# Portão único de qualidade: lint, type-check, test e build rodam UMA vez por PR (em paralelo, com cache do yarn).
+# Portão único de qualidade: lint, type-check, test e build rodam UMA vez por PR (em paralelo, com cache do yarn),
+# só nas áreas que o PR tocou (.github/scripts/pr-scope.mjs, que também aplica a regra do tipo de tarefa).
 # backend.yml e frontend.yml guardam só os extras por caminho (e2e com Postgres, Lighthouse).
 
 on:
@@ -24,6 +25,52 @@ env:
   DATABASE_URL: postgresql://test:test@localhost:5432/test_db
 
 jobs:
+  scope:
+    name: Escopo do PR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+      mcp: ${{ steps.scope.outputs.mcp }}
+      code: ${{ steps.scope.outputs.code }}
+      problem: ${{ steps.scope.outputs.problem }}
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🧪 Testes do script
+        run: node --test .github/scripts/pr-scope.test.mjs
+
+      # Título e labels só entram por env: são texto controlado pelo autor do PR.
+      - name: 🗂️ Áreas alteradas
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node .github/scripts/pr-scope.mjs
+
+  task-rules:
+    name: Regras do tipo de tarefa
+    needs: scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 📏 Conferir a regra do tipo (feat, fix, docs, test, ci)
+        env:
+          PROBLEM: ${{ needs.scope.outputs.problem }}
+        run: |
+          if [ -n "$PROBLEM" ]; then echo "::error::$PROBLEM"; exit 1; fi
+
   branch-flow:
     name: Fluxo de branches
     if: github.event_name == 'pull_request'
@@ -96,6 +143,8 @@ jobs:
         run: node scripts/check-node-version.js
 
   lint:
+    needs: scope
+    if: needs.scope.outputs.code != 'false'
     name: Lint
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -116,12 +165,16 @@ jobs:
 
       # `lint` do backend usa --fix e reescreve arquivos; no CI só `lint:check`.
       - name: 🔍 ESLint backend
+        if: needs.scope.outputs.backend != 'false'
         run: yarn --cwd packages/backend lint:check
 
       - name: 🔍 ESLint frontend
+        if: needs.scope.outputs.frontend != 'false'
         run: yarn --cwd packages/frontend lint
 
   type-check:
+    needs: scope
+    if: needs.scope.outputs.code != 'false'
     name: Type Check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -141,12 +194,24 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: 🧹 Gerar Prisma Client
+        if: needs.scope.outputs.backend != 'false'
         run: yarn --cwd packages/backend prisma:generate
 
-      - name: 🔤 Type check (backend, frontend, mcp)
-        run: yarn type-check
+      - name: 🔤 Type check backend
+        if: needs.scope.outputs.backend != 'false'
+        run: yarn --cwd packages/backend type-check
+
+      - name: 🔤 Type check frontend
+        if: needs.scope.outputs.frontend != 'false'
+        run: yarn --cwd packages/frontend type-check
+
+      - name: 🔤 Type check mcp
+        if: needs.scope.outputs.mcp != 'false'
+        run: yarn --cwd packages/mcp type-check
 
   test:
+    needs: scope
+    if: needs.scope.outputs.code != 'false'
     name: Testes
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -166,16 +231,23 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: 🧹 Gerar Prisma Client
+        if: needs.scope.outputs.backend != 'false'
         run: yarn --cwd packages/backend prisma:generate
 
-      # test:cov roda os testes unitários de backend e frontend (nx) já com cobertura; mcp não tem test:cov.
-      - name: ✅ Testes unitários com cobertura
-        run: yarn test:cov
+      - name: ✅ Testes do backend com cobertura
+        if: needs.scope.outputs.backend != 'false'
+        run: yarn --cwd packages/backend test:cov
+
+      - name: ✅ Testes do frontend com cobertura
+        if: needs.scope.outputs.frontend != 'false'
+        run: yarn --cwd packages/frontend test:cov
 
       - name: ✅ Testes do mcp
+        if: needs.scope.outputs.mcp != 'false'
         run: yarn --cwd packages/mcp test
 
       - name: 💾 Upload cobertura
+        if: needs.scope.outputs.backend != 'false'
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: ./packages/backend/coverage/coverage-final.json
@@ -183,6 +255,8 @@ jobs:
           fail_ci_if_error: false
 
   build:
+    needs: scope
+    if: needs.scope.outputs.code != 'false'
     name: Build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -202,15 +276,26 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: 🧹 Gerar Prisma Client
+        if: needs.scope.outputs.backend != 'false'
         run: yarn --cwd packages/backend prisma:generate
 
       - name: 🧬 Validar schema Prisma
+        if: needs.scope.outputs.backend != 'false'
         run: yarn --cwd packages/backend prisma validate
 
-      - name: 🏗️ Build completo
+      - name: 🏗️ Build backend
+        if: needs.scope.outputs.backend != 'false'
+        run: yarn --cwd packages/backend build
+
+      - name: 🏗️ Build frontend
+        if: needs.scope.outputs.frontend != 'false'
         env:
           NEXT_PUBLIC_API_URL: https://api.example.com
-        run: yarn build
+        run: yarn --cwd packages/frontend build
+
+      - name: 🏗️ Build mcp
+        if: needs.scope.outputs.mcp != 'false'
+        run: yarn --cwd packages/mcp build
 
   audit:
     name: Auditoria de dependências (consultivo)
@@ -254,7 +339,7 @@ jobs:
     name: Validação de PR
     # Check único para a branch protection: reflete o resultado real dos jobs bloqueantes.
     if: always()
-    needs: [branch-flow, node-version, lint, type-check, test, build]
+    needs: [scope, task-rules, branch-flow, node-version, lint, type-check, test, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
