@@ -12,7 +12,8 @@ Duas branches protegidas, as mesmas regras de PR e checks nas duas:
 ## Ruleset ativo (fonte da verdade: `.github/rulesets/protect-main-develop.json`)
 
 Vale para `main` e `develop`, sem bypass: exige PR, bloqueia force push e deleção, resolve conversas antes do merge e
-exige os checks **Validação de PR** (agrega Fluxo de branches, Versão do Node, Lint, Type Check, Testes e Build) e
+exige os checks **Validação de PR** (agrega Escopo do PR, Regras do tipo de tarefa, Fluxo de branches, Versão do Node,
+Lint, Type Check, Testes e Build) e
 **Análise CodeQL**. Sem aprovação mínima de review (um mantenedor só): suba para 1 quando houver mais gente.
 Os workflows de IA (Portão Gemini, Evals) continuam rodando e não são exigidos: ficam "skipped" em PR de fork ou
 rascunho e travariam o merge.
