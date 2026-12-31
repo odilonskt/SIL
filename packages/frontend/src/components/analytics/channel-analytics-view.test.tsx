@@ -214,7 +214,7 @@ describe("ChannelAnalyticsView", () => {
 
   it("textos em inglês também existem (namespace nos dois catálogos)", async () => {
     renderWithIntl(<ChannelAnalyticsView />, "en");
-    expect(await screen.findByText(/Share your links to see the channels/)).toBeInTheDocument();
+    expect(await screen.findByText(/New links go straight to the store/)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Last 30 days" })).toBeInTheDocument();
   });
 });

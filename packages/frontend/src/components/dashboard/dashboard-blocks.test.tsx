@@ -81,7 +81,9 @@ describe("blocos de analytics do dashboard", () => {
     renderWithIntl(<Blocks />);
 
     expect(
-      await screen.findByText("Crie campanhas e gere cliques para ver a análise")
+      await screen.findByText(
+        "Links novos vão direto para a loja: veja os cliques no painel de afiliado dela"
+      )
     ).toBeVisible();
     expect(screen.getByText("Os produtos mais clicados aparecerão aqui")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
