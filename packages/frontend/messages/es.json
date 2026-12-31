@@ -261,10 +261,10 @@
     "notificationsUnread": "{count, plural, one {Notificaciones, # sin leer} other {Notificaciones, # sin leer}}"
   },
   "Hero": {
-    "eyebrow": "Enlaces de afiliado, automatización y analítica en un solo panel",
+    "eyebrow": "Enlaces de afiliado y automatización en un solo panel",
     "titleStart": "Tus enlaces de afiliado",
     "titleHighlight": "en piloto automático",
-    "description": "Genera enlaces oficiales, crea campañas y publica automáticamente en Telegram y Discord, con métricas de clics reales.",
+    "description": "Genera enlaces oficiales, crea campañas y publica automáticamente en Telegram y Discord. Los clics y las comisiones quedan en el panel de afiliados de cada tienda.",
     "ctaSecondary": "Ya tengo una cuenta",
     "exampleBadge": "Ejemplo",
     "offersLabel": "Ofertas de ejemplo",
@@ -279,7 +279,7 @@
       "label": "Garantías",
       "official": "Integraciones oficiales de marketplaces",
       "noCard": "No se requiere tarjeta",
-      "metrics": "Métricas de clic reales"
+      "metrics": "Enlace directo de la tienda"
     }
   },
   "Features": {
@@ -298,8 +298,8 @@
       "description": "Programa publicaciones en tus canales mediante integraciones oficiales"
     },
     "tracking": {
-      "title": "Métricas de clics",
-      "description": "Sigue los clics de cada enlace con datos reales"
+      "title": "Resultados en la tienda",
+      "description": "Los clics y las comisiones aparecen en el panel de afiliados de cada tienda"
     },
     "privacy": {
       "title": "Privacidad",
@@ -339,7 +339,7 @@
       },
       "track": {
         "title": "Sigue",
-        "description": "Mira los clics de cada enlace en el mismo panel."
+        "description": "Mira clics y comisiones en el panel de cada tienda."
       }
     }
   },
@@ -752,7 +752,7 @@
     },
     "results": {
       "question": "¿En cuánto tiempo veo resultados?",
-      "answer": "No prometemos plazo ni resultados. Lo que vendas depende del producto, del público y de la frecuencia; el panel muestra clics y métricas de tus enlaces para que los sigas."
+      "answer": "No prometemos plazo ni resultados. Lo que vendas depende del producto, del público y de la frecuencia; los clics y las comisiones de tus enlaces aparecen en el panel de afiliados de cada tienda."
     },
     "setup": {
       "question": "¿Cómo empiezo?",
@@ -807,7 +807,7 @@
     "marketplaceTitle": "Clics por marketplace",
     "marketplaceSubtitle": "Distribución de clics entre los marketplaces",
     "marketplaceEmptyTitle": "Aún no hay clics registrados",
-    "marketplaceEmptyHint": "Crea campañas y genera clics para ver el análisis",
+    "marketplaceEmptyHint": "Los enlaces nuevos van directo a la tienda: mira los clics en su panel de afiliados",
     "marketplaceUnknown": "Desconocido",
     "marketplaceSummary": "Resumen",
     "clicksLabel": "Clics",
@@ -888,7 +888,7 @@
     "autoTitle": "Con la herramienta",
     "auto1": "Registra el producto y genera el enlace con la integración oficial",
     "auto2": "Genera el texto y programa la publicación",
-    "auto3": "Sigue los clics en el mismo panel"
+    "auto3": "Clics y comisiones en el panel de cada tienda"
   },
   "Pricing": {
     "title": "Planes",
@@ -960,7 +960,7 @@
   "Coupons": {
     "title": "Cupones",
     "subtitle": "Cupones activos de los marketplaces para compartir con tu enlace de afiliado.",
-    "limitNote": "El cupón es del marketplace: contamos los clics en tu enlace, pero no podemos saber si el cupón se usó en la tienda.",
+    "limitNote": "El cupón es del marketplace: SIL no puede saber si se usó en la tienda. Mira los clics en su panel de afiliados.",
     "sessionRequired": "Debes iniciar sesión para ver los cupones.",
     "filterLabel": "Marketplace",
     "filterAll": "Todos",
@@ -991,7 +991,7 @@
     },
     "clicks": {
       "title": "Clics por cupón",
-      "description": "Clics en tus enlaces con cupón.",
+      "description": "Clics en los enlaces cortos de SIL ya publicados con cupón.",
       "empty": "Aún no hay clics en enlaces de cupón.",
       "count": "{count, plural, one {# clic} other {# clics}}",
       "unknown": "Cupón finalizado",
@@ -1141,13 +1141,13 @@
   },
   "ChannelAnalytics": {
     "title": "Análisis por canal",
-    "subtitle": "De dónde vienen los clics de tus enlaces",
+    "subtitle": "Clics de los enlaces cortos de SIL ya publicados",
     "periodLegend": "Período",
     "weekly": "Últimos 7 días",
     "monthly": "Últimos 30 días",
     "channelsTitle": "Clics por canal",
     "channelsSubtitle": "Clics humanos en tus enlaces, por canal de difusión",
-    "channelsEmpty": "Ningún clic en el período. Comparte tus enlaces para ver los canales.",
+    "channelsEmpty": "Ningún clic en el período. Los enlaces nuevos van directo a la tienda: mira los clics en su panel de afiliados.",
     "noOrigin": "Sin origen",
     "totalClicks": "{count, plural, one {# clic} other {# clics}} en el período",
     "dailyTable": "Ver tabla por día",
@@ -1179,7 +1179,7 @@
   },
   "Seo": {
     "title": "SIL | Automatización de marketing de afiliados",
-    "description": "Genera enlaces oficiales de afiliado de los principales marketplaces, crea campañas con filtros reales de oferta, publica automáticamente en tus canales y sigue las métricas de clics."
+    "description": "Genera enlaces oficiales de afiliado de los principales marketplaces, crea campañas con filtros reales de oferta, publica automáticamente en tus canales y mira los resultados en el panel de cada tienda."
   },
   "PageTitles": {
     "mcp": "Conexiones MCP",
@@ -1206,7 +1206,7 @@
   "PageDescriptions": {
     "mcp": "Conecta tu asistente de IA con tus productos, enlaces y métricas",
     "monitor": "Sigue fuentes de ofertas y publica en tus canales",
-    "analytics": "De dónde vienen los clics de tus enlaces, por canal, público y horario",
+    "analytics": "Clics de los enlaces cortos de SIL ya publicados. En los enlaces nuevos, mira los clics en el panel de la tienda",
     "automations": "Configura la publicación automática de enlaces de afiliado en Telegram y Discord",
     "bots": "Bots y conexiones de canal registrados en la plataforma, con registro de publicaciones",
     "affiliateLinks": "Genera y sigue tus enlaces de afiliado por marketplace",
@@ -1265,7 +1265,7 @@
     "clicksPeriod": "Últimos 7 días (fechas en UTC)",
     "total": "Total",
     "bestDay": "Mejor día",
-    "clicksEmpty": "Ningún clic en los últimos 7 días. Publica un enlace para empezar a medir.",
+    "clicksEmpty": "Ningún clic en los últimos 7 días. Los enlaces nuevos van directo a la tienda: mira los clics en su panel de afiliados.",
     "clicksTruncated": "Datos parciales: hay más clics que el límite de esta consulta.",
     "clicksTable": "Clics por día (UTC)",
     "day": "Día",
@@ -1431,7 +1431,7 @@
       "panelText": "Genera enlaces de afiliado, conecta tus canales y automatiza la promoción de tus productos.",
       "feature1": "Enlaces de afiliado por marketplace",
       "feature2": "Automatización de publicaciones",
-      "feature3": "Analítica de clics y conversiones",
+      "feature3": "Clics y comisiones en el panel de cada tienda",
       "feature4": "Tus credenciales, siempre cifradas"
     },
     "visual": {
@@ -2045,8 +2045,8 @@
         "description": "Define qué publicar, en qué canal y con qué frecuencia, dentro del límite de tu plan."
       },
       "clicks": {
-        "title": "Sigue los clics",
-        "description": "Mira en Informes y Análisis cuántos clics recibió cada enlace."
+        "title": "Sigue los resultados",
+        "description": "Mira en el panel de afiliados de la tienda cuántos clics recibió cada enlace."
       }
     }
   },
@@ -2142,7 +2142,7 @@
     "steps": {
       "welcome": {
         "title": "Te damos la bienvenida a SIL",
-        "body": "SIL genera tus enlaces de afiliado con las integraciones oficiales de las tiendas, publica las ofertas en los canales que conectes y muestra los clics de cada enlace. En menos de un minuto verás cómo funciona."
+        "body": "SIL genera tus enlaces de afiliado con las integraciones oficiales de las tiendas y publica las ofertas en los canales que conectes. En menos de un minuto verás cómo funciona."
       },
       "menu": {
         "title": "El menú sigue el orden del trabajo",
@@ -2158,7 +2158,7 @@
       },
       "results": {
         "title": "3. Sigue los resultados",
-        "body": "Informes y Análisis muestran los clics de cada enlace, por canal y horario. En el Panel, Primeros pasos indica lo que falta. SIL no promete ventas: las comisiones quedan en el panel de la propia tienda."
+        "body": "Los clics y las comisiones de cada enlace aparecen en el panel de afiliados de la propia tienda. En el Panel, Primeros pasos indica lo que falta. SIL no promete ventas."
       }
     }
   },
