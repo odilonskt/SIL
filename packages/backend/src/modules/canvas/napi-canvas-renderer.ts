@@ -80,7 +80,7 @@ export class NapiCanvasRenderer implements CanvasRenderer {
     try {
       const canvas = lib.createCanvas(width, height);
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = BACKGROUND_WHITE;
+      ctx.fillStyle = input.background ?? BACKGROUND_WHITE;
       ctx.fillRect(0, 0, width, height);
 
       const layers = [...input.document.layers].sort((a, b) => num(a.zIndex) - num(b.zIndex));

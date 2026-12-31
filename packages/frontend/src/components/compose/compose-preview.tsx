@@ -34,7 +34,8 @@ function platformName(platform: string): string {
 export function ComposePreview({ result, input, onReset }: ComposePreviewProps) {
   const t = useTranslations("Composer");
   const { product, affiliateLink, previews, warnings } = result;
-  const image = safeImageUrl(product.imageUrl);
+  // O que o post leva: o cartão, quando pedido, ou a foto da loja.
+  const image = safeImageUrl(result.salesPost.imageUrl ?? product.imageUrl);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
 
@@ -74,7 +75,7 @@ export function ComposePreview({ result, input, onReset }: ComposePreviewProps) 
                 <img
                   src={image}
                   alt={t("result.imageAlt")}
-                  className="h-32 w-32 shrink-0 rounded-lg border border-border object-cover"
+                  className={`${input.card ? "h-auto w-40 object-contain" : "h-32 w-32 object-cover"} shrink-0 self-start rounded-lg border border-border`}
                 />
               )}
               <div className="min-w-0 space-y-2">

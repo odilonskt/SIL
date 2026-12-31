@@ -311,6 +311,10 @@ export interface ComposeInput {
   mode?: "draft" | "publish" | "schedule";
   scheduledAt?: string;
   confirmDuplicate?: boolean;
+  /** Cartão desenhado no lugar da foto da loja. */
+  card?: "feed" | "stories";
+  cardTheme?: "light" | "dark";
+  cardHandle?: string;
 }
 
 export interface ComposePreview {

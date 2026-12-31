@@ -610,6 +610,16 @@
     "saved": "Cambios guardados"
   },
   "Composer": {
+    "card": {
+      "label": "Imagen del anuncio",
+      "none": "Foto de la tienda",
+      "feed": "Tarjeta cuadrada (1:1)",
+      "stories": "Tarjeta para Stories (9:16)",
+      "theme": "Tema",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "handle": "Tu nombre o @ (opcional)"
+    },
     "heading": "Componer anuncio",
     "intro": "Pega el enlace del producto, elige dónde difundirlo y mira la vista previa de cada canal. En este paso no se publica nada.",
     "urlLabel": "Enlace del producto",

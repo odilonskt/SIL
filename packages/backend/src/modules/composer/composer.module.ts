@@ -4,6 +4,7 @@ import { ApiKeysModule } from '../api-keys/api-keys.module';
 import { PublicPostsController } from './public-posts.controller';
 import { PublicPostsService } from './public-posts.service';
 import { AutomationModule } from '../automation/automation.module';
+import { CanvasModule } from '../canvas/canvas.module';
 import { ContentModule } from '../content/content.module';
 import { MarketplaceModule } from '../marketplace/marketplace.module';
 import { PlanAccessModule } from '../shared/plan-access/plan-access.module';
@@ -20,6 +21,7 @@ import { ComposerService } from './composer.service';
     ContentModule,
     AutomationModule,
     ApiKeysModule,
+    CanvasModule,
   ],
   controllers: [ComposerController, PublicPostsController],
   // PublishGuardService vem do AutomationModule (dono do SalesPost; o post manual usa a mesma cadência, #68).

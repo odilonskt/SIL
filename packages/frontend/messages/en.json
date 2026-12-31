@@ -671,6 +671,16 @@
     "saved": "Changes saved"
   },
   "Composer": {
+    "card": {
+      "label": "Ad image",
+      "none": "Store photo",
+      "feed": "Square card (1:1)",
+      "stories": "Stories card (9:16)",
+      "theme": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "handle": "Your name or @ (optional)"
+    },
     "heading": "Compose a post",
     "intro": "Paste the product link, choose where to share it and preview each channel. Nothing is published at this step.",
     "urlLabel": "Product link",

@@ -20,6 +20,7 @@ interface MercadoLivreItem {
   original_price: number | null;
   currency_id: string;
   thumbnail: string;
+  pictures?: { secure_url: string }[];
   status: string;
 }
 
@@ -133,7 +134,8 @@ export class MercadoLivreProvider implements MarketplaceProvider {
       // a API oficial informa.
       originalPrice: item.original_price ?? undefined,
       currency: item.currency_id,
-      imageUrl: item.thumbnail,
+      // A miniatura é pequena demais para o cartão.
+      imageUrl: item.pictures?.[0]?.secure_url ?? item.thumbnail,
       availability: item.status,
       description,
     };

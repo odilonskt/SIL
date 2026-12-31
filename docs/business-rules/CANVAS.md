@@ -138,3 +138,14 @@ BR-CANV-001, 002, 003, 004, 007, 009, 010 e 011 estão implementadas (#862, #864
 - **Desenho:** `napi-canvas-renderer.ts` (`@napi-rs/canvas`): fundo branco, camadas por `zIndex`, imagem (cover) e logo (contain) só a partir dos bytes do próprio usuário (nunca URL), texto com quebra por palavra e selo de preço que encolhe a fonte para caber. Fontes OFL lidas de `canvas/fonts/` (copiadas no build; o nome do arquivo começa pela família, ex. `OpenSans-Bold.ttf`; só famílias de `CANVAS_FONTS`). A biblioteca nativa é carregada no primeiro desenho: se não carregar na plataforma, o pedido termina em `CANVAS_RENDERER_UNAVAILABLE` e a API sobe normalmente; **enquanto os arquivos de fonte não entram no repositório, o texto sai na fonte padrão do sistema**. A imagem de produção instala só fontes OFL pelo apk, `font-inter` (família "Inter Variable") e `font-liberation` (Liberation Sans): sem fonte nenhuma o texto sumia do PNG. A família pedida também é procurada como "<família> Variable"; o fallback é Inter Variable, depois Liberation Sans. O selo encolhe pela largura e pela altura e, no limite, comprime na largura do selo (nunca vaza).
 - **Onde no código:** `canvas-exports.service.ts`, `canvas-export.processor.ts`, `canvas-export-queue.service.ts`, `canvas-exports.controller.ts`, `canvas-renderer.ts`, `utils/canvas-export-link.util.ts`.
 - **Teste:** `canvas-exports.service.spec.ts`, `canvas-export.processor.spec.ts`, `canvas-export-link.util.spec.ts`; e2e `canvas-export.e2e-spec.ts` (fila simulada em processo).
+
+## Cartão de oferta (#177)
+
+### BR-CANV-020 — Cartão só com dados oficiais, sem arquivo guardado
+
+- **Regra:** o cartão (1:1 ou 9:16, claro ou escuro) usa só foto, nome e preço da API oficial; "De" e percentual só
+  com desconto verificado (BR-CONT-013); QR para o link de afiliado; leva "link de afiliado". A foto só é buscada nas
+  CDNs das lojas aceitas. Sem foto, preço ou API pública em https, o anúncio sai com a foto original.
+- **Entrega:** URL assinada com 45 dias de validade; o PNG é desenhado quando aberto. Cota por plano: não há (só o
+  limite global de requisições); definir é decisão do dono.
+- **Evidência:** `modules/canvas/offer-card.service.ts` e spec.
