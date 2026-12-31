@@ -260,10 +260,10 @@
     "notificationsUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}"
   },
   "Hero": {
-    "eyebrow": "Affiliate links, automation and analytics in one dashboard",
+    "eyebrow": "Affiliate links and automation in one dashboard",
     "titleStart": "Your affiliate links",
     "titleHighlight": "on autopilot",
-    "description": "Generate official links, build campaigns and publish automatically to Telegram and Discord, with real click metrics.",
+    "description": "Generate official links, build campaigns and publish automatically to Telegram and Discord. Clicks and commissions stay in each store's affiliate dashboard.",
     "ctaSecondary": "I already have an account",
     "exampleBadge": "Example",
     "offersLabel": "Example offers",
@@ -278,7 +278,7 @@
       "label": "Guarantees",
       "official": "Official marketplace integrations",
       "noCard": "No card required",
-      "metrics": "Real click metrics"
+      "metrics": "Direct store link"
     }
   },
   "Features": {
@@ -297,8 +297,8 @@
       "description": "Schedule posts to your channels through official integrations"
     },
     "tracking": {
-      "title": "Click metrics",
-      "description": "Track the clicks of each link with real data"
+      "title": "Results at the store",
+      "description": "Clicks and commissions show up in each store's affiliate dashboard"
     },
     "privacy": {
       "title": "Privacy",
@@ -338,7 +338,7 @@
       },
       "track": {
         "title": "Track",
-        "description": "See the clicks on each link in the same dashboard."
+        "description": "See clicks and commissions in each store's dashboard."
       }
     }
   },
@@ -376,7 +376,7 @@
     },
     "results": {
       "question": "How soon will I see results?",
-      "answer": "We promise no timeline and no results. What you sell depends on the product, the audience and the frequency; the dashboard shows clicks and metrics for your links so you can track them."
+      "answer": "We promise no timeline and no results. What you sell depends on the product, the audience and the frequency; clicks and commissions for your links show up in each store's affiliate dashboard."
     },
     "setup": {
       "question": "How do I get started?",
@@ -806,7 +806,7 @@
     "marketplaceTitle": "Clicks by marketplace",
     "marketplaceSubtitle": "Click distribution across marketplaces",
     "marketplaceEmptyTitle": "No clicks recorded yet",
-    "marketplaceEmptyHint": "Create campaigns and generate clicks to see the analysis",
+    "marketplaceEmptyHint": "New links go straight to the store: see clicks in its affiliate dashboard",
     "marketplaceUnknown": "Unknown",
     "marketplaceSummary": "Summary",
     "clicksLabel": "Clicks",
@@ -887,7 +887,7 @@
     "autoTitle": "With the tool",
     "auto1": "Register the product and generate the link through the official integration",
     "auto2": "Generate the text and schedule the post",
-    "auto3": "Track clicks in the same dashboard"
+    "auto3": "Clicks and commissions in each store's dashboard"
   },
   "Pricing": {
     "title": "Plans",
@@ -959,7 +959,7 @@
   "Coupons": {
     "title": "Coupons",
     "subtitle": "Active marketplace coupons you can share with your affiliate link.",
-    "limitNote": "The coupon belongs to the marketplace: we count clicks on your link, but we cannot tell whether the coupon was used in the store.",
+    "limitNote": "The coupon belongs to the marketplace: SIL cannot tell whether it was used in the store. See clicks in the store's affiliate dashboard.",
     "sessionRequired": "You need to be signed in to see coupons.",
     "filterLabel": "Marketplace",
     "filterAll": "All",
@@ -990,7 +990,7 @@
     },
     "clicks": {
       "title": "Clicks per coupon",
-      "description": "Clicks on your coupon links.",
+      "description": "Clicks on SIL short links already published with a coupon.",
       "empty": "No clicks on coupon links yet.",
       "count": "{count, plural, one {# click} other {# clicks}}",
       "unknown": "Coupon ended",
@@ -1140,13 +1140,13 @@
   },
   "ChannelAnalytics": {
     "title": "Channel analytics",
-    "subtitle": "Where the clicks on your links come from",
+    "subtitle": "Clicks on SIL short links already published",
     "periodLegend": "Period",
     "weekly": "Last 7 days",
     "monthly": "Last 30 days",
     "channelsTitle": "Clicks by channel",
     "channelsSubtitle": "Human clicks on your links, by sharing channel",
-    "channelsEmpty": "No clicks in this period. Share your links to see the channels.",
+    "channelsEmpty": "No clicks in this period. New links go straight to the store: see clicks in its affiliate dashboard.",
     "noOrigin": "No source",
     "totalClicks": "{count, plural, one {# click} other {# clicks}} in this period",
     "dailyTable": "Show daily table",
@@ -1178,7 +1178,7 @@
   },
   "Seo": {
     "title": "SIL | Affiliate marketing automation",
-    "description": "Generate official affiliate links for the top marketplaces, build campaigns with real offer filters, publish automatically to your channels and track click metrics."
+    "description": "Generate official affiliate links for the top marketplaces, build campaigns with real offer filters, publish automatically to your channels and see results in each store's dashboard."
   },
   "PageTitles": {
     "monitor": "Offer monitor",
@@ -1203,7 +1203,7 @@
   },
   "PageDescriptions": {
     "monitor": "Follow offer sources and publish to your channels",
-    "analytics": "Where your link clicks come from, by channel, audience and time",
+    "analytics": "Clicks on SIL short links already published. For new links, see clicks in the store's dashboard",
     "automations": "Set up automatic publishing of affiliate links on Telegram and Discord",
     "bots": "Bots and channel connections registered on the platform, with a publishing log",
     "affiliateLinks": "Generate and track your affiliate links by marketplace",
@@ -1252,7 +1252,7 @@
     "clicksPeriod": "Last 7 days (UTC dates)",
     "total": "Total",
     "bestDay": "Best day",
-    "clicksEmpty": "No clicks in the last 7 days. Publish a link to start measuring.",
+    "clicksEmpty": "No clicks in the last 7 days. New links go straight to the store: see clicks in its affiliate dashboard.",
     "clicksTruncated": "Partial data: there are more clicks than this query returns.",
     "clicksTable": "Clicks per day (UTC)",
     "day": "Day",
@@ -1418,7 +1418,7 @@
       "panelText": "Generate affiliate links, connect your channels and automate how you promote your products.",
       "feature1": "Affiliate links per marketplace",
       "feature2": "Publishing automation",
-      "feature3": "Click and conversion analytics",
+      "feature3": "Clicks and commissions in each store's dashboard",
       "feature4": "Your credentials, always encrypted"
     },
     "visual": {
@@ -2032,8 +2032,8 @@
         "description": "Choose what to publish, on which channel and how often, within your plan's limit."
       },
       "clicks": {
-        "title": "Track your clicks",
-        "description": "See in Reports and Analytics how many clicks each link received."
+        "title": "Track the results",
+        "description": "See in the store's affiliate dashboard how many clicks each link received."
       }
     }
   },
@@ -2129,7 +2129,7 @@
     "steps": {
       "welcome": {
         "title": "Welcome to SIL",
-        "body": "SIL creates your affiliate links through the stores' official integrations, publishes offers to the channels you connect and shows the clicks on each link. It takes less than a minute to see how it works."
+        "body": "SIL creates your affiliate links through the stores' official integrations and publishes offers to the channels you connect. It takes less than a minute to see how it works."
       },
       "menu": {
         "title": "The menu follows your workflow",
@@ -2145,7 +2145,7 @@
       },
       "results": {
         "title": "3. Track the results",
-        "body": "Reports and Analytics show the clicks on each link, by channel and time. On the Dashboard, Getting started shows what is left to do. SIL does not promise sales: commissions stay in the store's own dashboard."
+        "body": "Clicks and commissions for each link show up in the store's own affiliate dashboard. On the Dashboard, Getting started shows what is left to do. SIL does not promise sales."
       }
     }
   },

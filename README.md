@@ -5,7 +5,7 @@
 Quem vende como afiliado repete o mesmo trabalho para cada oferta e cada canal: gerar o link, escrever o anúncio, postar
 na hora certa e depois descobrir o que foi clicado. O SIL ajuda quem divulga produtos como afiliado a fazer em um painel só o que hoje se faz à mão em várias abas:
 **gerar o link de afiliado** pela integração oficial da loja, **montar o anúncio**, **publicar ou agendar** nos canais da
-pessoa (Telegram, Discord, grupos de WhatsApp) e **acompanhar os cliques** de cada link. O SIL não promete vendas nem
+pessoa (Telegram, Discord, grupos de WhatsApp) e ver **cliques e comissões** no painel de afiliado de cada loja. O SIL não promete vendas nem
 comissão: a venda e a comissão ficam no painel de afiliados da própria loja.
 
 > Alguns documentos antigos falam em "feedback". O produto é o de afiliados descrito aqui.
@@ -18,8 +18,8 @@ flowchart LR
   A["1. Credenciais<br/>ID de afiliado por loja"] --> B["2. Link de afiliado<br/>integração oficial da loja"]
   B --> C["3. Compor<br/>modelo de texto + prévia por canal"]
   C --> D["4. Publicar ou agendar<br/>Telegram · Discord · WhatsApp"]
-  D --> E["5. Clique no link curto<br/>/r/... registra canal e horário"]
-  E --> F["6. Relatórios e Análises<br/>cliques por link, canal e hora"]
+  D --> E["5. Clique no link de afiliado<br/>vai direto para a loja"]
+  E --> F["6. Painel de afiliado da loja<br/>cliques e comissões"]
   C -.-> G["Campanhas automáticas<br/>intervalo, aprovação, limite do plano"]
   G --> D
 ```
@@ -29,8 +29,9 @@ flowchart LR
 3. Em *Compor* escolhe um modelo de texto e os destinos e vê a prévia de cada canal.
 4. Publica na hora ou agenda; as **campanhas** publicam sozinhas no intervalo escolhido, sempre dentro do limite do plano
    e só depois de conferir conta ativa, assinatura e canal autorizado.
-5. Cada link vira um link curto do SIL; o clique é registrado com o canal de origem e redireciona para a loja.
-6. *Relatórios* e *Análises* mostram os cliques; o *Painel* resume tudo e mostra os primeiros passos que faltam.
+5. O link publicado é o de afiliado da própria loja; cliques e comissões aparecem no painel dela. Os links curtos `/r/`
+   já publicados continuam redirecionando e contando cliques em Relatórios e Análises.
+6. *Relatórios* e *Análises* mostram os cliques dos links curtos antigos; o *Painel* resume tudo e mostra os primeiros passos que faltam.
 
 Além disso: **chat com IA** (pesquisa de produto e tendências com fonte, gera anúncio como rascunho, confirma e desfaz
 ações), **Canvas** (API de artes para anúncios, com upload e limite por plano), **bots prontos**, **cupons**, **indicação**,
