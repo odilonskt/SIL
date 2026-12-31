@@ -225,6 +225,7 @@
       "more": "账户与帮助"
     },
     "navItems": {
+      "mcp": "MCP",
       "monitor": "优惠监控",
       "dashboard": "总览",
       "products": "商品",
@@ -1181,6 +1182,7 @@
     "description": "为主流电商平台生成官方联盟链接，用真实的商品筛选条件创建营销活动，自动发布到你的渠道，并在各商店后台查看成果。"
   },
   "PageTitles": {
+    "mcp": "MCP 连接",
     "monitor": "优惠监控",
     "dashboard": "总览",
     "products": "商品",
@@ -1202,6 +1204,7 @@
     "canvas": "Canvas"
   },
   "PageDescriptions": {
+    "mcp": "将您的 AI 助手连接到商品、链接和指标",
     "monitor": "跟踪优惠来源并发布到您的渠道",
     "analytics": "已发布的 SIL 短链接的点击。新链接的点击请在商店后台查看",
     "automations": "设置在 Telegram 和 Discord 自动发布联盟链接",
@@ -1221,7 +1224,7 @@
   },
   "GettingStarted": {
     "title": "开始使用",
-    "subtitle": "三个简短步骤，完成你的第一个推广。",
+    "subtitle": "五个简短步骤，完成首次推广。",
     "dismiss": "关闭",
     "progress": "已完成 {done}/{total} 步",
     "done": "已完成",
@@ -1232,10 +1235,20 @@
       "hint": "至少为一家商店添加你的 ID，让链接归你所有。",
       "cta": "设置 ID"
     },
+    "plan": {
+      "title": "选择套餐",
+      "hint": "可连接的频道和 AI 取决于套餐。",
+      "cta": "查看套餐"
+    },
+    "ai": {
+      "title": "连接你的 AI",
+      "hint": "通过 MCP 连接助手，进行搜索和推广。",
+      "cta": "连接 AI"
+    },
     "channel": {
-      "title": "连接渠道",
-      "hint": "连接 Telegram、Discord 或 WhatsApp 来发布内容。",
-      "cta": "连接渠道"
+      "title": "连接机器人",
+      "hint": "Telegram 和 Discord 使用 SIL 的机器人，WhatsApp 使用你自己的号码。",
+      "cta": "连接机器人"
     },
     "promotion": {
       "title": "粘贴链接，创建第一个推广",
@@ -2292,5 +2305,66 @@
     "failed": "被拒绝",
     "expired": "已过期",
     "refundedNote": "已创建订单也包含已退款订单。"
+    },
+  "Mcp": {
+    "description": "让你的 AI 助手查看商品、链接和指标；经你允许，还可以创建草稿或直接发布。",
+    "search": "搜索集成",
+    "filtersLabel": "筛选集成",
+    "filters": {
+      "all": "全部",
+      "assistant": "AI 助手",
+      "channel": "渠道",
+      "connected": "已连接"
+    },
+    "count": "{count, plural, other {# 个集成}}",
+    "empty": "未找到结果。请更改搜索词或筛选条件。",
+    "clear": "清除搜索和筛选",
+    "channel": "渠道",
+    "connected": "已连接",
+    "available": "可用",
+    "connect": "连接",
+    "manage": "管理",
+    "details": "查看",
+    "otherClient": "其他 MCP 客户端",
+    "signIn": "请登录后查看连接。",
+    "loadError": "无法读取您的 API 密钥。",
+    "retry": "重试",
+    "close": "关闭",
+    "assistantHint": "“已连接”表示以此客户端命名的密钥已被使用过。",
+    "channelHint": "{name} 是发布渠道，不通过 MCP 连接。",
+    "openChannel": "打开 {name}",
+    "requirements": "需要 Node 18 或更高版本、包含 API 访问权限的套餐，以及您电脑上的项目代码。",
+    "stepKey": "为此连接单独创建密钥",
+    "stepKeyBody": "创建名为“{name}”的 API 密钥，并选择权限：只读、创建草稿或发布。密钥只显示一次。",
+    "openCredentials": "打开凭据",
+    "stepBuild": "编译服务器",
+    "atRoot": "终端，项目根目录",
+    "stepRegister": "在您的客户端中注册",
+    "plainTextWarning": "密钥以明文保存在该文件中。如果文件被共享，请吊销密钥。",
+    "stepTest": "测试连接",
+    "stepTestBody": "重启客户端，提问“我的联盟链接有哪些？”，然后在此检查。",
+    "test": "测试连接",
+    "testing": "正在检查…",
+    "testNoKey": "没有名为“{name}”的有效密钥。请在凭据中创建。",
+    "testUnused": "密钥“{name}”尚未使用。请重启客户端、提一个问题，然后再次测试。",
+    "testUsed": "密钥“{name}”上次使用时间：{date}。",
+    "testError": "无法检查连接。",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "无法复制。请选中文本。",
+    "toolsTitle": "助手能做什么",
+    "tools": {
+      "products": "已审核的目录商品",
+      "product": "单个商品详情",
+      "links": "您的联盟链接",
+      "overview": "链接、点击和活动总数",
+      "marketplaces": "按商店统计的点击",
+      "topProducts": "点击最多的商品",
+      "linkPerformance": "按链接统计的点击",
+      "channels": "查看你的频道",
+      "draft": "创建待你审批的草稿",
+      "publish": "无需审批直接发布（仅当密钥允许）"
+    },
+    "fullDocs": "查看完整文档"
   }
 }

@@ -20,6 +20,7 @@ import Reports from "./reports/loading";
 import Billing from "./settings/billing/loading";
 import Credentials from "./settings/credentials/loading";
 import Settings from "./settings/loading";
+import Mcp from "./settings/mcp/loading";
 
 jest.mock("next-intl/server", () => ({
   getTranslations: (namespace: string) =>
@@ -47,6 +48,7 @@ const ROUTES: Array<[string, LoadingRoute, string]> = [
   ["settings", Settings, "Configurações"],
   ["settings/billing", Billing, "Assinatura e pagamentos"],
   ["settings/credentials", Credentials, "Credenciais"],
+  ["settings/mcp", Mcp, "Conexões do MCP"],
   ["bots", Bots, "Bots"],
   ["bots/prontos", BotsProntos, "Bots"],
   ["bots/whatsapp", BotsWhatsapp, "Bots"],

@@ -108,6 +108,7 @@ Código: `auth/guards/roles.guard.ts`, `shared/prisma/owned-write.ts`, `modules/
 
 | ID | Nome | Status | Prior. | Regra / comportamento | Evidência | Testes |
 |---|---|---|---|---|---|---|
+| BR-USER-010 | Escrita pela chave de API (MCP) | implementada | P0 | **Decisão do dono, 2026-12-30.** A chave nasce só de leitura; na criação a pessoa pode permitir **rascunho** (aprovação no painel) ou **publicar sem aprovação**. Só o link de afiliado da própria pessoa entra no texto; WhatsApp em grupos e feed do SIL aceitam só rascunho; mesmo texto e canais em 24 h devolvem o mesmo post; no máximo 20 rascunhos de IA em aberto; valem automação no plano, cota, repetição, intervalo e teto por canal, também ao aprovar o rascunho | `composer/public-posts.service.ts`; `composer/own-link-only.ts`; `automation/sales-posts.service.ts` | `composer/public-posts.spec.ts` |
 | BR-USER-006 | Admin altera usuário | implementada | P1 | Só ADMIN; não altera a própria conta; troca de papel ou desativação apaga sessões; auditoria `USER_ROLE_CHANGED`, `USER_ACTIVATED`, `USER_DEACTIVATED` | `users/users.service.ts:49-87` | sem teste |
 | BR-USER-007 | Listar usuários | implementada | P2 | ADMIN/SUPPORT; `limit` ≤ 50; busca por nome ou e-mail | `users/users.controller.ts:18`; `users/dto/find-users-query.dto.ts:15` | sem teste |
 | BR-USER-008 | Notificações | implementada | P3 | Escopadas por `userId`; últimas 50; marcar uma ou todas como lidas | `notifications/notifications.service.ts:36-60` | sem teste |

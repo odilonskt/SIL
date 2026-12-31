@@ -85,3 +85,36 @@ describe('ApiClient', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ApiClient.post', () => {
+  it('envia o corpo em JSON com a chave', async () => {
+    const fetchFn = jest.fn().mockResolvedValue(jsonResponse(201, { id: 'p1' }));
+
+    await expect(clientWith(fetchFn).post('public-api/posts', { message: 'oi' })).resolves.toEqual({ id: 'p1' });
+
+    const [, init] = fetchFn.mock.calls[0];
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe('{"message":"oi"}');
+    expect(init.headers['X-API-Key']).toBe(KEY);
+  });
+
+  it.each([
+    ['falha de rede', () => Promise.reject(new Error('boom'))],
+    ['erro 500', () => Promise.resolve(jsonResponse(500, {}))],
+  ])('em %s manda não repetir, porque o post pode ter sido criado', async (_caso, answer) => {
+    const fetchFn = jest.fn(answer);
+
+    const error = await errorOf(clientWith(fetchFn).post('public-api/posts', {}));
+
+    expect(error.message).toMatch(/Não repita/);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('repassa o motivo da recusa', async () => {
+    const fetchFn = jest.fn().mockResolvedValue(jsonResponse(429, { message: 'Há outra publicação neste canal' }));
+
+    const error = await errorOf(clientWith(fetchFn).post('public-api/posts', {}));
+
+    expect(error.message).toMatch(/outra publicação/);
+  });
+});

@@ -1,7 +1,7 @@
 {
   "name": "@sil/mcp",
   "version": "1.0.0",
-  "description": "Servidor MCP local (stdio) somente leitura para consultar catálogo, links e métricas pela API pública",
+  "description": "Servidor MCP local (stdio) para consultar catálogo, links e métricas e, com permissão na chave, divulgar pela API pública",
   "private": true,
   "license": "UNLICENSED",
   "type": "commonjs",

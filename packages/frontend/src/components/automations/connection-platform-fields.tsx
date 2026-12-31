@@ -21,41 +21,6 @@ export function ConnectionPlatformFields({
 }: Readonly<ConnectionPlatformFieldsProps>): React.JSX.Element {
   const t = useTranslations("AssistedPosts");
   switch (platform) {
-    case "TELEGRAM":
-      return (
-        <div className="space-y-4 rounded-lg border border-border p-3">
-          <p className="text-xs text-muted-foreground">
-            Crie um bot com{" "}
-            <ExternalLink href="https://core.telegram.org/bots#how-do-i-create-a-bot">
-              @BotFather
-            </ExternalLink>
-            , copie o token, adicione o bot ao canal/grupo como admin e pegue o chat ID.
-          </p>
-          <div>
-            <Label htmlFor="botToken" className="mb-2 block text-sm font-medium">
-              Token do bot
-            </Label>
-            <SecretInput
-              fieldLabel="Token do bot"
-              id="botToken"
-              {...register("botToken")}
-              disabled={isSaving}
-            />
-          </div>
-          <div>
-            <Label htmlFor="chatId" className="mb-2 block text-sm font-medium">
-              Chat ID
-            </Label>
-            <Input
-              id="chatId"
-              maxLength={64}
-              placeholder="-100123456789"
-              {...register("chatId")}
-              disabled={isSaving}
-            />
-          </div>
-        </div>
-      );
     case "WHATSAPP_ASSISTED":
       return (
         <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
@@ -105,27 +70,6 @@ export function ConnectionPlatformFields({
               inputMode="numeric"
               placeholder="5511999999999"
               {...register("to")}
-              disabled={isSaving}
-            />
-          </div>
-        </div>
-      );
-    case "DISCORD":
-      return (
-        <div className="space-y-4 rounded-lg border border-border p-3">
-          <p className="text-xs text-muted-foreground">
-            No servidor do Discord: Configurações → Integrações → Webhooks → Novo Webhook, escolha o
-            canal e copie a URL do webhook.
-          </p>
-          <div>
-            <Label htmlFor="webhookUrl" className="mb-2 block text-sm font-medium">
-              URL do webhook
-            </Label>
-            <SecretInput
-              fieldLabel="URL do webhook"
-              id="webhookUrl"
-              placeholder="https://discord.com/api/webhooks/..."
-              {...register("webhookUrl")}
               disabled={isSaving}
             />
           </div>

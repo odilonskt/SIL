@@ -1,5 +1,12 @@
+import type { ApiKey } from "@/components/settings/types";
 import { zapiApi } from "@/components/zapi/zapi-api";
-import { getSalesPosts, getUserStats, listMarketplaceTags, listSocialConnections } from "@/lib/api";
+import api, {
+  getMySubscription,
+  getSalesPosts,
+  getUserStats,
+  listMarketplaceTags,
+  listSocialConnections,
+} from "@/lib/api";
 
 /** Blocos que montam juntos dividem a mesma chamada em voo; terminou, a próxima leitura busca de novo. */
 export function once<T>(load: () => Promise<T>): () => Promise<T> {
@@ -21,3 +28,5 @@ export const readMarketplaceTags = once(() => listMarketplaceTags());
 export const readSocialConnections = once(() => listSocialConnections());
 export const readSalesPosts = once(() => getSalesPosts());
 export const readZapiConnections = once(() => zapiApi.listConnections());
+export const readSubscription = once(() => getMySubscription());
+export const readApiKeys = once(() => api.get<ApiKey[]>("/api-keys").then((res) => res.data));

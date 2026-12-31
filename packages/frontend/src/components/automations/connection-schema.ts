@@ -1,10 +1,9 @@
 import * as z from "zod";
 
 export const connectionSchema = z.object({
+  // Telegram e Discord ficam fora: conectam pelo bot do SIL em /bots (BR-CHAN-019), sem credencial do usuário.
   platform: z.enum(
     [
-      "TELEGRAM",
-      "DISCORD",
       "WHATSAPP",
       "WHATSAPP_ASSISTED",
       "INSTAGRAM",
@@ -19,9 +18,6 @@ export const connectionSchema = z.object({
     { error: "Selecione uma plataforma" }
   ),
   label: z.string().min(1, "Dê um nome pra essa conexão").max(100),
-  botToken: z.string().optional(),
-  chatId: z.string().optional(),
-  webhookUrl: z.string().optional(),
   phoneNumberId: z.string().optional(),
   accessToken: z.string().optional(),
   to: z.string().optional(),

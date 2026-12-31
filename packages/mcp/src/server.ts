@@ -40,10 +40,11 @@ export function createServer(client: ApiClient, log: (message: string) => void =
         inputSchema: tool.inputShape,
         annotations: {
           title: tool.title,
-          readOnlyHint: true,
-          destructiveHint: false,
-          idempotentHint: true,
-          openWorldHint: false,
+          readOnlyHint: !tool.writes,
+          destructiveHint: tool.writes === 'publish',
+          idempotentHint: !tool.writes,
+          // Publicar chega a gente fora da conversa.
+          openWorldHint: tool.writes === 'publish',
         },
       },
       async (args: unknown): Promise<ToolResult> => {

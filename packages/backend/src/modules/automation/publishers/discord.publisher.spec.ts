@@ -1,5 +1,7 @@
+import { ConfigService } from '@nestjs/config';
 import { describePublisherContract } from '../../../__mocks__/publisher-contract';
 import { DiscordPublisher } from './discord.publisher';
+import { SocialPublishContext } from './social-publisher.interface';
 
 describePublisherContract(
   'DiscordPublisher',
@@ -12,6 +14,42 @@ describePublisherContract(
     confirmation: { status: 204, body: '' },
   },
 );
+
+describe('DiscordPublisher: bot do SIL (BR-CHAN-019)', () => {
+  const config = { get: () => 'token-do-sil' } as unknown as ConfigService;
+  const credential = (chatId: unknown) => JSON.stringify({ viaPlatformBot: true, chatId });
+  const publish = (cred: string, viaPlatformBot: boolean) =>
+    new DiscordPublisher(config).publish(cred, { message: 'oferta' }, {
+      viaPlatformBot,
+    } as SocialPublishContext);
+  let fetchSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{"id":"1"}'));
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it('publica no canal com o token do ambiente, sem notificar menções', async () => {
+    await expect(publish(credential('222'), true)).resolves.toEqual({ success: true });
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://discord.com/api/v10/channels/222/messages');
+    expect(init.headers).toMatchObject({ Authorization: 'Bot token-do-sil' });
+    expect(JSON.parse(init.body as string)).toMatchObject({ allowed_mentions: { parse: [] } });
+  });
+
+  it.each([
+    ['a marca no JSON sem a coluna da conexão', credential('222'), false],
+    ['id de canal que mudaria o caminho', credential('222/../../users/@me'), true],
+    ['sem id de canal', credential(undefined), true],
+  ])('não envia nada: %s', async (_caso, cred, viaPlatformBot) => {
+    await expect(publish(cred, viaPlatformBot)).resolves.toMatchObject({ success: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
 
 describe('DiscordPublisher: webhookUrl e confirmação (#97)', () => {
   const publish = (webhookUrl: unknown) =>

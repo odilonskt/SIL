@@ -12,10 +12,12 @@ interface CopyButtonProps {
   readonly label: string;
   readonly copiedText: string;
   readonly failedText: string;
+  /** Troca o texto do botão por `copiedText` depois de copiar. */
+  readonly showCopied?: boolean;
 }
 
 /** Copia `value` para a área de transferência e anuncia o resultado numa LiveRegion. */
-export function CopyButton({ value, label, copiedText, failedText }: CopyButtonProps) {
+export function CopyButton({ value, label, copiedText, failedText, showCopied }: CopyButtonProps) {
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -38,7 +40,7 @@ export function CopyButton({ value, label, copiedText, failedText }: CopyButtonP
         ) : (
           <Copy className="me-2 h-4 w-4" aria-hidden="true" />
         )}
-        {label}
+        {showCopied && copied ? copiedText : label}
       </Button>
       <LiveRegion message={message} />
     </>

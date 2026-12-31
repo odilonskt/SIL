@@ -357,6 +357,23 @@ describe('SalesPostsService', () => {
       targets: [{ connectionId: 'conn-1' }, { connectionId: 'conn-2' }],
     };
 
+    it('rascunho de IA: confere intervalo e teto e grava o horário do envio, não o da criação', async () => {
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce({ ...draft, apiKeyId: 'key-1' })
+        .mockResolvedValueOnce({ id: 'post-1', targets: [] });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      expect(publishGuard.assertCadence).toHaveBeenCalled();
+      expect(publishGuard.assertDailyCap).toHaveBeenCalled();
+      expect(prisma.salesPost.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: 'SCHEDULED', scheduledAt: expect.any(Date) },
+        }),
+      );
+    });
+
     it('rejeita quando um canal foi desativado/desconectado após o rascunho ter sido criado', async () => {
       prisma.salesPost.findFirst.mockResolvedValue(draft);
       // só uma das duas conexões do post ainda está ativa e pertence ao usuário

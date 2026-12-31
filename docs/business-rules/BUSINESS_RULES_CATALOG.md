@@ -50,6 +50,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-USER-003 | Resposta sem dado de outro usuário nem segredo | parcial | `campaigns/campaigns.service.ts` (`campaignInclude`) | P0 | |
 | BR-USER-004 | Conta desativada perde todo acesso | parcial | `auth/strategies/jwt.strategy.ts:31-44` | P0 | sim |
 | BR-USER-005 | Chave de API mostrada uma vez, com limites | parcial | `api-keys/api-keys.service.ts:30-78` | P0 | sim |
+| BR-USER-010 | Escrita pela chave de API (MCP): nível escolhido na criação (só leitura, rascunho ou publicar) | implementada | `composer/public-posts.service.ts`, `composer/public-posts.controller.ts` | P0 | sim |
 | BR-USER-006 | Admin altera usuário | implementada | `users/users.service.ts:49-87` | P1 | |
 | BR-USER-007 | Listar usuários | implementada | `users/users.controller.ts:18` | P2 | |
 | BR-USER-008 | Notificações | implementada | `notifications/notifications.service.ts:36-60` | P3 | |
@@ -159,7 +160,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-016 | WhatsApp em grupos pelo Omni Z-API: opt-in e declaração de bot admin + grupo só-admin-fala | implementada | `modules/zapi/` (`application/zapi-access.service.ts`, `application/zapi-connection.service.ts`, `domain/group-eligibility.ts`) | P1 | |
 | BR-CHAN-017 | Limites anti-banimento do WhatsApp em grupos (Omni Z-API) | implementada | `modules/zapi/` (`domain/send-policy.ts`, `infrastructure/redis-send-throttle.ts`, `application/zapi-send.service.ts`) | P1 | sim |
 | BR-CHAN-018 | WhatsApp em grupos: o mesmo texto não é repetido nem espalhado (anti-banimento) | implementada | `modules/zapi/` (`domain/content-policy.ts`, `infrastructure/redis-content-guard.ts`, `application/zapi-send.service.ts`) | P1 | |
-| BR-CHAN-019 | Grupo ou canal do Telegram conecta pelo bot do SIL: código de uso único (15 min) e `/conectar CODIGO` por administrador vinculado; a conexão guarda só o chat; o bot sair do chat pausa a conexão | implementada (Telegram; Discord no PR seguinte) | `telegram-bot/telegram-bot.service.ts`, `automation/social-connections.service.ts` (`connectViaPlatformBot`, `revokePlatformBotChat`), `automation/publishers/telegram.publisher.ts` | P1 | sim |
+| BR-CHAN-019 | Grupo ou canal do Telegram ou canal do Discord conecta pelo bot do SIL: código de uso único (15 min) e `/conectar` por administrador vinculado; a conexão guarda só o chat; no Telegram, o bot sair do chat pausa a conexão | implementada | `telegram-bot/telegram-bot.service.ts`, `discord-bot/application/discord-bot.service.ts`, `automation/social-connections.service.ts` (`connectViaPlatformBot`, `revokePlatformBotChat`), `automation/publishers/{telegram,discord}.publisher.ts` | P1 | sim |
 | BR-CHAN-020 | Bot próprio (token do Telegram, webhook do Discord) só em plano com `allowOwnBot`; o padrão é o bot do SIL | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanUseOwnBot`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts` | P1 | sim |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |

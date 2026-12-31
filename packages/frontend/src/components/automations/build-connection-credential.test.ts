@@ -14,18 +14,6 @@ const CASES: {
   error: string;
 }[] = [
   {
-    platform: "TELEGRAM",
-    fields: { botToken: "123:abc", chatId: "-100123" },
-    credential: { botToken: "123:abc", chatId: "-100123" },
-    error: "Informe o token do bot e o chat ID",
-  },
-  {
-    platform: "DISCORD",
-    fields: { webhookUrl: "https://discord.com/api/webhooks/1/x" },
-    credential: { webhookUrl: "https://discord.com/api/webhooks/1/x" },
-    error: "Informe a URL do webhook do Discord",
-  },
-  {
     platform: "WHATSAPP",
     fields: { phoneNumberId: "111", accessToken: "wa-token", to: "5511999999999" },
     credential: { phoneNumberId: "111", accessToken: "wa-token", to: "5511999999999" },
@@ -102,24 +90,18 @@ describe("buildConnectionCredential", () => {
     expect(buildConnectionCredential(data(c.platform))).toEqual({ error: c.error });
   });
 
-  it("TELEGRAM sem chatId devolve o erro", () => {
-    expect(buildConnectionCredential(data("TELEGRAM", { botToken: "123:abc" }))).toEqual({
-      error: "Informe o token do bot e o chat ID",
-    });
-  });
-
   it("NOTION é o ramo final: campos de outra plataforma não a satisfazem", () => {
     expect(
-      buildConnectionCredential(data("NOTION", { botToken: "123:abc", chatId: "-100123" }))
+      buildConnectionCredential(data("NOTION", { accessToken: "a", igAccessToken: "b" }))
     ).toEqual({ error: "Informe o token de integração e o ID da página-pai do Notion" });
   });
 
   it("ignora campos de outras plataformas", () => {
     expect(
       buildConnectionCredential(
-        data("DISCORD", { webhookUrl: "https://d/x", botToken: "ignorado", notionToken: "x" })
+        data("WEIBO", { weiboAccessToken: "wb", accessToken: "ignorado", notionToken: "x" })
       )
-    ).toEqual({ credential: { webhookUrl: "https://d/x" } });
+    ).toEqual({ credential: { accessToken: "wb" } });
   });
 
   describe("campos opcionais", () => {

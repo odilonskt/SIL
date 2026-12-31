@@ -37,18 +37,6 @@ interface PlatformCase {
 
 const CASES: PlatformCase[] = [
   {
-    platform: "TELEGRAM",
-    required: { "Token do bot": "123:abc", "Chat ID": "-100123" },
-    credential: { botToken: "123:abc", chatId: "-100123" },
-    error: "Informe o token do bot e o chat ID",
-  },
-  {
-    platform: "DISCORD",
-    required: { "URL do webhook": "https://discord.com/api/webhooks/1/x" },
-    credential: { webhookUrl: "https://discord.com/api/webhooks/1/x" },
-    error: "Informe a URL do webhook do Discord",
-  },
-  {
     platform: "WHATSAPP",
     required: {
       "Phone Number ID": "111",
@@ -131,7 +119,8 @@ function fill(label: string, value: string): void {
 }
 
 async function choosePlatform(platform: SocialPlatform): Promise<void> {
-  if (platform === "TELEGRAM") {
+  // WhatsApp já vem escolhido.
+  if (platform === "WHATSAPP") {
     return;
   }
   fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
@@ -167,19 +156,33 @@ describe("ConnectionFormDialog", () => {
     jest.resetAllMocks();
   });
 
-  it("abre com Telegram e com os controles localizáveis por nome acessível", () => {
+  it("abre com WhatsApp e com os controles localizáveis por nome acessível", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Conectar canal" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox")).toHaveTextContent("Telegram");
+    expect(screen.getByRole("combobox")).toHaveTextContent("WhatsApp");
     expect(screen.getByLabelText("Nome da conexão")).toBeInTheDocument();
-    expect(screen.getByLabelText("Token do bot")).toBeInTheDocument();
-    expect(screen.getByLabelText("Chat ID")).toBeInTheDocument();
+    expect(screen.getByLabelText("Phone Number ID")).toBeInTheDocument();
     // Nada preenchido: o botão fica desabilitado e o motivo está ligado a ele.
     expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
   });
 
   it("o seletor de plataforma tem nome acessível (não é só um combobox sem rótulo)", () => {
-    expect(screen.getByRole("combobox", { name: "Plataforma" })).toHaveTextContent("Telegram");
+    expect(screen.getByRole("combobox", { name: "Plataforma" })).toHaveTextContent("WhatsApp");
+  });
+
+  it("Telegram e Discord não pedem token aqui: levam ao bot do SIL", async () => {
+    expect(screen.getByRole("link", { name: "conectar Telegram" })).toHaveAttribute(
+      "href",
+      "/bots/telegram"
+    );
+    expect(screen.getByRole("link", { name: "conectar Discord" })).toHaveAttribute(
+      "href",
+      "/bots/discord"
+    );
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    await screen.findByRole("option", { name: PLATFORM_LABEL.NOTION });
+    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.TELEGRAM })).toBeNull();
+    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.DISCORD })).toBeNull();
   });
 
   it("exige o nome da conexão: botão desabilitado com o motivo escrito", () => {
@@ -193,10 +196,10 @@ describe("ConnectionFormDialog", () => {
   });
 
   it("campos de chave são de senha, sem preenchimento automático, e o botão alterna a visibilidade", () => {
-    const token = screen.getByLabelText("Token do bot");
+    const token = screen.getByLabelText("Access Token");
     expect(token).toHaveAttribute("type", "password");
     expect(token).toHaveAttribute("autocomplete", "new-password");
-    const toggle = screen.getByRole("button", { name: "Mostrar Token do bot" });
+    const toggle = screen.getByRole("button", { name: "Mostrar Access Token" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
