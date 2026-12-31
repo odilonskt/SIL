@@ -76,6 +76,11 @@ function features(plan: Plan): { text: string; included: boolean }[] {
     },
     { text: plan.apiEnabled ? "Acesso à API" : "Sem acesso à API", included: plan.apiEnabled },
     { text: publications, included: automation },
+    // Só aparecem em quem inclui: "0" não vira linha riscada nos planos por recursos.
+    ...(plan.maxActiveBots
+      ? [{ text: `Até ${plan.maxActiveBots} bots prontos ativos`, included: true }]
+      : []),
+    ...(plan.maxMonitors ? [{ text: "Monitor de grupos", included: true }] : []),
   ];
 }
 

@@ -3,8 +3,18 @@ import { PlanTier, Prisma } from '../../../../generated/prisma/client';
 /** Ordem dos planos para `minTier` (design D2). */
 export const TIER_ORDER: readonly PlanTier[] = ['FREE', 'STARTER', 'PRO', 'BUSINESS', 'ENTERPRISE'];
 
+const GROUP_TIER_ORDER: readonly PlanTier[] = [
+  'GRUPOS_START',
+  'GRUPOS_PLUS',
+  'GRUPOS_PRO',
+  'GRUPOS_MASTER',
+];
+
 /** Tiers que um plano alcança: o dele e todos abaixo. */
 export function tiersUpTo(tier: PlanTier): PlanTier[] {
+  // Planos por grupos: os bots do Profissional (de onde vêm as cotas deles) e os dos grupos até o próprio nível.
+  const group = GROUP_TIER_ORDER.indexOf(tier);
+  if (group >= 0) return [...tiersUpTo('PRO'), ...GROUP_TIER_ORDER.slice(0, group + 1)];
   return TIER_ORDER.slice(0, TIER_ORDER.indexOf(tier) + 1);
 }
 
