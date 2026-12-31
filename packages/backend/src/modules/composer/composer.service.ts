@@ -16,6 +16,7 @@ import {
 } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
+import { OfferCardService } from '../canvas/offer-card.service';
 import { AiContentService } from '../content/ai-content.service';
 import { getChannelCharLimit } from '../content/channel-char-limits';
 import { composeDeterministicCopy } from '../content/utils/deterministic-copy';
@@ -115,6 +116,7 @@ export class ComposerService {
     private readonly tags: MarketplaceTagsService,
     private readonly aiContent: AiContentService,
     private readonly priceHistory: PriceHistoryService,
+    private readonly offerCard: OfferCardService,
   ) {}
 
   /** "Gerar promoção": o anúncio pronto para revisar, sem criar post. Loja que não dá os dados não é erro. */
@@ -318,7 +320,9 @@ export class ComposerService {
       ? renderTemplate(template.body, templateFacts)
       : this.withLink(dto.text as string, link.generatedUrl);
     // A imagem vem antes do texto: o teto dele depende dela (Telegram: foto + legenda aceita só 1024).
-    const imageUrl = this.safeImageUrl(product?.imageUrl);
+    const imageUrl = dto.card
+      ? await this.cardImage(dto, facts, product, link.generatedUrl, scheduledAt)
+      : this.safeImageUrl(product?.imageUrl);
     // SalesPost.message é o texto base (com o aviso de afiliado, sem limite: não é de um canal só); cada
     // alvo guarda o próprio texto final, montado pela mesma função que o envio reaplica (BR-PUB-010 e BR-PUB-011).
     const baseText = composePublicationMessage({
@@ -464,6 +468,9 @@ export class ComposerService {
       scheduledAt: scheduled !== null && !Number.isNaN(scheduled) ? scheduled : null,
       list: dto.channelListId ?? null,
       targets: dto.targetIds ? [...new Set(dto.targetIds)].sort() : null,
+      card: dto.card,
+      cardTheme: dto.cardTheme,
+      cardHandle: dto.cardHandle,
     });
     return createHash('sha256').update(canonical).digest('hex');
   }
@@ -675,6 +682,38 @@ export class ComposerService {
             : null,
       },
     };
+  }
+
+  /** O cartão no lugar da foto. Sem foto, sem preço ou sem conseguir desenhar, o post sai com a foto original. */
+  private async cardImage(
+    dto: ComposeSalesPostDto,
+    facts: ReturnType<ComposerService['productFacts']>,
+    product: ProductData | null,
+    link: string,
+    scheduledAt: Date | undefined,
+  ): Promise<string | undefined> {
+    const { name, price, originalPrice } = facts.product;
+    // Algumas lojas devolvem a foto em http: a mesma CDN atende em https.
+    const photo = product?.imageUrl?.replace(/^http:\/\//i, 'https://');
+    const card =
+      photo && price !== null
+        ? await this.offerCard.create(
+            {
+              format: dto.card!,
+              theme: dto.cardTheme ?? 'light',
+              title: name,
+              price,
+              originalPrice,
+              imageUrl: photo,
+              link,
+              handle: dto.cardHandle?.trim() || undefined,
+            },
+            scheduledAt,
+          )
+        : null;
+    if (card) return card;
+    facts.warnings.push('Não deu para montar o cartão agora: o anúncio sai sem ele.');
+    return this.safeImageUrl(product?.imageUrl);
   }
 
   private withLink(text: string, link: string): string {

@@ -5,6 +5,8 @@ export interface CanvasRenderInput {
   document: { width: number; height: number; layers: Array<Record<string, unknown>> };
   /** Bytes das imagens do próprio usuário, por `uploadId`. É a única fonte de imagem: o renderizador nunca busca URL. */
   images: ReadonlyMap<string, Buffer>;
+  /** Cor de fundo (#RRGGBB); ausente = branco. */
+  background?: string;
 }
 
 /**

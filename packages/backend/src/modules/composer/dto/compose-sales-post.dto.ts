@@ -9,9 +9,16 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
+import {
+  OFFER_CARD_FORMATS,
+  OFFER_CARD_THEMES,
+  OfferCardFormat,
+  OfferCardTheme,
+} from '../../canvas/offer-card.service';
 
 // #81: teto de tamanho para entradas livres.
 const PRODUCT_URL_MAX_LENGTH = 2048;
@@ -71,6 +78,22 @@ export class ComposeSalesPostDto {
   @IsOptional()
   @IsBoolean()
   confirmDuplicate?: boolean;
+
+  /** Trocar a foto da loja por um cartão desenhado com os dados oficiais (#177). */
+  @IsOptional()
+  @IsIn(OFFER_CARD_FORMATS)
+  card?: OfferCardFormat;
+
+  @IsOptional()
+  @IsIn(OFFER_CARD_THEMES)
+  cardTheme?: OfferCardTheme;
+
+  /** Nome ou @ escrito no cartão. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  @Matches(/^[^\p{Cc}]*$/u, { message: 'O nome do cartão não aceita quebra de linha' })
+  cardHandle?: string;
 }
 
 export class GenerateSalesPostDto {

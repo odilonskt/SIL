@@ -251,6 +251,26 @@ describe("ComposePage", () => {
     expect(select).toHaveValue("");
   });
 
+  it("pedir o cartão envia formato, tema e nome", async () => {
+    mockLoad();
+    mockedCompose.mockResolvedValue(RESULT);
+    await renderReady();
+    fillValid();
+
+    expect(screen.queryByLabelText("Tema")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Imagem do anúncio"), { target: { value: "stories" } });
+    fireEvent.change(screen.getByLabelText("Tema"), { target: { value: "dark" } });
+    fireEvent.change(screen.getByLabelText("Seu nome ou @ (opcional)"), {
+      target: { value: " @eu " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
+
+    await screen.findByText("Prévia em Grupo Teste");
+    expect(mockedCompose).toHaveBeenCalledWith(
+      expect.objectContaining({ card: "stories", cardTheme: "dark", cardHandle: "@eu" })
+    );
+  });
+
   it("valida campos obrigatórios sem chamar a API e foca o primeiro inválido", async () => {
     mockLoad();
     await renderReady();

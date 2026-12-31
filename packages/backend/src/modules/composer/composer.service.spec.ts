@@ -16,6 +16,7 @@ import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-di
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
 import { PriceHistoryService } from '../marketplace/price-history.service';
+import { OfferCardService } from '../canvas/offer-card.service';
 import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { AmazonProvider } from '../marketplace/providers/amazon.provider';
 import { MercadoLivreProvider } from '../marketplace/providers/mercado-livre.provider';
@@ -161,6 +162,7 @@ function build(
     generateFromFacts: jest.fn().mockResolvedValue(`Fone X por R$ 99,90 ${LOJA_LINK}`),
   };
 
+  const offerCard = { create: jest.fn().mockResolvedValue('https://api.test/card') };
   const service = new ComposerService(
     prisma as unknown as PrismaService,
     planAccess as unknown as PlanAccessService,
@@ -176,6 +178,7 @@ function build(
     {
       verify: (_: unknown, data: unknown) => Promise.resolve(data),
     } as unknown as PriceHistoryService,
+    offerCard as unknown as OfferCardService,
   );
   const connections = (...ids: string[]) =>
     prisma.socialConnection.findMany.mockResolvedValue(
@@ -193,6 +196,7 @@ function build(
     validateProductUrl,
     connections,
     dispatchQueue,
+    offerCard,
     posts,
     slotRows,
   };
@@ -1428,6 +1432,48 @@ describe('ComposerService: gerar promoção', () => {
     );
     expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();
     expect(ctx.aiContent.generateFromFacts).not.toHaveBeenCalled();
+  });
+});
+
+describe('ComposerService.compose com cartão (#177)', () => {
+  const photo = (ctx: Ctx) =>
+    ctx.validateProductUrl.mockResolvedValue({
+      title: 'Fone',
+      price: 80,
+      currency: 'BRL',
+      imageUrl: 'http://http2.mlstatic.com/a.jpg',
+    });
+
+  it('a imagem do post passa a ser o cartão, com a foto em https e o link do afiliado', async () => {
+    const ctx = build();
+    photo(ctx);
+    ctx.connections(CONN_A);
+
+    await composed(ctx, dto({ targetIds: [CONN_A], card: 'stories' }));
+
+    expect(ctx.offerCard.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: 'stories',
+        theme: 'light',
+        price: 80,
+        imageUrl: 'https://http2.mlstatic.com/a.jpg',
+        link: LOJA_LINK,
+      }),
+      undefined,
+    );
+    expect(ctx.posts.at(-1)).toMatchObject({ imageUrl: 'https://api.test/card' });
+  });
+
+  it('sem cartão, o post sai com a foto original e um aviso', async () => {
+    const ctx = build();
+    photo(ctx);
+    ctx.connections(CONN_A);
+    ctx.offerCard.create.mockResolvedValue(null);
+
+    const result = await composed(ctx, dto({ targetIds: [CONN_A], card: 'feed' }));
+
+    expect(result.warnings.join(' ')).toContain('cartão');
+    expect(result.salesPost).toBeDefined();
   });
 });
 

@@ -20,6 +20,8 @@ import { CanvasUploadsController } from './canvas-uploads.controller';
 import { CanvasUploadsService } from './canvas-uploads.service';
 import { LocalCanvasStorage } from './local-canvas-storage';
 import { CANVAS_EXPORT_QUEUE } from './canvas.constants';
+import { OfferCardController } from './offer-card.controller';
+import { OfferCardService } from './offer-card.service';
 
 // Artes do canvas (BR-CANV-*): contrato do documento, API de artes (#864), upload de imagem (#866), modelos (#874), sugestão por IA (#870) e exportação em PNG (#872).
 @Module({
@@ -30,6 +32,7 @@ import { CANVAS_EXPORT_QUEUE } from './canvas.constants';
     CanvasExportsController,
     CanvasTemplatesController,
     CanvasUploadsController,
+    OfferCardController,
   ],
   providers: [
     CanvasAiProvider,
@@ -42,7 +45,8 @@ import { CANVAS_EXPORT_QUEUE } from './canvas.constants';
     CanvasTemplatesService,
     CanvasUploadsService,
     { provide: CANVAS_STORAGE, useClass: LocalCanvasStorage },
+    OfferCardService,
   ],
-  exports: [CanvasDesignsService, CanvasTemplatesService, CanvasUploadsService],
+  exports: [CanvasDesignsService, CanvasTemplatesService, CanvasUploadsService, OfferCardService],
 })
 export class CanvasModule {}

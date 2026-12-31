@@ -416,6 +416,7 @@ Regras da change `add-canvas-backend` (2026-12-11), **fora da contagem do resumo
 | BR-CANV-012 | Sugestão de IA do canvas com cota própria (decisão do dono, 2026-12-14) (#870) | implementada | `packages/backend/src/modules/shared/plan-access/plan-access.service.ts:850` (`reserveCanvasAiSuggestion`) e `canvas/canvas-ai.service.ts` | P1 | |
 | BR-CANV-013 | Exportação PNG em fila (#872) | implementada | `canvas/canvas-exports.service.ts`, `canvas/napi-canvas-renderer.ts` | P1 | PNG órfão e exclusão repetida no #1054 |
 | BR-CANV-014 | Modelos são cópias do usuário (404), teto de 100 por usuário (#874) | implementada | `canvas/canvas-templates.service.ts` | P1 | |
+| BR-CANV-020 | Cartão de oferta só com dados oficiais; URL assinada, sem arquivo guardado (#177) | implementada | `canvas/offer-card.service.ts` | P1 | Sem cota por plano: decisão do dono |
 | BR-CHAT-016 | Ação pendente, confirmação idempotente e TTL | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-017 | Desfazer ação antes do despacho | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |
 | BR-CHAT-018 | Tetos técnicos de ações por usuário | implementada (backend) | `openspec/changes/add-chatbot-actions/` | P3 | |

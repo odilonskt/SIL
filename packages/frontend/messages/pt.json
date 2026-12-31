@@ -671,6 +671,16 @@
     "saved": "Alterações salvas"
   },
   "Composer": {
+    "card": {
+      "label": "Imagem do anúncio",
+      "none": "Foto da loja",
+      "feed": "Cartão quadrado (1:1)",
+      "stories": "Cartão para Stories (9:16)",
+      "theme": "Tema",
+      "light": "Claro",
+      "dark": "Escuro",
+      "handle": "Seu nome ou @ (opcional)"
+    },
     "heading": "Compor anúncio",
     "intro": "Cole o link do produto, escolha onde divulgar e veja a prévia de cada canal. Nada é publicado nesta etapa.",
     "urlLabel": "Link do produto",

@@ -82,6 +82,9 @@ export function ComposePage() {
 
   const [url, setUrl] = useState("");
   const [pickedTemplateId, setTemplateId] = useState<string | null>(null);
+  const [card, setCard] = useState<"" | "feed" | "stories">("");
+  const [cardTheme, setCardTheme] = useState<"light" | "dark">("light");
+  const [cardHandle, setCardHandle] = useState("");
   const [mode, setMode] = useState<Mode>("list");
   const [listId, setListId] = useState("");
   const [targetIds, setTargetIds] = useState<string[]>([]);
@@ -247,6 +250,7 @@ export function ComposePage() {
       productUrl: url.trim(),
       ...content,
       ...(mode === "list" ? { channelListId: listId } : { targetIds }),
+      ...(card ? { card, cardTheme, cardHandle: cardHandle.trim() || undefined } : {}),
     };
     setSubmitting(true);
     setProblem(null);
@@ -425,6 +429,44 @@ export function ComposePage() {
                 </p>
               </div>
             )}
+            <div className="mt-4 space-y-2">
+              <Label htmlFor="compose-card">{t("card.label")}</Label>
+              <select
+                id="compose-card"
+                className={SELECT_CLASS}
+                value={card}
+                onChange={(event) => setCard(event.target.value as typeof card)}
+              >
+                <option value="">{t("card.none")}</option>
+                <option value="feed">{t("card.feed")}</option>
+                <option value="stories">{t("card.stories")}</option>
+              </select>
+              {card && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="compose-card-theme">{t("card.theme")}</Label>
+                    <select
+                      id="compose-card-theme"
+                      className={SELECT_CLASS}
+                      value={cardTheme}
+                      onChange={(event) => setCardTheme(event.target.value as typeof cardTheme)}
+                    >
+                      <option value="light">{t("card.light")}</option>
+                      <option value="dark">{t("card.dark")}</option>
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="compose-card-handle">{t("card.handle")}</Label>
+                    <Input
+                      id="compose-card-handle"
+                      maxLength={30}
+                      value={cardHandle}
+                      onChange={(event) => setCardHandle(event.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </Step>
 
           <Step number={3}>
