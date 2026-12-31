@@ -904,6 +904,8 @@
     "linksPerMonth": "每月链接数",
     "publicationsPerMonth": "每月发布数",
     "aiGenerationsPerMonth": "每月 AI 生成次数",
+    "readyBots": "启用的现成机器人",
+    "groupMonitor": "群组监控",
     "api": "API 访问",
     "automaticMode": "自动模式",
     "included": "包含",

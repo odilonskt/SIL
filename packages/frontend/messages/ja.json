@@ -904,6 +904,8 @@
     "linksPerMonth": "月あたりのリンク数",
     "publicationsPerMonth": "月あたりの投稿数",
     "aiGenerationsPerMonth": "月あたりのAI生成数",
+    "readyBots": "稼働できる既製ボット",
+    "groupMonitor": "グループ監視",
     "api": "APIアクセス",
     "automaticMode": "自動モード",
     "included": "含まれる",

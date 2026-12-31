@@ -904,6 +904,8 @@
     "linksPerMonth": "Enlaces por mes",
     "publicationsPerMonth": "Publicaciones por mes",
     "aiGenerationsPerMonth": "Generaciones de IA por mes",
+    "readyBots": "Bots listos activos",
+    "groupMonitor": "Monitor de grupos",
     "api": "Acceso a la API",
     "automaticMode": "Modo automático",
     "included": "Incluido",
