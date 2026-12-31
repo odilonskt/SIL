@@ -1,6 +1,7 @@
 # Links de afiliado e cliques (BR-LINK)
 
-Gerar o link do usuário para uma loja, redirecionar por `/r/:id` e registrar o clique. Mecanismo por loja:
+Gerar o link do usuário para uma loja e entregar o link da própria API de afiliados (BR-LINK-009). O `/r/:id`, que
+registra cliques, atende só os links já publicados. Mecanismo por loja:
 [MARKETPLACES.md](MARKETPLACES.md). Métricas sobre os cliques: [ANALYTICS.md](ANALYTICS.md). Rotas por chave de API:
 [../PUBLIC_API.md](../PUBLIC_API.md).
 
@@ -84,6 +85,7 @@ Código: `modules/affiliate-links/` (`affiliate-links.service.ts`, `redirect.con
 | BR-LINK-006 | Link de outro usuário nunca é exposto | implementada | P0 | `GET /public-api/products/random` devolve só o link do dono da chave (`request.apiKeyUserId`) e `affiliateLinks: []` se ele não tem; o detalhe de campanha também filtra por `userId` (#35) | `products/products.service.ts` (`findRandomApproved`); `products/public-products.controller.ts` (`random`); `campaigns/campaigns.service.ts` (`campaignInclude`) | `public-products.controller.spec.ts`; `products.service.spec.ts`; `response-leaks.spec.ts` |
 | BR-LINK-007 | Um link por usuário e cupom | implementada | P1 | `@@unique([userId, couponId])`; `share` idempotente. Para produto/loja não há dedupe | `prisma/schema.prisma:284`; ver [COUPONS.md](COUPONS.md) | `coupons.service.spec.ts:102-161` |
 | BR-LINK-008 | Proteção de link contra abuso de redirect | parcial | P2 | Throttle global 60/min por IP em `/r/:id`; sem limite por link | `app.module.ts:56-72` | sem teste |
+| BR-LINK-009 | O link entregue é o da API de afiliados | implementada | P0 | Decisão do dono (2026-12-30): tela, copiar, publicações, cupons e bots usam o `generatedUrl` da loja, nunca o `/r/:id`. Publicações novas não contam cliques no SIL (BR-LINK-003 e 004 valem só para links `/r/` já postados) | `affiliate-links.service.ts` (`withShortUrl`); `composer.service.ts`; `campaigns.service.ts` | `affiliate-links.service.spec.ts`; `composer.service.spec.ts`; `campaigns.service.spec.ts` |
 
 ## Inconsistências
 

@@ -2,7 +2,6 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { SocialPlatform } from '../../../generated/prisma/client';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { callGemini, GeminiError } from '../shared/ai/gemini.client';
 import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -34,7 +33,7 @@ const PRODUCT_SELECT = {
   originalPrice: true,
   updatedAt: true,
   status: true,
-  affiliateLinks: { select: { id: true, userId: true } },
+  affiliateLinks: { select: { userId: true, generatedUrl: true } },
 } as const;
 
 export interface GenerateAiCopyResult {
@@ -79,7 +78,6 @@ export class AiContentService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly planAccess: PlanAccessService,
-    private readonly affiliateLinks: AffiliateLinksService,
     private readonly cache: CacheService,
   ) {}
 
@@ -325,7 +323,7 @@ export class AiContentService {
       description: product.description,
       price: product.price,
       originalPrice: product.originalPrice,
-      affiliateLink: this.affiliateLinks.shortUrlFor(ownLink.id),
+      affiliateLink: ownLink.generatedUrl,
       updatedAtMs: product.updatedAt.getTime(),
     };
   }

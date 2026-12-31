@@ -164,7 +164,7 @@ export class CouponsService {
     }
   }
 
-  private withShortUrl<T extends { id: string }>(link: T) {
-    return { ...link, shortUrl: this.affiliateLinks.shortUrlFor(link.id) };
+  private withShortUrl<T extends { generatedUrl: string }>(link: T) {
+    return { ...link, shortUrl: link.generatedUrl };
   }
 }
