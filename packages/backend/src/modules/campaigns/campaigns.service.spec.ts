@@ -1,6 +1,5 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublishGuardService } from '../automation/publish-guard.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
@@ -63,7 +62,15 @@ const BASE_CAMPAIGN = {
         price: 100,
         originalPrice: null,
         // Link do próprio dono: sem ele o produto não é elegível (#125).
-        affiliateLinks: [{ id: 'l1', userId: 'user-1', marketplace: 'AMAZON', couponId: null }],
+        affiliateLinks: [
+          {
+            id: 'l1',
+            userId: 'user-1',
+            marketplace: 'AMAZON',
+            generatedUrl: 'https://loja.example/aff/l1',
+            couponId: null,
+          },
+        ],
       },
     },
   ],
@@ -182,10 +189,6 @@ describe('CampaignsService', () => {
         { provide: PublishGuardService, useValue: publishGuard },
         { provide: PublisherRegistryService, useValue: publisherRegistry },
         { provide: CampaignQueueService, useValue: campaignQueue },
-        {
-          provide: AffiliateLinksService,
-          useValue: { shortUrlFor: jest.fn().mockReturnValue('https://example.com/r/l1') },
-        },
         { provide: CredentialCryptoService, useValue: credentialCrypto },
         { provide: RedisService, useValue: redis },
         PublicationMessageService,
@@ -775,7 +778,7 @@ describe('CampaignsService', () => {
 
       const message = prisma.salesPost.create.mock.calls[0][0].data.message as string;
       // O aviso de afiliado entra no rascunho (BR-PUB-010/011); o que este teste guarda é o nome cru.
-      expect(message).toContain("AT&T Men's\nhttps://example.com/r/l1");
+      expect(message).toContain("AT&T Men's\nhttps://loja.example/aff/l1");
       expect(message).not.toContain('&amp;');
       expect(message).not.toContain('&#39;');
     });
@@ -785,6 +788,7 @@ describe('CampaignsService', () => {
         id,
         userId: 'user-1',
         marketplace: 'AMAZON',
+        generatedUrl: 'https://loja.example/aff/l1',
         couponId: null,
       });
       // O desconto decide o score: p1 (50%) > p2 (30%) > p3 (10%).
@@ -870,7 +874,7 @@ describe('CampaignsService', () => {
         expect(result.product.id).toBe('p2');
         expect(prisma.salesPost.create.mock.calls[0][0].data.affiliateLinkId).toBe('l-p2');
         expect(prisma.salesPost.create.mock.calls[0][0].data.message).toContain(
-          'https://example.com/r/l1',
+          'https://loja.example/aff/l1',
         );
       });
 
@@ -942,7 +946,13 @@ describe('CampaignsService', () => {
             product: {
               ...BASE_CAMPAIGN.products[0].product,
               affiliateLinks: [
-                { id: 'l1', userId: 'user-1', marketplace: 'AMAZON', couponId: 'c1' },
+                {
+                  id: 'l1',
+                  userId: 'user-1',
+                  marketplace: 'AMAZON',
+                  generatedUrl: 'https://loja.example/aff/l1',
+                  couponId: 'c1',
+                },
               ],
             },
           },
@@ -1049,7 +1059,13 @@ describe('CampaignsService', () => {
             product: {
               ...BASE_CAMPAIGN.products[0].product,
               affiliateLinks: [
-                { id: 'l1', userId: 'user-1', marketplace: 'AMAZON', couponId: null },
+                {
+                  id: 'l1',
+                  userId: 'user-1',
+                  marketplace: 'AMAZON',
+                  generatedUrl: 'https://loja.example/aff/l1',
+                  couponId: null,
+                },
               ],
             },
           },
@@ -1442,41 +1458,31 @@ describe('CampaignsService', () => {
             product: {
               ...BASE_CAMPAIGN.products[0].product,
               affiliateLinks: [
-                { id: 'link-1', userId: 'user-1', marketplace: 'AMAZON', couponId: null },
+                {
+                  id: 'link-1',
+                  userId: 'user-1',
+                  marketplace: 'AMAZON',
+                  generatedUrl: 'https://loja.example/aff/l1',
+                  couponId: null,
+                },
               ],
             },
           },
         ],
       });
 
-      it('quando runOnce monta o post, gera um shortUrl com `?t=<salesPostTargetId>` e cria o target com esse mesmo id', async () => {
-        const shortUrlFor = module.get<{ shortUrlFor: jest.Mock }>(
-          AffiliateLinksService,
-        ).shortUrlFor;
-        shortUrlFor.mockImplementation(
-          (linkId: string, targetId: string) => `https://short/${linkId}?t=${targetId}`,
-        );
+      it('quando runOnce monta o post, a mensagem leva o link da própria API de afiliados', async () => {
         prisma.campaign.findFirst.mockResolvedValue(withExistingLink());
         prisma.salesPost.create.mockResolvedValue({ id: 'p1', message: '', status: 'DRAFT' });
 
         await service.runOnce('user-1', 'camp-1');
 
         const createArgs = prisma.salesPost.create.mock.calls[0][0];
-        const targetCreate = createArgs.data.targets.create[0];
-        const [shortUrlLinkId, shortUrlTargetId] = shortUrlFor.mock.calls[0];
-
-        expect(shortUrlLinkId).toBe('link-1');
-        expect(shortUrlTargetId).toBe(targetCreate.id);
-        expect(createArgs.data.message).toContain(`?t=${targetCreate.id}`);
+        expect(createArgs.data.message).toContain('https://loja.example/aff/');
+        expect(createArgs.data.message).not.toContain('/r/');
       });
 
-      it('quando runOnce roda duas vezes pra mesma campanha/produto, gera ids de target (e URLs) diferentes', async () => {
-        const shortUrlFor = module.get<{ shortUrlFor: jest.Mock }>(
-          AffiliateLinksService,
-        ).shortUrlFor;
-        shortUrlFor.mockImplementation(
-          (linkId: string, targetId: string) => `https://short/${linkId}?t=${targetId}`,
-        );
+      it('quando runOnce roda duas vezes pra mesma campanha/produto, gera ids de target diferentes', async () => {
         prisma.campaign.findFirst.mockResolvedValue(withExistingLink());
         prisma.salesPost.create
           .mockResolvedValueOnce({ id: 'p1', message: '', status: 'DRAFT' })

@@ -1,7 +1,6 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { CacheService } from '../shared/redis/cache.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -47,10 +46,10 @@ const APPROVED_PRODUCT = {
   originalPrice: 99.9,
   status: 'APPROVED',
   updatedAt: new Date('2026-11-01T00:00:00Z'),
-  affiliateLinks: [{ id: 'link1', userId: 'u1' }],
+  affiliateLinks: [{ userId: 'u1', generatedUrl: 'https://s.shopee.com.br/link1' }],
 };
 
-const AFFILIATE_LINK = 'http://localhost:3001/api/v1/r/link1';
+const AFFILIATE_LINK = 'https://s.shopee.com.br/link1';
 
 function textResponse(text: string, usage = { input_tokens: 10, output_tokens: 20 }) {
   return { content: [{ type: 'text', text }], usage };
@@ -74,7 +73,6 @@ describe('AiContentService', () => {
     aiUsage: { create: jest.Mock };
   };
   let planAccess: { assertCanGenerateAi: jest.Mock };
-  let affiliateLinks: { shortUrlFor: jest.Mock };
   let cacheStore: Map<string, unknown>;
   let configOverrides: Record<string, unknown>;
 
@@ -87,7 +85,6 @@ describe('AiContentService', () => {
       aiUsage: { create: jest.fn().mockResolvedValue(undefined) },
     };
     planAccess = { assertCanGenerateAi: jest.fn().mockResolvedValue(undefined) };
-    affiliateLinks = { shortUrlFor: jest.fn().mockReturnValue(AFFILIATE_LINK) };
     // Mesma semântica do CacheService real (cache-aside), sem Redis.
     cacheStore = new Map();
     const cache = {
@@ -108,7 +105,6 @@ describe('AiContentService', () => {
           useValue: { get: (key: string, def?: unknown) => configOverrides[key] ?? def ?? 'key' },
         },
         { provide: PlanAccessService, useValue: planAccess },
-        { provide: AffiliateLinksService, useValue: affiliateLinks },
         { provide: CacheService, useValue: cache },
       ],
     }).compile();
@@ -532,7 +528,6 @@ describe('AiContentService', () => {
             },
           },
           { provide: PlanAccessService, useValue: planAccess },
-          { provide: AffiliateLinksService, useValue: affiliateLinks },
           {
             provide: CacheService,
             useValue: { remember: (_k: string, _t: number, loader: () => unknown) => loader() },

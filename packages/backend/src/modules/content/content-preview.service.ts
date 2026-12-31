@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SocialPlatform } from '../../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { PublicationMessageService } from './publication-message.service';
@@ -50,7 +49,6 @@ export class ContentPreviewService {
     private readonly prisma: PrismaService,
     private readonly templates: ContentTemplatesService,
     private readonly publicationMessage: PublicationMessageService,
-    private readonly affiliateLinks: AffiliateLinksService,
   ) {}
 
   async preview(userId: string, dto: PreviewContentTemplateDto): Promise<PreviewResult> {
@@ -153,7 +151,7 @@ export class ContentPreviewService {
             expiresAt: validCoupon.expiresAt,
           }
         : null,
-      link: this.affiliateLinks.shortUrlFor(affiliateLink.id),
+      link: affiliateLink.generatedUrl,
       marketplace: affiliateLink.marketplace,
     };
   }

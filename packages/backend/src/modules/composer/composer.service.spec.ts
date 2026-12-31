@@ -24,6 +24,7 @@ import { ComposerService } from './composer.service';
 import { ComposeSalesPostDto } from './dto/compose-sales-post.dto';
 import { PublishGuardService } from '../automation/publish-guard.service';
 
+const LOJA_LINK = 'https://s.shopee.com.br/link1';
 const U1 = 'user-1';
 const TEMPLATE_ID = '11111111-1111-4111-8111-111111111111';
 const CONN_A = '22222222-2222-4222-8222-222222222222';
@@ -135,10 +136,9 @@ function build(
       .mockResolvedValue({ maxPostsPerDay: null, minIntervalMinutes: null }),
   };
   const affiliateLinks = {
-    create: jest.fn().mockResolvedValue({ id: 'link-1', marketplace: 'AMAZON' }),
-    shortUrlFor: jest.fn((id: string, t?: string) =>
-      t ? `https://api.test/r/${id}?t=${t}` : `https://api.test/r/${id}`,
-    ),
+    create: jest
+      .fn()
+      .mockResolvedValue({ id: 'link-1', marketplace: 'AMAZON', generatedUrl: LOJA_LINK }),
   };
   const templates = {
     getOwnedForUse: jest
@@ -235,11 +235,11 @@ describe('ComposerService.compose (#207)', () => {
     expect(result.salesPost.status).toBe('DRAFT');
     expect(result.previews.map((p) => p.connectionId)).toEqual([CONN_A, CONN_B]);
     expect(result.salesPost.message).toContain('Fone X');
-    expect(result.salesPost.message).toContain('https://api.test/r/link-1');
+    expect(result.salesPost.message).toContain(LOJA_LINK);
     expect(result.product.source).toBe('official-api');
   });
 
-  it('cada destino leva no texto o ?t= igual ao id do próprio alvo criado (também com vários destinos)', async () => {
+  it('cada destino leva no texto o link da própria API de afiliados', async () => {
     const ctx = build();
     ctx.connections(CONN_A, CONN_B);
 
@@ -247,9 +247,9 @@ describe('ComposerService.compose (#207)', () => {
 
     const targets = ctx.prisma.salesPost.create.mock.calls[0][0].data.targets.create;
     expect(targets).toHaveLength(2);
-    expect(targets[0].id).not.toBe(targets[1].id);
     for (const target of targets) {
-      expect(target.message).toContain(`https://api.test/r/link-1?t=${target.id}`);
+      expect(target.message).toContain(LOJA_LINK);
+      expect(target.message).not.toContain('/r/');
     }
   });
 
@@ -423,7 +423,10 @@ describe('ComposerService.compose (#207)', () => {
   it('reaproveita o link do próprio usuário para a mesma URL (não cria outro)', async () => {
     const ctx = build();
     ctx.connections(CONN_A);
-    ctx.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-existente' });
+    ctx.prisma.affiliateLink.findFirst.mockResolvedValue({
+      id: 'link-existente',
+      generatedUrl: LOJA_LINK,
+    });
 
     const result = await composed(ctx, dto());
 
@@ -533,7 +536,7 @@ describe('ComposerService.compose (#207)', () => {
         );
       });
       const ctx = build(undefined, { realProvider: new MercadoLivreProvider() });
-      ctx.affiliateLinks.create.mockResolvedValue({ id: 'link-ml' });
+      ctx.affiliateLinks.create.mockResolvedValue({ id: 'link-ml', generatedUrl: LOJA_LINK });
       ctx.connections(CONN_A);
 
       const result = await composed(ctx, dto({ productUrl: ML_URL }));
@@ -712,7 +715,7 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
 
       const text = targetText(ctx);
       expect(text.length).toBeLessThanOrEqual(4096);
-      expect(text).toContain('https://api.test/r/link-1');
+      expect(text).toContain(LOJA_LINK);
       expect(text.endsWith('\n\n(link de afiliado)')).toBe(true);
       expect(result.previews[0].text).toBe(text);
       expect(result.previews[0].warnings).toEqual([expect.stringContaining('encurtado')]);
@@ -753,7 +756,7 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
 
         const text = targetText(ctx);
         expect(text.length).toBeLessThanOrEqual(1024);
-        expect(text).toContain('https://api.test/r/link-1');
+        expect(text).toContain(LOJA_LINK);
         expect(text.endsWith('\n\n(link de afiliado)')).toBe(true);
         expect(result.previews[0].charLimit).toBe(1024);
         expect(result.previews[0].warnings).toEqual([expect.stringContaining('post com foto')]);
@@ -805,8 +808,8 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
     });
   });
 
-  describe('texto por alvo (assinatura e ?t=)', () => {
-    it('dois canais com assinaturas diferentes: cada alvo grava o próprio texto, com o próprio ?t=', async () => {
+  describe('texto por alvo (assinatura)', () => {
+    it('dois canais com assinaturas diferentes: cada alvo grava o próprio texto', async () => {
       const ctx = build();
       ctx.connections(CONN_A, CONN_B);
       ctx.signatures.resolveForTarget.mockImplementation(
@@ -819,10 +822,8 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
       const [a, b] = ctx.prisma.salesPost.create.mock.calls[0][0].data.targets.create;
       expect(a.message.endsWith('\n\n— Equipe A')).toBe(true);
       expect(b.message).not.toContain('Equipe');
-      expect(a.message).toContain(`?t=${a.id}`);
-      expect(b.message).toContain(`?t=${b.id}`);
-      expect(a.message).not.toContain(`?t=${b.id}`);
-      expect(result.salesPost.message).not.toContain('?t=');
+      expect(a.message).toContain(LOJA_LINK);
+      expect(b.message).toContain(LOJA_LINK);
       expect(result.previews.map((p) => p.text)).toEqual([a.message, b.message]);
     });
   });
@@ -1004,7 +1005,10 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
     it('mesmo produto no mesmo canal na janela -> 409 DUPLICATE_POST e nada é criado', async () => {
       const ctx = build();
       ctx.connections(CONN_A);
-      ctx.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1' });
+      ctx.prisma.affiliateLink.findFirst.mockResolvedValue({
+        id: 'link-1',
+        generatedUrl: LOJA_LINK,
+      });
       ctx.slotRows.dedupe = [recent(CONN_A, 2)];
 
       const error = await rejection(ctx.service.compose(U1, publish(), KEY));
@@ -1032,7 +1036,10 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
     it('confirmDuplicate: true segue em frente (com nova chave) e o post é criado', async () => {
       const ctx = build();
       ctx.connections(CONN_A);
-      ctx.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1' });
+      ctx.prisma.affiliateLink.findFirst.mockResolvedValue({
+        id: 'link-1',
+        generatedUrl: LOJA_LINK,
+      });
       ctx.slotRows.dedupe = [recent(CONN_A, 2)];
       await expect(ctx.service.compose(U1, publish(), KEY)).rejects.toThrow();
 
@@ -1045,7 +1052,10 @@ describe('ComposerService.compose publicar e agendar (#208)', () => {
     it('draft não é barrado por dedupe nem por cadência', async () => {
       const ctx = build();
       ctx.connections(CONN_A);
-      ctx.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1' });
+      ctx.prisma.affiliateLink.findFirst.mockResolvedValue({
+        id: 'link-1',
+        generatedUrl: LOJA_LINK,
+      });
       ctx.slotRows.dedupe = [recent(CONN_A, 1)];
       ctx.slotRows.cadence = [recent(CONN_A, 0)];
 
@@ -1230,7 +1240,11 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
   const EXPIRES = new Date('2027-03-15T12:00:00Z');
   const VALID_COUPON = { code: 'AB10', kind: 'PERCENT', value: 10, expiresAt: EXPIRES };
   const withLinkCoupon = (ctx: Ctx, coupon: unknown) => {
-    ctx.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1', couponId: 'cupom-1' });
+    ctx.prisma.affiliateLink.findFirst.mockResolvedValue({
+      id: 'link-1',
+      generatedUrl: LOJA_LINK,
+      couponId: 'cupom-1',
+    });
     ctx.prisma.coupon.findFirst.mockResolvedValue(coupon);
   };
   const baseText = (ctx: Ctx): string => ctx.prisma.salesPost.create.mock.calls[0][0].data.message;
@@ -1299,7 +1313,11 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
   it('link sem cupom, ou link recém-criado: não consulta cupom, mas leva o aviso de afiliado (BR-PUB-010)', async () => {
     const semCupom = build(undefined, { templateBody: COUPON_BODY });
     semCupom.connections(CONN_A);
-    semCupom.prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1', couponId: null });
+    semCupom.prisma.affiliateLink.findFirst.mockResolvedValue({
+      id: 'link-1',
+      generatedUrl: LOJA_LINK,
+      couponId: null,
+    });
     await composed(semCupom, dto());
 
     const novo = build(undefined, { templateBody: COUPON_BODY });

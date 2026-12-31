@@ -208,13 +208,9 @@ export class AffiliateLinksService {
     });
   }
 
-  shortUrlFor(affiliateLinkId: string, salesPostTargetId?: string): string {
-    const baseUrl = this.configService.get<string>('API_BASE_URL') || 'http://localhost:3001';
-    const base = `${baseUrl}/api/v1/r/${affiliateLinkId}`;
-    return salesPostTargetId ? `${base}?t=${salesPostTargetId}` : base;
-  }
-
-  private withShortUrl<T extends { id: string }>(link: T): T & { shortUrl: string } {
-    return { ...link, shortUrl: this.shortUrlFor(link.id) };
+  // `shortUrl` é o nome antigo do campo: o valor é o link da própria API de afiliados (BR-LINK-009).
+  // O `/r/:id` continua de pé só para links já publicados.
+  private withShortUrl<T extends { generatedUrl: string }>(link: T): T & { shortUrl: string } {
+    return { ...link, shortUrl: link.generatedUrl };
   }
 }
