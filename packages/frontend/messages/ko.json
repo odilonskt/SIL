@@ -1670,6 +1670,16 @@
     }
   },
   "Credentials": {
+    "connect": "연결",
+    "whatsappDesc": "QR 코드를 스캔해 본인 번호로 그룹에 게시합니다.",
+    "telegramDesc": "SIL 봇으로 채널과 그룹에 게시합니다. 토큰이 필요 없습니다.",
+    "discordDesc": "SIL 봇으로 서버 채널에 게시합니다. 토큰이 필요 없습니다.",
+    "otherChannels": "기타 채널",
+    "connectWhatsapp": "WhatsApp 연결 (QR 코드)",
+    "connectTelegram": "Telegram 연결",
+    "connectDiscord": "Discord 연결",
+    "qrTitle": "QR 코드로 WhatsApp 연결",
+    "qrDescription": "약관에 동의하고 휴대폰으로 QR 코드를 스캔한 다음 그룹을 선택하세요.",
     "show": "{field} 표시",
     "opensNewTab": "(새 탭에서 열림)",
     "marketplaces": "마켓플레이스",

@@ -222,7 +222,12 @@ export function ConnectionsSection({ connections, onChanged }: ConnectionsSectio
       </CardContent>
 
       {isFormOpen && (
-        <ConnectionFormDialog open onOpenChange={setIsFormOpen} onCreated={() => onChanged()} />
+        <ConnectionFormDialog
+          open
+          onOpenChange={setIsFormOpen}
+          onCreated={() => onChanged()}
+          onStepClosed={onChanged}
+        />
       )}
 
       <ConfirmDialog

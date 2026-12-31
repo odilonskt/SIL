@@ -11,6 +11,18 @@ jest.mock("@/lib/api", () => ({
   default: { post: jest.fn() },
 }));
 
+// As etapas têm testes próprios; aqui só importa que o diálogo abre a certa.
+jest.mock("@/components/zapi/zapi-whatsapp-page", () => ({
+  ZapiWhatsappPage: () => <p>etapa do QR Code</p>,
+}));
+jest.mock("@/components/bots/sil-bot-connect-dialog", () => ({
+  SilBotConnectDialog: ({ platform, onClose }: { platform: string; onClose: () => void }) => (
+    <button type="button" onClick={onClose}>
+      etapa do bot {platform}
+    </button>
+  ),
+}));
+
 // jsdom não tem estes recursos, usados pelo Select do Radix.
 global.ResizeObserver ??= class {
   observe(): void {}
@@ -25,6 +37,7 @@ elementProto.scrollIntoView ??= () => undefined;
 const mockedPost = (api as unknown as { post: jest.Mock }).post;
 const onCreated = jest.fn();
 const onOpenChange = jest.fn();
+const onStepClosed = jest.fn();
 
 interface PlatformCase {
   platform: SocialPlatform;
@@ -135,7 +148,14 @@ function postedBody(): { platform: string; label: string; credential: string } {
 describe("ConnectionFormDialog", () => {
   beforeEach(() => {
     mockedPost.mockResolvedValue({ data: { id: "conn-1" } });
-    renderWithIntl(<ConnectionFormDialog open onOpenChange={onOpenChange} onCreated={onCreated} />);
+    renderWithIntl(
+      <ConnectionFormDialog
+        open
+        onOpenChange={onOpenChange}
+        onCreated={onCreated}
+        onStepClosed={onStepClosed}
+      />
+    );
   });
 
   afterEach(() => {
@@ -156,30 +176,29 @@ describe("ConnectionFormDialog", () => {
     expect(screen.getByRole("combobox", { name: "Plataforma" })).toHaveTextContent("WhatsApp");
   });
 
-  it("não oferece a API oficial do WhatsApp e leva ao número por QR Code", async () => {
-    expect(screen.getByRole("link", { name: "conectar WhatsApp por QR Code" })).toHaveAttribute(
-      "href",
-      "/bots/whatsapp"
-    );
+  it("não oferece a API oficial do WhatsApp: abre a etapa do número por QR Code", async () => {
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     await screen.findByRole("option", { name: PLATFORM_LABEL.NOTION });
     expect(screen.queryByRole("option", { name: PLATFORM_LABEL.WHATSAPP })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Conectar WhatsApp (QR Code)" }));
+    expect(screen.getByText("etapa do QR Code")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByText("etapa do QR Code")).toBeNull();
+    expect(onStepClosed).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it("Telegram e Discord não pedem token aqui: levam ao bot do SIL", async () => {
-    expect(screen.getByRole("link", { name: "conectar Telegram" })).toHaveAttribute(
-      "href",
-      "/bots/telegram"
-    );
-    expect(screen.getByRole("link", { name: "conectar Discord" })).toHaveAttribute(
-      "href",
-      "/bots/discord"
-    );
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
-    await screen.findByRole("option", { name: PLATFORM_LABEL.NOTION });
-    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.TELEGRAM })).toBeNull();
-    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.DISCORD })).toBeNull();
-  });
+  it.each(["TELEGRAM", "DISCORD"] as const)(
+    "%s não pede token: abre a etapa do bot do SIL",
+    (platform) => {
+      fireEvent.click(screen.getByRole("button", { name: `Conectar ${PLATFORM_LABEL[platform]}` }));
+      fireEvent.click(screen.getByRole("button", { name: `etapa do bot ${platform}` }));
+      expect(onStepClosed).toHaveBeenCalledTimes(1);
+      expect(mockedPost).not.toHaveBeenCalled();
+    }
+  );
 
   it("exige o nome da conexão: botão desabilitado com o motivo escrito", () => {
     submit();

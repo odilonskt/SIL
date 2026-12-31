@@ -1670,6 +1670,16 @@
     }
   },
   "Credentials": {
+    "connect": "Conectar",
+    "whatsappDesc": "Publica en tus grupos con tu número, escaneando un código QR.",
+    "telegramDesc": "Publica en canales y grupos con el bot de SIL, sin token.",
+    "discordDesc": "Publica en los canales de tu servidor con el bot de SIL, sin token.",
+    "otherChannels": "Otros canales",
+    "connectWhatsapp": "Conectar WhatsApp (código QR)",
+    "connectTelegram": "Conectar Telegram",
+    "connectDiscord": "Conectar Discord",
+    "qrTitle": "Conectar WhatsApp con código QR",
+    "qrDescription": "Acepta los términos, escanea el código QR con tu celular y elige el grupo.",
     "show": "Mostrar {field}",
     "opensNewTab": "(se abre en una pestaña nueva)",
     "marketplaces": "Marketplaces",
