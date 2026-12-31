@@ -122,7 +122,6 @@ d('affiliate-coupons (banco real)', () => {
     const fakeLinks = {
       create: async (userId: string, _dto: unknown, couponId: string) =>
         prisma.affiliateLink.create({ data: { ...base, userId, couponId } }),
-      shortUrlFor: (id: string) => `s/${id}`,
     };
     const svc = new CouponsService(prisma as never, {} as never, fakeLinks as never);
     const res = await Promise.all(Array.from({ length: 8 }, () => svc.share(user.id, coupon.id)));
@@ -246,7 +245,6 @@ d('affiliate-coupons (banco real)', () => {
       {} as never,
       {} as never,
       {} as never,
-      { shortUrlFor: (id: string) => `s/${id}` } as never,
       {} as never,
       {} as never,
       {} as never,

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Marketplace } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from './affiliate-links.service';
 
 describe('AffiliateLinksService.registerClickAndGetTarget', () => {
@@ -236,35 +237,28 @@ describe('AffiliateLinksService.registerClickAndGetTarget', () => {
   });
 });
 
-// Critério: "Dois alvos (canais) do mesmo post geram URLs com `t` diferentes"
-// (a geração do id por target é testada em campaigns.service.spec.ts; aqui
-// só a montagem da URL a partir de um id já conhecido).
-describe('AffiliateLinksService.shortUrlFor', () => {
-  it('dado nenhum salesPostTargetId, devolve a URL base sem query', () => {
-    const config = { get: jest.fn().mockReturnValue('https://api.example.com') };
-    const service = new AffiliateLinksService(
-      {} as never,
-      {} as never,
-      config as never,
-      {} as never,
-      {} as never,
-      {} as never,
-    );
-    expect(service.shortUrlFor('link-1')).toBe('https://api.example.com/api/v1/r/link-1');
-  });
+describe('AffiliateLinksService: link entregue', () => {
+  it.each(Object.values(Marketplace))(
+    '%s: é o da própria API de afiliados, não o /r/:id do SIL (BR-LINK-009)',
+    async (marketplace) => {
+      const link = {
+        id: 'link-1',
+        marketplace,
+        generatedUrl: `https://loja.example/${marketplace}`,
+      };
+      const prisma = { affiliateLink: { findMany: jest.fn().mockResolvedValue([link]) } };
+      const service = new AffiliateLinksService(
+        prisma as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
 
-  it('dado um salesPostTargetId, embute `?t=` na URL', () => {
-    const config = { get: jest.fn().mockReturnValue('https://api.example.com') };
-    const service = new AffiliateLinksService(
-      {} as never,
-      {} as never,
-      config as never,
-      {} as never,
-      {} as never,
-      {} as never,
-    );
-    expect(service.shortUrlFor('link-1', 'target-9')).toBe(
-      'https://api.example.com/api/v1/r/link-1?t=target-9',
-    );
-  });
+      await expect(service.findAll('user-1')).resolves.toEqual([
+        { ...link, shortUrl: link.generatedUrl },
+      ]);
+    },
+  );
 });

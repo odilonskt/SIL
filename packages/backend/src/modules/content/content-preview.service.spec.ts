@@ -1,5 +1,4 @@
 import { NotFoundException } from '@nestjs/common';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ChannelSignatureService } from './channel-signature.service';
 import { PublicationMessageService } from './publication-message.service';
@@ -14,7 +13,6 @@ describe('ContentPreviewService', () => {
   };
   let templates: { getOwnedForUse: jest.Mock };
   let signatures: { resolveForTarget: jest.Mock };
-  let affiliateLinks: { shortUrlFor: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -23,13 +21,11 @@ describe('ContentPreviewService', () => {
     };
     templates = { getOwnedForUse: jest.fn() };
     signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
-    affiliateLinks = { shortUrlFor: jest.fn().mockReturnValue('https://example.com/r/l1') };
 
     service = new ContentPreviewService(
       prisma as unknown as PrismaService,
       templates as unknown as ContentTemplatesService,
       new PublicationMessageService(signatures as unknown as ChannelSignatureService),
-      affiliateLinks as unknown as AffiliateLinksService,
     );
   });
 
@@ -71,6 +67,7 @@ describe('ContentPreviewService', () => {
     templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{nome} {link}' });
     prisma.affiliateLink.findFirst.mockResolvedValue({
       id: 'l1',
+      generatedUrl: 'https://loja.example/aff/l1',
       marketplace: 'AMAZON',
       coupon: null,
       product: { name: longName, description: 'd', price: null, originalPrice: null },
@@ -84,7 +81,7 @@ describe('ContentPreviewService', () => {
 
     expect(result.text.length).toBeLessThanOrEqual(280);
     expect(result.charCount).toBe(result.text.length);
-    expect(result.text).toContain('https://example.com/r/l1');
+    expect(result.text).toContain('https://loja.example/aff/l1');
     expect(result.text.endsWith('(link de afiliado)')).toBe(true);
     expect(result.warnings.some((w) => w.includes('encurtado'))).toBe(true);
   });
@@ -146,6 +143,7 @@ describe('ContentPreviewService', () => {
     templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{preco}' });
     prisma.affiliateLink.findFirst.mockResolvedValue({
       id: 'l1',
+      generatedUrl: 'https://loja.example/aff/l1',
       marketplace: 'AMAZON',
       coupon: null,
       product: { name: 'P', description: 'd', price: 50, originalPrice: null },
@@ -170,6 +168,7 @@ describe('ContentPreviewService', () => {
     templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{nome}' });
     prisma.affiliateLink.findFirst.mockResolvedValue({
       id: 'l1',
+      generatedUrl: 'https://loja.example/aff/l1',
       marketplace: 'AMAZON',
       coupon: null,
       product: {
