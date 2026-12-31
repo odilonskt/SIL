@@ -45,6 +45,19 @@ People expect SIL to work like the products they already use (Jakob's law), with
 - Use the provider's own authorization window (OAuth) when it has one.
 - Show what is on: "Conectado" or "Ativo" only with proof, last sync date, or a toggle.
 
+## Human factors (every screen)
+
+From Nick Babich, "Human Factors Principles in UX Design" (UX Magazine, 2021-01-20), based on ISO 9241. Check:
+
+- Body: touch targets big enough and apart (44px, `min-h-11`), so a slip does not fire an action.
+- Consistency: the same thing keeps the same component, word and place, across screens, desktop and phone.
+- Control: the state of the system is visible, every control gives feedback, and the person can stop or leave an action.
+- Efficiency: fewest steps and short paths; split a complex task into simple ones; group related information
+  (Gestalt); give help where it is needed; offer shortcuts to frequent users.
+- Errors: prevent them first; confirm what cannot be reverted; offer undo when possible; validate next to the field;
+  say how to fix it and never blame the person.
+- Proof: walk the task as a first-time user before calling it easy; with real users, watch them do it.
+
 Figma (MCP `claude.ai Figma`), when the task gives a figma.com link or a node:
 - First call `create_session` with the file key and a one-line task. Pass its UUID as `sessionId` on every later Figma call.
 - Load the figma-design-to-code guidance before `get_design_context`: the `/figma-design-to-code` skill if available,
