@@ -30,6 +30,7 @@ import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { CONSENT_CHANGED_EVENT } from "@/lib/consent";
 import { getApiErrorMessage } from "@/lib/errors";
+import { trackGa, trackGaPurchases } from "@/lib/ga";
 import { trackAd, trackPurchases } from "@/lib/pixels";
 import { billingPath, isExpiringSoon, parsePlanTier } from "@/lib/plan-tier";
 import { safeCheckoutUrl } from "@/lib/safe-redirect";
@@ -119,7 +120,10 @@ export function BillingPage() {
     if (!data) {
       return;
     }
-    const send = () => trackPurchases(data.payments);
+    const send = () => {
+      trackPurchases(data.payments);
+      trackGaPurchases(data.payments);
+    };
     send();
     window.addEventListener(CONSENT_CHANGED_EVENT, send);
     return () => window.removeEventListener(CONSENT_CHANGED_EVENT, send);
@@ -179,6 +183,7 @@ export function BillingPage() {
     const price = plans.find((p) => p.id === planId)?.priceInCents;
     if (price) {
       trackAd({ name: "checkout_start", value: price / 100 });
+      trackGa({ name: "begin_checkout", params: { value: price / 100, currency: "BRL" } });
     }
     try {
       const response = await api.post<{ checkoutUrl: string }>("/payments/checkout", {
