@@ -191,4 +191,13 @@ describe('AuthController', () => {
       expect.objectContaining({ ip: '203.0.113.7' }),
     );
   });
+
+  it.each(['enableTwoFactor', 'disableTwoFactor'] as const)(
+    '%s tem limite próprio de 5 por minuto',
+    (route) => {
+      const handler = AuthController.prototype[route];
+      expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(5);
+      expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(60000);
+    },
+  );
 });

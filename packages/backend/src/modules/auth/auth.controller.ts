@@ -181,6 +181,7 @@ export class AuthController {
     return this.twoFactorService.setup(user.userId, user.email);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('2fa/enable')
   @HttpCode(HttpStatus.OK)
   async enableTwoFactor(@CurrentUser() user: AuthenticatedUser, @Body() dto: EnableTwoFactorDto) {
@@ -188,6 +189,7 @@ export class AuthController {
     return { message: '2FA ativado com sucesso', backupCodes };
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('2fa/disable')
   @HttpCode(HttpStatus.OK)
   async disableTwoFactor(@CurrentUser() user: AuthenticatedUser, @Body() dto: DisableTwoFactorDto) {

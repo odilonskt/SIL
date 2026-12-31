@@ -51,13 +51,15 @@ export class ApiKeyGuard implements CanActivate {
         revokedAt: true,
         expiresAt: true,
         writeAccess: true,
+        user: { select: { isActive: true } },
       },
     });
 
     // Mesma mensagem para "não existe" e "revogada/expirada": não vazar qual caso é.
     const invalidKeyError = new UnauthorizedException('Chave de API inválida');
 
-    if (!apiKey || apiKey.revokedAt) {
+    // Conta desativada responde como chave revogada (BR-USER-004).
+    if (!apiKey || apiKey.revokedAt || !apiKey.user.isActive) {
       throw invalidKeyError;
     }
     if (apiKey.expiresAt && apiKey.expiresAt.getTime() < Date.now()) {

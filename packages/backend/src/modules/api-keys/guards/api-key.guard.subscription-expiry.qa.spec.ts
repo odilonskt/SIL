@@ -12,6 +12,7 @@ describe('ApiKeyGuard com assinatura vencida (QA)', () => {
           userId: 'u1',
           revokedAt: null,
           expiresAt: null,
+          user: { isActive: true },
         }),
         update: jest.fn().mockResolvedValue({}),
       },

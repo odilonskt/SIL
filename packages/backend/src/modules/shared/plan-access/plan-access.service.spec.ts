@@ -1590,6 +1590,14 @@ describe('PlanAccessService', () => {
     it('abaixo do teto: passa', async () => {
       await expect(run(txWith(2, 1))).resolves.toBeUndefined();
     });
+
+    it('ativação de rascunho conta só os ACTIVE', async () => {
+      const tx = txWith(2, 1);
+      await service.assertCanActivateBot('user-1', tx as unknown as PrismaService, ['ACTIVE']);
+      expect(tx.campaign.count).toHaveBeenCalledWith({
+        where: { userId: 'user-1', botTemplateId: { not: null }, status: { in: ['ACTIVE'] } },
+      });
+    });
   });
 
   describe('getBotUsage (galeria de bots, #580)', () => {

@@ -121,6 +121,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
       });
@@ -155,6 +156,7 @@ describe('AuthService', () => {
           email: 'user@example.com',
           password: passwordHash,
           emailVerifiedAt: new Date(),
+          isActive: true,
           role: 'USER',
           name: 'User',
         });
@@ -196,6 +198,7 @@ describe('AuthService', () => {
           email: 'user@example.com',
           password: passwordHash,
           emailVerifiedAt: new Date(),
+          isActive: true,
           role: 'USER',
           name: 'User',
         });
@@ -220,6 +223,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
         twoFactorSecret: 'encrypted-secret-ciphertext',
@@ -248,6 +252,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
         twoFactorEnabled: true,
@@ -269,6 +274,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
       });
@@ -295,6 +301,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
       });
@@ -318,6 +325,7 @@ describe('AuthService', () => {
         email: credentials.email,
         password: await hashPassword(credentials.password),
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
         twoFactorEnabled: false,
@@ -421,6 +429,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: await hashPassword('senha-correta'),
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
       });
@@ -481,6 +490,7 @@ describe('AuthService', () => {
         id: 'user-1',
         email: 'user@example.com',
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
       });
@@ -495,6 +505,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: 'x',
         emailVerifiedAt: new Date(),
+        isActive: true,
         role: 'USER',
         name: 'User',
       });
@@ -725,7 +736,7 @@ describe('AuthService', () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
       prisma.user.findUnique
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ id: 'oauth-user', profile: null });
+        .mockResolvedValueOnce({ id: 'oauth-user', profile: null, isActive: true });
       prisma.user.create.mockResolvedValue({ id: 'oauth-user' });
       prisma.session.create.mockResolvedValue({});
       prisma.auditLog.create.mockResolvedValue({});
@@ -751,6 +762,7 @@ describe('AuthService', () => {
       email: 'user@example.com',
       password: await hashPassword('senha-correta'),
       emailVerifiedAt: null,
+      isActive: true,
       twoFactorEnabled: false,
       profile: null,
     });
@@ -798,6 +810,7 @@ describe('AuthService', () => {
           id: 'user-1',
           email: 'user@example.com',
           emailVerifiedAt: null,
+          isActive: true,
           subscription: null,
         });
 
@@ -817,6 +830,7 @@ describe('AuthService', () => {
           id: 'user-1',
           email: 'user@example.com',
           emailVerifiedAt: new Date(),
+          isActive: true,
           subscription: { id: 'sub-1' },
         });
 
@@ -852,6 +866,7 @@ describe('AuthService', () => {
               id: 'user-1',
               email: 'outro@example.com',
               emailVerifiedAt: null,
+              isActive: true,
               subscription: null,
             });
           },
@@ -886,6 +901,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
       });
 
       await expect(
@@ -919,6 +935,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
       });
       prisma.user.update.mockResolvedValue({});
       prisma.session.deleteMany.mockResolvedValue({ count: 2 });
@@ -943,6 +960,7 @@ describe('AuthService', () => {
         email: 'user@example.com',
         password: passwordHash,
         emailVerifiedAt: new Date(),
+        isActive: true,
       });
       prisma.user.update.mockResolvedValue({});
       prisma.session.deleteMany.mockResolvedValue({ count: 1 });
