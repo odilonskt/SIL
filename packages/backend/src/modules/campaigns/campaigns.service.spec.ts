@@ -448,7 +448,7 @@ describe('CampaignsService', () => {
 
         await expect(service.activate('user-1', 'camp-1')).rejects.toThrow('Limite');
 
-        expect(planAccess.assertCanActivateBot).toHaveBeenCalledWith('user-1', prisma);
+        expect(planAccess.assertCanActivateBot).toHaveBeenCalledWith('user-1', prisma, undefined);
         expect(prisma.campaign.updateMany).not.toHaveBeenCalledWith({
           where: { id: 'camp-1', userId: 'user-1' },
           data: { status: 'ACTIVE' },
@@ -456,8 +456,30 @@ describe('CampaignsService', () => {
         expect(campaignQueue.upsertRepeatable).not.toHaveBeenCalled();
       });
 
-      it('bot que já ocupa a vaga (ACTIVE ou DRAFT) não é cobrado de novo', async () => {
+      it('rascunho sem vaga entre os ACTIVE (ex.: depois de downgrade): 403 e não é agendado', async () => {
         prisma.campaign.findFirst.mockResolvedValue({ ...bot, status: 'DRAFT' });
+        prisma.campaign.updateMany.mockImplementation(
+          (args: { where: { status?: string | { in: string[] } } }) => {
+            const { status } = args.where;
+            const matches =
+              !status || (typeof status === 'string' ? [status] : status.in).includes('DRAFT');
+            return Promise.resolve({ count: matches ? 1 : 0 });
+          },
+        );
+        planAccess.assertCanActivateBot.mockRejectedValue(new ForbiddenException('Limite'));
+
+        await expect(service.activate('user-1', 'camp-1')).rejects.toThrow('Limite');
+
+        expect(planAccess.assertCanActivateBot).toHaveBeenCalledWith('user-1', prisma, ['ACTIVE']);
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalledWith({
+          where: { id: 'camp-1', userId: 'user-1' },
+          data: { status: 'ACTIVE' },
+        });
+        expect(campaignQueue.upsertRepeatable).not.toHaveBeenCalled();
+      });
+
+      it('bot já ACTIVE não é cobrado de novo, mesmo acima do teto', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...bot, status: 'ACTIVE' });
         prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
 
         await service.activate('user-1', 'camp-1');

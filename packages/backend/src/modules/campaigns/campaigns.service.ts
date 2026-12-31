@@ -229,14 +229,19 @@ export class CampaignsService {
 
     await this.prisma.$transaction(async (tx) => {
       if (campaign.botTemplateId) {
-        // BR-CAMP-025: bot em ACTIVE/DRAFT já ocupa a vaga. Decidido pela própria escrita, não pela leitura
+        // BR-CAMP-025: bot já ACTIVE não é cobrado de novo. Decidido pela própria escrita, não pela leitura
         // anterior, que um `pause` concorrente poderia ter envelhecido.
         const held = await tx.campaign.updateMany({
-          where: { id, userId, status: { in: ['ACTIVE', 'DRAFT'] } },
+          where: { id, userId, status: 'ACTIVE' },
           data: { status: 'ACTIVE' },
         });
         if (held.count > 0) return;
-        await this.planAccess.assertCanActivateBot(userId, tx);
+        // Rascunho só vira ACTIVE se os ACTIVE couberem no teto. Leitura velha aqui nunca passa o teto de ACTIVE.
+        await this.planAccess.assertCanActivateBot(
+          userId,
+          tx,
+          campaign.status === 'DRAFT' ? ['ACTIVE'] : undefined,
+        );
       }
       await updateOwned(tx.campaign, {
         id,

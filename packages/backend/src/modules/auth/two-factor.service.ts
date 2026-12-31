@@ -65,13 +65,20 @@ export class TwoFactorService {
       randomBytes(5).toString('hex'),
     );
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: true } }),
-      this.prisma.twoFactorBackupCode.deleteMany({ where: { userId } }),
-      this.prisma.twoFactorBackupCode.createMany({
+    await this.prisma.$transaction(async (tx) => {
+      // O segredo conferido vai no `where`: um `setup` entre a conferência e a escrita ativaria outro segredo.
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, twoFactorEnabled: false, twoFactorSecret: user.twoFactorSecret },
+        data: { twoFactorEnabled: true },
+      });
+      if (count === 0) {
+        throw new BadRequestException('A configuração do 2FA mudou. Gere um novo código QR');
+      }
+      await tx.twoFactorBackupCode.deleteMany({ where: { userId } });
+      await tx.twoFactorBackupCode.createMany({
         data: backupCodes.map((code) => ({ userId, codeHash: this.hashBackupCode(code) })),
-      }),
-    ]);
+      });
+    });
 
     return backupCodes;
   }

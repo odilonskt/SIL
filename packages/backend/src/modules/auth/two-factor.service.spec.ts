@@ -25,8 +25,12 @@ function build() {
       findUnique: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    $transaction: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn(),
   };
+  // Aceita as duas formas: lista (disable) e interativa (enable), com o próprio mock como `tx`.
+  prisma.$transaction.mockImplementation((arg: unknown) =>
+    typeof arg === 'function' ? arg(prisma) : Promise.resolve([]),
+  );
   // Cifra reversível e visível: o teste distingue "segredo cifrado" de "segredo em texto puro".
   const crypto = {
     encrypt: jest.fn((plain: string) => `enc:${plain}`),
@@ -153,8 +157,8 @@ describe('TwoFactorService', () => {
       expect(new Set(backupCodes).size).toBe(10);
       backupCodes.forEach((code) => expect(code).toMatch(/^[0-9a-f]{10}$/));
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'u1' },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u1', twoFactorEnabled: false, twoFactorSecret: `enc:${SECRET}` },
         data: { twoFactorEnabled: true },
       });
       expect(prisma.twoFactorBackupCode.deleteMany).toHaveBeenCalledWith({
@@ -170,7 +174,19 @@ describe('TwoFactorService', () => {
       expect(JSON.stringify(data)).not.toContain(backupCodes[0]);
       // Atomicidade: ativar, apagar os antigos e criar os novos numa transação só.
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
+    });
+
+    it('segredo trocado (ou 2FA já ligado) entre a conferência e a escrita: 400 sem gravar códigos', async () => {
+      const { prisma, service } = build();
+      prisma.user.findUnique.mockResolvedValue({ twoFactorSecret: `enc:${SECRET}` });
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.enable('u1', await generate({ secret: SECRET, epoch: NOW_S })),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.twoFactorBackupCode.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.twoFactorBackupCode.createMany).not.toHaveBeenCalled();
     });
   });
 

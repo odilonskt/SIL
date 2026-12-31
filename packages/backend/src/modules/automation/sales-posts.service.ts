@@ -882,6 +882,7 @@ export class SalesPostsService {
         message: true,
         imageUrl: true,
         affiliateLinkId: true,
+        user: { select: { isActive: true } },
         targets: {
           where: { status: 'SCHEDULED' },
           select: {
@@ -958,6 +959,14 @@ export class SalesPostsService {
       const batchResults = await Promise.all(
         batch.map(async ({ connectionId, message, connection }) => {
           try {
+            // Desativar não cancela o que já estava agendado: a conta é conferida na hora de enviar (BR-USER-004).
+            if (!salesPost.user.isActive) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: 'Conta desativada' },
+              };
+            }
+
             if (!connection.isActive) {
               return {
                 connectionId,
