@@ -66,7 +66,7 @@ describe("RegisterForm", () => {
     submit();
 
     await waitFor(() => expect(registerUser).toHaveBeenCalled());
-    expect(takePlanChoice()).toBe("PRO");
+    expect(takePlanChoice()).toBe("/settings/billing?plan=PRO");
     expect(takePlanChoice()).toBeNull();
   });
 

@@ -48,7 +48,20 @@ beforeEach(() => {
 });
 
 describe("PlanCard", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("perto do vencimento a ação vira renovar, já no plano certo", async () => {
+    subscription.mockResolvedValue(paid({}, new Date(Date.now() + 86_400_000).toISOString()));
+    renderWithIntl(<PlanCard />);
+
+    expect(await screen.findByRole("link", { name: "Renovar plano" })).toHaveAttribute(
+      "href",
+      "/settings/billing?plan=PRO"
+    );
+  });
+
   it("com plano: nome, valor e ciclo em texto, vencimento e link para gerenciar", async () => {
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-01T12:00:00.000Z"));
     subscription.mockResolvedValue(paid({}, "2026-12-15T12:00:00.000Z"));
     const { container } = renderWithIntl(<PlanCard />);
 

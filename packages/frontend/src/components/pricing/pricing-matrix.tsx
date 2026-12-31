@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { PaymentTrust } from "@/components/settings/payment-trust";
 import type { BillingCycle, Plan } from "@/components/settings/types";
 import { buttonVariants } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
-import { getPlans } from "@/lib/api";
+import { getPlans, trackFunnelStep } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 // Decisão editorial (não é dado de vendas): no máximo um plano leva o selo "Recomendado".
@@ -79,9 +80,12 @@ export function lowestPaidMonthly(plans: Plan[]): Plan | null {
 }
 
 /** Logado nunca volta ao cadastro: vai direto à assinatura. */
-function planHref(tier: string, isLoggedIn: boolean): string {
+function planHref(tier: string, cycle: BillingCycle, isLoggedIn: boolean): string {
   const path = isLoggedIn ? "/settings/billing" : "/register";
-  return tier === "FREE" ? path : `${path}?plan=${tier}`;
+  if (tier === "FREE") {
+    return path;
+  }
+  return `${path}?plan=${tier}${cycle === "YEARLY" ? "&cycle=YEARLY" : ""}`;
 }
 
 export function formatPlanPrice(locale: string, cents: number): string {
@@ -113,6 +117,14 @@ export function PricingMatrix() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [error, setError] = useState(false);
   const [cycle, setCycle] = useState<BillingCycle>("MONTHLY");
+  const viewCounted = useRef(false);
+
+  useEffect(() => {
+    if (!viewCounted.current) {
+      viewCounted.current = true;
+      trackFunnelStep("pricing_view");
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setError(false);
@@ -218,8 +230,13 @@ export function PricingMatrix() {
                       );
                     })()}
                   <Link
-                    href={planHref(p.tier, !!user)}
+                    href={planHref(p.tier, p.billingCycle, !!user)}
                     className={cn(buttonVariants({ size: "sm" }), "mt-3")}
+                    onClick={() => {
+                      if (p.tier !== "FREE") {
+                        trackFunnelStep("subscribe_click");
+                      }
+                    }}
                   >
                     {p.tier === "FREE" ? nav("ctaPrimary") : t("ctaPaid")}
                   </Link>
@@ -244,6 +261,7 @@ export function PricingMatrix() {
         </table>
       </div>
       <p className="mt-4 text-center text-sm text-muted-foreground">{t("currencyNote")}</p>
+      <PaymentTrust plan className="mt-2 text-center" />
     </div>
   );
 }

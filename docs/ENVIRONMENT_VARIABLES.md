@@ -113,14 +113,10 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `PRODUCT_CHECK_TIMEOUT_MS` | Tempo máximo (ms) da consulta ao marketplace; estourou, publica como sempre (500 a 15000) | `4000` |
 | `TELEGRAM_BOT_TOKEN` | Token do bot oficial do Telegram; sem ele o bot não responde | — (opcional) |
 | `TELEGRAM_WEBHOOK_SECRET` | Segredo do webhook `POST /telegram-bot/webhook` (cabeçalho `x-telegram-bot-api-secret-token`, mesmo valor do `secret_token` do `setWebhook`). Com `TELEGRAM_BOT_TOKEN` definido exige **32+ caracteres** (`openssl rand -hex 32`) e é obrigatório em produção: o boot falha se faltar ou for curto. IP com 10 ou mais segredos inválidos em 15 min recebe `429` (contador no Redis) | — (opcional sem o bot) |
-| `STRIPE_SECRET_KEY` | Chave secreta da Stripe (`sk_test_*` ou `sk_live_*`, sem diferença de comportamento; validada no boot); sem ela, checkout `provider: "stripe"` responde `503` | — (opcional) |
-| `STRIPE_WEBHOOK_SECRET` | Segredo do endpoint de webhook da Stripe (`whsec_*`, verificação `Stripe-Signature`); sem ele, `POST /payments/webhooks/stripe` responde `503`. **Obrigatório em produção** quando `STRIPE_SECRET_KEY` está definido (o boot falha se faltar) | — (opcional sem Stripe) |
-| `SIGNUP_TRIAL_DAYS` | Dias de teste grátis do Profissional mensal para toda conta nova (BR-PAY-022); no vencimento a conta volta ao Grátis. `0` desliga (conta nova entra direto no Grátis). Inteiro de 0 a 90 | `7` |
-| `STRIPE_CHECKOUT_TTL_MINUTES` | Prazo da Checkout Session (`expires_at`) e de `Payment.expiresAt`, em minutos (inteiro 30 a 1440, limites da Stripe) | `30` |
-| `STRIPE_ENABLED_CURRENCIES` | Moedas aceitas no checkout Stripe (ISO 4217, separadas por vírgula). Cada moeda ainda precisa de uma linha em `PlanPrice` por plano; sem ela o checkout responde `400`. Mercado Pago continua só BRL | `brl,usd,eur` |
-| `STRIPE_TAX_ENABLED` | `true` liga o Stripe Tax (`automatic_tax`) no checkout; exige cadastro fiscal no painel da Stripe | `false` |
-| `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Tolerância (segundos, 30 a 3600) entre o timestamp assinado do webhook e o relógio do servidor | `300` |
-| `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
+| `MERCADOPAGO_ACCESS_TOKEN` | Access Token do Mercado Pago (Checkout Pro, BRL); sem ele o checkout responde `503`. Em produção, token `TEST-` é recusado no boot | — (opcional) |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Assinatura secreta do webhook (painel do Mercado Pago), usada para conferir `x-signature`; sem ela o webhook responde `503`. **Obrigatória em produção** quando o token está definido, junto de `PAYMENT_ALERT_EMAIL`, `API_BASE_URL` e `FRONTEND_URL` | — (opcional sem Mercado Pago) |
+| `PAYMENT_ALERT_EMAIL` | E-mail que recebe os alertas de pagamento (ver `docs/PAYMENTS.md`). **Obrigatória em produção** quando o token está definido; fora dela, vazio = só log | — (opcional fora de produção) |
+| `SIGNUP_TRIAL_DAYS` | Dias de teste grátis do Profissional mensal para toda conta nova (BR-PAY-022); no vencimento a conta volta ao Grátis. `0` desliga (conta nova entra direto no Grátis). Inteiro de 0 a 90 | `7` || `FRONTEND_URL`   | Base dos links de confirmação e cancelamento da inscrição de status (e do CORS); sem ela os e-mails apontam para `localhost`, configure em produção | `http://localhost:3000` |
 | `TZ`             | Fuso do processo; os containers do backend fixam `UTC` (compose e Dockerfile) | `UTC` |
 | `TRUST_PROXY_HOPS` | Quantos proxies confiáveis há na frente do backend (inteiro 0 a 10). `0` = nenhum (dev); `1` = atrás do nginx; `2` = CDN + nginx. Só use > 0 com a porta 3001 fechada ao público (ver `docs/DEPLOY.md`). No `docker-compose.prod.yml` o padrão é `1`; no staging continua `0` (porta publicada em todas as interfaces) | `0` |
 | `FRONTEND_PROXY_SECRET` | Opcional (32+ caracteres). Segredo que o Worker do front manda em `x-sil-proxy-secret`; com ele, `x-sil-client-ip` vira o `req.ip`. Vazio = desligado. Segredo: nunca no git (ver `docs/DEPLOY_CLOUDFLARE.md`) | vazio |
@@ -195,6 +191,9 @@ quebrariam). Nunca commite valores reais.
 | `NEXT_PUBLIC_MAX_FILE_SIZE` | Tamanho máximo de arquivo         | `5242880`    |
 | `NEXT_PUBLIC_ANALYTICS_ID`  | ID do Google Analytics            | ``           |
 | `NEXT_PUBLIC_SENTRY_DSN`    | DSN do Sentry para error tracking | ``           |
+| `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel; só com consentimento de publicidade (BR-SEC-018) | `` |
+| `NEXT_PUBLIC_GOOGLE_ADS_ID` | ID do Google Ads (`AW-...`), mesmo consentimento | `` |
+| `NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL` | Rótulo da conversão de compra do Google Ads | `` |
 
 ### Exemplo `.env.local` Frontend
 

@@ -5,9 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import { formatPlanPrice } from "@/components/pricing/pricing-matrix";
 import { ReferralCard } from "@/components/referrals/referral-card";
 import { BillingSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,10 +28,14 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
+import { CONSENT_CHANGED_EVENT } from "@/lib/consent";
 import { getApiErrorMessage } from "@/lib/errors";
-import { parsePlanTier } from "@/lib/plan-tier";
-import { safeExternalRedirect } from "@/lib/safe-redirect";
+import { trackAd, trackPurchases } from "@/lib/pixels";
+import { isExpiringSoon, parsePlanTier } from "@/lib/plan-tier";
+import { safeCheckoutUrl } from "@/lib/safe-redirect";
 
+import { PaymentProgress, showsProgress } from "./payment-progress";
+import { PaymentTrust } from "./payment-trust";
 import { PlansSection } from "./plans-section";
 import {
   PAYMENT_BADGE,
@@ -65,27 +71,15 @@ function isPaymentConfirmed(data: MySubscriptionResponse | null): boolean {
   return data?.payments[0]?.status === "CONFIRMED" && data.subscription?.status === "ACTIVE";
 }
 
-const CONFIRMATION_MESSAGE: Record<Exclude<Confirmation, "idle">, string> = {
-  polling: "Estamos confirmando seu pagamento. Isso leva só alguns segundos...",
-  confirmed: "Pagamento confirmado! Seu plano foi atualizado.",
-  timeout: "Estamos confirmando seu pagamento, atualize em instantes.",
-};
-
-const CHECKOUT_STATUS_MESSAGE: Record<string, { text: string; destructive: boolean }> = {
-  success: {
-    text: "Pagamento aprovado! Seu plano deve atualizar em instantes.",
-    destructive: false,
-  },
-  pending: { text: "Pagamento pendente de confirmação.", destructive: false },
-  // a Stripe usa esta URL como cancel_url: sair do checkout não é pagamento recusado.
-  failure: { text: "Você saiu do checkout sem concluir.", destructive: false },
-};
-
 export function BillingPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const searchParams = useSearchParams();
   const checkoutStatus = searchParams.get("status");
   const chosenTier = parsePlanTier(searchParams.get("plan"));
+  const chosenCycle = searchParams.get("cycle") === "YEARLY" ? "YEARLY" : "MONTHLY";
+  const t = useTranslations("Payments");
+  const tPricing = useTranslations("Pricing");
+  const locale = useLocale();
 
   const [data, setData] = useState<MySubscriptionResponse | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -119,6 +113,17 @@ export function BillingPage() {
       void load();
     }
   }, [user, load]);
+
+  // Conversão de compra: sai do que a API mostra confirmado, nunca do endereço de retorno.
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
+    const send = () => trackPurchases(data.payments);
+    send();
+    window.addEventListener(CONSENT_CHANGED_EVENT, send);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, send);
+  }, [data]);
 
   // `?status=success`: acompanha a confirmação sem recarregar a tela (nada de skeleton a cada consulta).
   useEffect(() => {
@@ -171,11 +176,21 @@ export function BillingPage() {
   const handleSubscribe = async (planId: string) => {
     setCheckingOutPlanId(planId);
     setError("");
+    const price = plans.find((p) => p.id === planId)?.priceInCents;
+    if (price) {
+      trackAd({ name: "checkout_start", value: price / 100 });
+    }
     try {
       const response = await api.post<{ checkoutUrl: string }>("/payments/checkout", {
         planId,
       });
-      window.location.href = safeExternalRedirect(response.data.checkoutUrl);
+      const url = safeCheckoutUrl(response.data.checkoutUrl);
+      if (!url) {
+        setError(t("badCheckoutUrl"));
+        setCheckingOutPlanId(null);
+        return;
+      }
+      window.location.href = url;
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao iniciar o checkout"));
       setCheckingOutPlanId(null);
@@ -228,7 +243,28 @@ export function BillingPage() {
   } else if (isPaymentConfirmed(data)) {
     shownConfirmation = "confirmed";
   }
-  const statusMessage = checkoutStatus ? CHECKOUT_STATUS_MESSAGE[checkoutStatus] : null;
+  const chosenPlan =
+    plans.find((p) => p.tier === chosenTier && p.billingCycle === chosenCycle) ??
+    plans.find((p) => p.tier === chosenTier);
+  // Voltando do checkout, a ação da tela é acompanhar o pagamento, não começar outro.
+  const showChosen = !!chosenPlan && !checkoutStatus;
+  const isPaidPlan = !!subscription && subscription.plan.tier !== "FREE";
+  const showRenew =
+    !showChosen &&
+    !checkoutStatus &&
+    isPaidPlan &&
+    subscription.status === "ACTIVE" &&
+    !subscription.cancelAtPeriodEnd &&
+    isExpiringSoon(subscription.expiresAt);
+  const lapsed =
+    subscription?.plan.tier === "FREE" &&
+    !!data?.payments.some((p) => p.status === "CONFIRMED" && p.kind !== "PUBLICATION_PACK");
+  const latestPayment = data?.payments[0];
+  const supportLink = (
+    <Link href="/help" className="ms-2 font-medium underline underline-offset-4">
+      {t("support")}
+    </Link>
+  );
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -251,14 +287,26 @@ export function BillingPage() {
         description="Seu plano atual, upgrade e histórico de pagamentos"
       />
 
-      {statusMessage && checkoutStatus !== "success" && (
-        <Alert className="mt-6" variant={statusMessage.destructive ? "destructive" : "default"}>
+      {checkoutStatus === "failure" && (
+        <Alert className="mt-6">
           <AlertDescription>
-            {statusMessage.text}
-            {checkoutStatus === "failure" && (
-              <a href="#planos" className="ms-2 font-medium underline underline-offset-4">
-                Tentar de novo
-              </a>
+            {t("failure")}
+            <a href="#planos" className="ms-2 font-medium underline underline-offset-4">
+              {t("retry")}
+            </a>
+            {supportLink}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {checkoutStatus === "pending" && !isLoading && (
+        <Alert className="mt-6">
+          <AlertDescription>
+            {isPaymentConfirmed(data) ? t("confirmed") : t("pending")}
+            {!isPaymentConfirmed(data) && (
+              <Button type="button" variant="link" className="ms-2" onClick={() => void load()}>
+                {t("refresh")}
+              </Button>
             )}
           </AlertDescription>
         </Alert>
@@ -268,7 +316,7 @@ export function BillingPage() {
         <div role="status" aria-live="polite" className="mt-6">
           {!isLoading && (
             <Alert>
-              <AlertDescription>{CONFIRMATION_MESSAGE[shownConfirmation]}</AlertDescription>
+              <AlertDescription>{t(shownConfirmation)}</AlertDescription>
             </Alert>
           )}
         </div>
@@ -286,6 +334,76 @@ export function BillingPage() {
         </SkeletonRegion>
       ) : (
         <div className="mt-6 space-y-6">
+          {latestPayment && showsProgress(latestPayment, checkoutStatus) && (
+            <PaymentProgress
+              payment={latestPayment}
+              planActive={subscription?.status === "ACTIVE" && !subscription.expired && isPaidPlan}
+            />
+          )}
+
+          {showChosen && (
+            <Card className="border-primary">
+              <CardHeader>
+                <CardTitle className="text-xl">{t("chosenTitle")}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-medium">{chosenPlan.name}</span>
+                  <span className="text-3xl font-semibold tabular-nums">
+                    {formatPlanPrice(locale, chosenPlan.priceInCents)}
+                    <span className="ms-1 text-sm font-normal text-muted-foreground">
+                      {tPricing(chosenPlan.billingCycle === "YEARLY" ? "perYear" : "perMonth")}
+                    </span>
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  className="w-full"
+                  disabled={checkingOutPlanId === chosenPlan.id}
+                  onClick={() => {
+                    void handleSubscribe(chosenPlan.id);
+                  }}
+                >
+                  {checkingOutPlanId === chosenPlan.id ? t("redirecting") : t("pay")}
+                </Button>
+                <PaymentTrust plan />
+              </CardContent>
+            </Card>
+          )}
+
+          {showRenew && (
+            <Alert>
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  {t(subscription.expired ? "ended" : "endsOn", {
+                    plan: subscription.plan.name,
+                    date: new Date(subscription.expiresAt!).toLocaleDateString(locale),
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  disabled={checkingOutPlanId === subscription.plan.id}
+                  onClick={() => {
+                    void handleSubscribe(subscription.plan.id);
+                  }}
+                >
+                  {t(subscription.trial ? "subscribeNow" : "renewNow")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {lapsed && !showChosen && (
+            <Alert>
+              <AlertDescription>
+                {t("lapsed")}
+                <a href="#planos" className="ms-2 font-medium underline underline-offset-4">
+                  {t("seePlans")}
+                </a>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Plano atual</CardTitle>
@@ -352,7 +470,8 @@ export function BillingPage() {
             <CardHeader>
               <CardTitle className="text-xl">Planos disponíveis</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
+              {!showChosen && <PaymentTrust plan />}
               {plans.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum plano disponível no momento.</p>
               ) : (
@@ -361,6 +480,8 @@ export function BillingPage() {
                   currentPlanId={currentPlanId}
                   checkingOutPlanId={checkingOutPlanId}
                   chosenTier={chosenTier}
+                  initialCycle={chosenCycle}
+                  quiet={showChosen || showRenew}
                   getButtonLabel={(id) => getPlanButtonLabel(id, currentPlanId, checkingOutPlanId)}
                   onSubscribe={(id) => {
                     void handleSubscribe(id);

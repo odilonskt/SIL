@@ -511,7 +511,7 @@ payments, products, referrals, shared, social-connections, support, telegram-bot
 | Telegram | Envio | Provável conta de usuário (INFERIDO) | Bot API |
 | Discord | Envio | Não aparece nas fontes | Bot (`discord-bot`) |
 | Provedor de IA | Texto (e artes) | NÃO CONFIRMADO | Gemini (Google, REST, `content/ai-content.service.ts`) |
-| Checkout e cobrança | Assinaturas | Hotmart (e Kiwify no primeiro acesso) — COMPROVADO | Mercado Pago e Stripe (`docs/PAYMENTS.md`) |
+| Checkout e cobrança | Assinaturas | Hotmart (e Kiwify no primeiro acesso) — COMPROVADO | Mercado Pago (`docs/PAYMENTS.md`) |
 | E-mail | Recuperação de senha, avisos | Recuperação existe (`MAN p.3`) | SMTP (`docs/EMAIL_DNS.md`) |
 | Armazenamento de imagens | Fundos e artes | NÃO CONFIRMADO | Não há compositor; imagens vêm do provider |
 | Publicação em redes | Instagram etc. | Só artes; sem envio (`MAN p.12`) | `instagram.publisher.ts`, `postiz.publisher.ts` e outros |

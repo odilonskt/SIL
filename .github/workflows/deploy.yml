@@ -171,6 +171,10 @@ jobs:
       NEXT_PUBLIC_CHATBOT_ENABLED: 'true'
       # Análise de usabilidade (Microsoft Clarity, BR-SEC-018). Variável do repositório; vazia = desligada.
       NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ vars.CLARITY_PROJECT_ID }}
+      # Pixels de anúncio (só rodam com consentimento de publicidade). Vazias = desligados.
+      NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
+      NEXT_PUBLIC_GOOGLE_ADS_ID: ${{ vars.GOOGLE_ADS_ID }}
+      NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL: ${{ vars.GOOGLE_ADS_CONVERSION_LABEL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -4,6 +4,7 @@ import { localeCookieName } from "./i18n/config";
 import { localeFromCountry } from "./i18n/country-locale";
 import { getClarityProjectId } from "./lib/clarity";
 import { buildCsp } from "./lib/csp";
+import { getAdsConfig } from "./lib/pixels";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
@@ -31,6 +32,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     isDev: process.env.NODE_ENV === "development",
     apiOrigin: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001",
     clarity: !!getClarityProjectId(),
+    googleAds: !!getAdsConfig().googleAdsId,
   });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

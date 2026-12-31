@@ -25,7 +25,7 @@ Fonte: `openspec/changes/rotate-leaked-env-secrets/` (tasks 1.x a 4.x).
 - [ ] **[HUMANO]** Registrar a decisão sobre o histórico (rotacionar e aceitar, purgar ou repositório novo).
 - [ ] Definir `TELEGRAM_WEBHOOK_SECRET` (32+ caracteres, obrigatório em produção quando há bot).
 - [ ] `CREDENTIAL_ENCRYPTION_KEY` (criptografa as credenciais dos canais; sem ela o backend recusa gravar) e as chaves de
-      pagamento (Stripe) só nos secrets do ambiente, nunca no repositório.
+      pagamento (Mercado Pago) só nos secrets do ambiente, nunca no repositório.
 
 ## 2. Repositório e CI
 

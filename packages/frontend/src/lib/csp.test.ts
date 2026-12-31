@@ -45,4 +45,15 @@ describe("buildCsp", () => {
     expect(directives.find((d) => d.startsWith("script-src"))).toContain("https://*.clarity.ms");
     expect(withClarity).not.toContain("'unsafe-inline' https://*.clarity.ms");
   });
+
+  it("domínios do Google só com o ID do Google Ads configurado", () => {
+    expect(prod).not.toContain("google");
+    const ads = buildCsp("abc123", { isDev: false, apiOrigin: API, googleAds: true });
+    const directives = ads.split("; ");
+    expect(directives).toContain("frame-src 'self' https://www.googletagmanager.com");
+    expect(directives.find((d) => d.startsWith("connect-src"))).toContain(
+      "https://www.googleadservices.com"
+    );
+    expect(directives.find((d) => d.startsWith("script-src"))).not.toContain("'unsafe-inline'");
+  });
 });

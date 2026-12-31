@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 
 export default async function RegisterPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ plan?: string | string[] }> }>) {
-  const { plan } = await searchParams;
+}: Readonly<{ searchParams: Promise<{ plan?: string | string[]; cycle?: string | string[] }> }>) {
+  const { plan, cycle } = await searchParams;
   return (
     <Suspense>
-      <RegisterForm plan={parsePlanTier(plan)} />
+      <RegisterForm plan={parsePlanTier(plan)} cycle={cycle === "YEARLY" ? "YEARLY" : "MONTHLY"} />
     </Suspense>
   );
 }
