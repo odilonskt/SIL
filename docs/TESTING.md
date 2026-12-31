@@ -546,6 +546,14 @@ test.describe('Login Flow', () => {
 });
 ```
 
+## 🔒 Teste de segurança por HTTP
+
+`yarn test:security` (Node 24 e Docker ligado) roda `packages/backend/test/security.e2e-spec.ts` contra a API real:
+sobe Postgres e Redis descartáveis (`sil-sectest-*`, só em 127.0.0.1), migra, compila, testa e remove os containers.
+Cobre rota sem login, acesso a dado de outro usuário, rota de admin, conta desativada, 2FA, limite de tentativas,
+`imageUrl`, campos a mais, cabeçalhos/CORS e webhooks. Sem `SECURITY_E2E_DATABASE_URL` o spec é pulado (caso do CI),
+e ele se recusa a rodar contra banco fora de localhost. Rota pública nova precisa entrar em `PUBLIC_ROUTES`.
+
 ## 📊 Coverage
 
 ### Executar Testes com Coverage
