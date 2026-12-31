@@ -163,7 +163,7 @@ d('publication-pack (banco real)', () => {
     });
 
     // Comportamento real do Postgres, medido aqui: credita de novo (o P2002 é capturado e vira `granted: false`) e
-    // o comando SEGUINTE na mesma transação falha. Por isso `confirmStripePack` chama `grantPublicationPack` por
+    // o comando SEGUINTE na mesma transação falha. Por isso `confirmPack` chama `grantPublicationPack` por
     // último e só depois do claim por `updateMany` (que garante que o crédito de um pagamento nunca já existe).
     // Se alguém reordenar, este teste avisa.
     const error = await prisma

@@ -24,8 +24,8 @@ IDs, evidência e o que diverge. Código: `modules/referrals/`, `payments/paymen
 - **Restrições/exceções (aceitas no v1):** dois checkouts pagos dentro da janela de 60 min recebem os dois o desconto
   (só uma conversão; o segundo é auditado); auto-indicação por conta descartável funciona.
 - **Impacto no banco:** leitura de `ReferralSignup`, `ReferralConversion`, `Payment`.
-- **Impacto na API:** `POST /payments/checkout` (Stripe).
-- **Evidência:** `referrals/referrals.service.ts:69-99`; `config/env.schema.ts:28-37`; `payments/payments.service.ts:144`.
+- **Impacto na API:** `POST /payments/checkout`.
+- **Evidência:** `referrals/referrals.service.ts:69-99`; `config/env.schema.ts:28-37`; `payments/application/payments.service.ts`.
 - **Cenários de teste:** existentes `referrals.service.spec.ts:132-163`; `payments.referral.spec.ts:60-107`;
   `affiliate-coupons.realdb.qa.spec.ts:168` (só roda com `QA_REAL_DB_URL`).
 
@@ -35,11 +35,11 @@ IDs, evidência e o que diverge. Código: `modules/referrals/`, `payments/paymen
 - **Descrição:** pagamento aprovado do indicado grava uma `ReferralConversion` (upsert por `paymentId`, unique em
   `referredUserId`); valor pago abaixo do preço sem indicação válida grava `AuditLog REFERRAL_DISCOUNT_REUSED` e não
   cria conversão (o plano é ativado mesmo assim).
-- **Conversão pelo Stripe:** o webhook confirmado registra a conversão (só pagamento em BRL: o desconto e o preço do
+- **Conversão pelo webhook:** o webhook confirmado registra a conversão (só pagamento em BRL: o desconto e o preço do
   plano são em centavos de real) depois do commit; se falhar, o evento volta a FAILED e a reentrega refaz. Estorno não reverte a conversão.
-- **Evidência:** `payments.service.ts:309-315`; `referrals/referrals.service.ts:101-182`.
+- **Evidência:** `payments/application/payments.service.ts` (`conversionOf`); `referrals/referrals.service.ts:101-182`.
 - **Cenários de teste:** existentes `referrals.service.spec.ts:183-242`; `payments.referral.spec.ts:136-220`.
-  Faltam: pagamento Stripe com desconto → 1 conversão; estorno → conversão revertida (se decidido).
+  Faltam: pagamento com desconto → 1 conversão; estorno → conversão revertida (se decidido).
 
 ## Demais regras (forma compacta)
 

@@ -145,7 +145,9 @@ export function PaymentReceipt({ paymentId }: Readonly<{ paymentId: string }>) {
 
           <dl className="mt-8 divide-y divide-border border-y border-border">
             <Row label="Data">{WHEN.format(new Date(payment.createdAt))}</Row>
-            <Row label="Forma de pagamento">{payment.provider}</Row>
+            <Row label="Forma de pagamento">
+              {payment.provider === "mercadopago" ? "Mercado Pago" : payment.provider}
+            </Row>
             <Row label="Código do pagamento">
               <span className="font-mono text-xs">{payment.id}</span>
             </Row>

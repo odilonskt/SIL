@@ -27,7 +27,12 @@
   },
   "Monitor": {
     "emptyBlocked": "現在はモニターを作成できません。",
-    "done": { "created": "モニターを作成しました。", "paused": "モニターを一時停止しました。", "resumed": "モニターを再開しました。", "deleted": "モニターを削除しました。" },
+    "done": {
+      "created": "モニターを作成しました。",
+      "paused": "モニターを一時停止しました。",
+      "resumed": "モニターを再開しました。",
+      "deleted": "モニターを削除しました。"
+    },
     "emptyHint": "モニターを作成すると、お得情報の情報源を追跡してチャンネルに投稿できます。",
     "intro": "モニターは選んだ情報源を読み取り、送信制限の範囲でチャンネルに投稿します。売上は保証されません。",
     "usage": "{max} 件中 {used} 件を使用中",
@@ -36,8 +41,16 @@
     "loadError": "モニターを読み込めませんでした",
     "actionError": "操作を完了できませんでした",
     "lockedOut": "制限を超える操作が続いたため、モニターは一時的にロックされています。",
-    "plan": { "title": "お得情報モニターは利用できません", "rule": "現在のプランにはお得情報モニターが含まれていません。", "action": "プランを確認" },
-    "status": { "ACTIVE": "稼働中", "PAUSED": "一時停止中", "PAUSED_BY_GUARD": "保護機能により停止" },
+    "plan": {
+      "title": "お得情報モニターは利用できません",
+      "rule": "現在のプランにはお得情報モニターが含まれていません。",
+      "action": "プランを確認"
+    },
+    "status": {
+      "ACTIVE": "稼働中",
+      "PAUSED": "一時停止中",
+      "PAUSED_BY_GUARD": "保護機能により停止"
+    },
     "every": "{minutes} 分ごと",
     "pause": "一時停止",
     "resume": "再開",
@@ -49,16 +62,48 @@
     "deleteDescription": "{name} とそのキューは削除されます。",
     "deleteConfirm": "モニターを削除",
     "whatsappGroup": "WhatsApp グループ",
-    "sourceStatus": { "BLOCKED_BY_SITE": "サイトがブロック", "DISABLED": "無効" },
-    "hold": { "OUTSIDE_WINDOW": "指定した時間帯を待っています。", "QUIET_HOURS": "静音時間帯のため、現在 WhatsApp には送信しません。" },
+    "sourceStatus": {
+      "BLOCKED_BY_SITE": "サイトがブロック",
+      "DISABLED": "無効"
+    },
+    "hold": {
+      "OUTSIDE_WINDOW": "指定した時間帯を待っています。",
+      "QUIET_HOURS": "静音時間帯のため、現在 WhatsApp には送信しません。"
+    },
     "last24h": "直近 24 時間",
-    "counts": { "found": "検出", "published": "投稿済み", "discarded": "除外" },
+    "counts": {
+      "found": "検出",
+      "published": "投稿済み",
+      "discarded": "除外"
+    },
     "noOffers": "お得情報はまだ見つかっていません。",
     "recentOffers": "最近のお得情報（{count}）",
-    "offerStatus": { "QUEUED": "待機中", "PUBLISHED": "投稿済み", "DISCARDED": "除外" },
-    "reason": { "EXPIRED": "キュー内で期限切れ", "QUEUE_FULL": "キューが満杯", "INVALID_URL": "無効なアドレス", "UNSUPPORTED_STORE": "未対応のストア", "STORE_NOT_ACCEPTED": "対象外のストア", "NO_KEYWORD_MATCH": "キーワードなし", "BELOW_MIN_DISCOUNT": "割引率が下限未満", "PRODUCT_UNAVAILABLE": "公式の商品情報なし", "NO_AFFILIATE_LINK": "アフィリエイトリンクを作成できません", "PLAN_LIMIT": "プランの上限", "PLAN_DAILY_LIMIT": "プランの1日の上限", "OTHER": "未投稿" },
+    "offerStatus": {
+      "QUEUED": "待機中",
+      "PUBLISHED": "投稿済み",
+      "DISCARDED": "除外"
+    },
+    "reason": {
+      "EXPIRED": "キュー内で期限切れ",
+      "QUEUE_FULL": "キューが満杯",
+      "INVALID_URL": "無効なアドレス",
+      "UNSUPPORTED_STORE": "未対応のストア",
+      "STORE_NOT_ACCEPTED": "対象外のストア",
+      "NO_KEYWORD_MATCH": "キーワードなし",
+      "BELOW_MIN_DISCOUNT": "割引率が下限未満",
+      "PRODUCT_UNAVAILABLE": "公式の商品情報なし",
+      "NO_AFFILIATE_LINK": "アフィリエイトリンクを作成できません",
+      "PLAN_LIMIT": "プランの上限",
+      "PLAN_DAILY_LIMIT": "プランの1日の上限",
+      "OTHER": "未投稿"
+    },
     "form": {
-      "steps": { "sources": "情報源", "destination": "投稿先", "schedule": "時間帯と間隔", "filters": "ストアと絞り込み" },
+      "steps": {
+        "sources": "情報源",
+        "destination": "投稿先",
+        "schedule": "時間帯と間隔",
+        "filters": "ストアと絞り込み"
+      },
       "step": "{total} 中 {current} ステップ",
       "pages": "お得情報ページ（1行に1件）",
       "pagesHint": "一覧ページ、ブログ、RSS（httpsのみ）。最大 {max} 件。",
@@ -82,8 +127,26 @@
       "minDiscount": "最低割引率（%）",
       "keywords": "キーワード（任意）",
       "keywordsHint": "半角カンマで区切ってください。最大 20 件。",
-      "risk": { "title": "有効化する前のリスク", "terms": "ストア、サイト、チャンネルにはそれぞれ規約があります。読み取りと共有が許される情報源だけを使ってください。", "ban": "QRコードでの WhatsApp 接続は公式 API ではありません。番号が制限または停止される可能性があります。", "lgpd": "グループのメッセージは他の人のものです（ブラジルの個人情報保護法 LGPD）。本文はリンクの抽出にのみ使い、本文、投稿者、番号は保存しません。", "accept": "このモニターのリスクを読み、同意します。" },
-      "errors": { "https": "1行に1件の https アドレスを入力してください。", "tooManyPages": "ページは最大 {max} 件です。", "tooManyGroups": "グループは最大 {max} 件です。", "noSource": "ページまたはグループを1件以上指定してください。", "tooManySources": "プランではモニター1件につき情報源は最大 {max} 件です。", "required": "この項目を入力してください。", "interval": "{min}〜1440 の整数を入力してください。", "hour": "0〜23 の時を入力してください。", "discount": "0〜95 の整数を入力してください。", "keywords": "キーワードは最大 20 件、各 60 文字までです。", "risk": "リスクに同意するにはチェックを入れてください。" },
+      "risk": {
+        "title": "有効化する前のリスク",
+        "terms": "ストア、サイト、チャンネルにはそれぞれ規約があります。読み取りと共有が許される情報源だけを使ってください。",
+        "ban": "QRコードでの WhatsApp 接続は公式 API ではありません。番号が制限または停止される可能性があります。",
+        "lgpd": "グループのメッセージは他の人のものです（ブラジルの個人情報保護法 LGPD）。本文はリンクの抽出にのみ使い、本文、投稿者、番号は保存しません。",
+        "accept": "このモニターのリスクを読み、同意します。"
+      },
+      "errors": {
+        "https": "1行に1件の https アドレスを入力してください。",
+        "tooManyPages": "ページは最大 {max} 件です。",
+        "tooManyGroups": "グループは最大 {max} 件です。",
+        "noSource": "ページまたはグループを1件以上指定してください。",
+        "tooManySources": "プランではモニター1件につき情報源は最大 {max} 件です。",
+        "required": "この項目を入力してください。",
+        "interval": "{min}〜1440 の整数を入力してください。",
+        "hour": "0〜23 の時を入力してください。",
+        "discount": "0〜95 の整数を入力してください。",
+        "keywords": "キーワードは最大 20 件、各 60 文字までです。",
+        "risk": "リスクに同意するにはチェックを入れてください。"
+      },
       "createError": "モニターを作成できませんでした",
       "create": "モニターを作成",
       "next": "次へ",
@@ -95,16 +158,34 @@
     "tab": "送信キュー",
     "description": "送信用に作成した投稿とその状況です。",
     "emptyHint": "作成した送信はここに表示されます。",
-    "columns": { "when": "作成日", "message": "投稿", "channel": "チャンネル", "state": "ステータス" },
+    "columns": {
+      "when": "作成日",
+      "message": "投稿",
+      "channel": "チャンネル",
+      "state": "ステータス"
+    },
     "filterLabel": "ステータスで絞り込む",
-    "status": { "ALL": "すべて", "DRAFT": "下書き", "SCHEDULED": "予約済み", "ASSISTED": "あなたの送信待ち", "SENT": "送信済み", "FAILED": "失敗", "CANCELED": "キャンセル済み" },
+    "status": {
+      "ALL": "すべて",
+      "DRAFT": "下書き",
+      "SCHEDULED": "予約済み",
+      "ASSISTED": "あなたの送信待ち",
+      "SENT": "送信済み",
+      "FAILED": "失敗",
+      "CANCELED": "キャンセル済み"
+    },
     "empty": "キューにはまだ何もありません。",
     "emptyFiltered": "このステータスの送信はありません。",
     "compose": "投稿を作成",
     "loadError": "送信キューを読み込めませんでした",
     "limit": "直近 {count} 件を表示しています。"
   },
-  "CommandMenu": { "open": "画面と操作を検索", "title": "クイック検索", "placeholder": "画面名を入力", "empty": "見つかりません。" },
+  "CommandMenu": {
+    "open": "画面と操作を検索",
+    "title": "クイック検索",
+    "placeholder": "画面名を入力",
+    "empty": "見つかりません。"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "機能",
@@ -384,14 +465,38 @@
       "helpSupport": "ヘルプとサポート",
       "plans": "プランを見る",
       "products": "マイ商品",
-      "e400": { "title": "リクエストを処理できませんでした", "text": "一部のデータが不完全でした。戻って項目を確認し、もう一度送信してください。" },
-      "e401": { "title": "続けるにはログインしてください", "text": "セッションが終了しました。" },
-      "e403": { "title": "このアカウントにはアクセス権がありません", "text": "このエリアは別のロールまたはプラン向けです。" },
-      "e408": { "title": "リクエストに時間がかかりすぎました", "text": "接続が切れたか遅くなっています。インターネットを確認してもう一度お試しください。" },
-      "e429": { "title": "試行回数が多すぎます", "text": "少し待ってからもう一度お試しください。" },
-      "e502": { "title": "サービスが応答しません", "text": "SILが利用するサービスがエラーを返しました。投稿を再送する前にキューを確認してください。" },
-      "e503": { "title": "メンテナンス中", "text": "SILはメンテナンス中です。後でもう一度お試しください。" },
-      "e504": { "title": "応答が時間内に届きませんでした", "text": "二重投稿を防ぐため、再送する前にキューを確認してください。" }
+      "e400": {
+        "title": "リクエストを処理できませんでした",
+        "text": "一部のデータが不完全でした。戻って項目を確認し、もう一度送信してください。"
+      },
+      "e401": {
+        "title": "続けるにはログインしてください",
+        "text": "セッションが終了しました。"
+      },
+      "e403": {
+        "title": "このアカウントにはアクセス権がありません",
+        "text": "このエリアは別のロールまたはプラン向けです。"
+      },
+      "e408": {
+        "title": "リクエストに時間がかかりすぎました",
+        "text": "接続が切れたか遅くなっています。インターネットを確認してもう一度お試しください。"
+      },
+      "e429": {
+        "title": "試行回数が多すぎます",
+        "text": "少し待ってからもう一度お試しください。"
+      },
+      "e502": {
+        "title": "サービスが応答しません",
+        "text": "SILが利用するサービスがエラーを返しました。投稿を再送する前にキューを確認してください。"
+      },
+      "e503": {
+        "title": "メンテナンス中",
+        "text": "SILはメンテナンス中です。後でもう一度お試しください。"
+      },
+      "e504": {
+        "title": "応答が時間内に届きませんでした",
+        "text": "二重投稿を防ぐため、再送する前にキューを確認してください。"
+      }
     },
     "loading": "読み込み中...",
     "loadingStep1": "お得な情報を探しています…",
@@ -642,7 +747,7 @@
     },
     "pricing": {
       "question": "料金は？無料プランはありますか？",
-      "answer": "最初のリンクを生成できる無料プランがあります。各プランの料金と上限はプランのページに常に最新の内容で表示されます。"
+      "answer": "最初のリンクを生成できる無料プランがあります。各プランの料金と上限はプランのページに常に最新の内容で表示されます。お支払いは Mercado Pago（カード、Pix、boleto）で、ブラジルレアル建てです。"
     },
     "results": {
       "question": "どれくらいで成果が出ますか？",
@@ -1227,7 +1332,9 @@
     "quickConnectBot": "ボットを接続",
     "quickNewLink": "アフィリエイトリンクを作成",
     "quickCompose": "投稿を作成",
-    "quickPlans": "プランとお支払い"
+    "quickPlans": "プランとお支払い",
+    "planRenew": "プランを更新",
+    "planSubscribe": "プランに登録"
   },
   "Auth": {
     "common": {
@@ -1932,7 +2039,16 @@
     "title": "利用状況分析のCookie",
     "body": "ログインのために必須のCookieを使用しています。許可いただいた場合は、画面の使われ方（クリックやスクロール。テキストと入力欄は隠します）を知りSILを改善するため、Microsoft Clarityも使用します。設定は「プライバシーとCookie」からいつでも変更できます。詳しくは<link>プライバシーポリシー</link>をご覧ください。",
     "accept": "利用状況の分析を許可",
-    "reject": "必須のみ"
+    "reject": "必須のみ",
+    "adsTitle": "広告のCookie",
+    "adsBody": "ログインのために必須のCookieを使用しています。許可いただいた場合は、広告の効果測定のためにMetaとGoogle Adsのピクセルも使用します。お名前やメールアドレスは送信しません。設定は「プライバシーとCookie」からいつでも変更できます。詳しくは<link>プライバシーポリシー</link>をご覧ください。",
+    "adsAccept": "広告を許可",
+    "mixedTitle": "任意のCookie",
+    "mixedBody": "ログインのために必須のCookieを使用しています。許可いただいた場合は、画面の使われ方を知るためのMicrosoft Clarityと、広告の効果測定のためのMetaとGoogle Adsのピクセルも使用します。それぞれ選択でき、「プライバシーとCookie」から変更できます。詳しくは<link>プライバシーポリシー</link>をご覧ください。",
+    "analyticsLabel": "画面の利用状況の分析",
+    "adsLabel": "広告（広告の効果測定）",
+    "save": "選択を保存",
+    "acceptAll": "すべて許可"
   },
   "AccountMenu": {
     "privacy": "プライバシーとCookie",
@@ -2117,5 +2233,62 @@
       "expired": "この画像は有効期限が切れました。「PNGを書き出す」を押して再生成してください。",
       "invalid_url": "ダウンロードリンクが無効です。「PNGを書き出す」を押してもう一度お試しください。"
     }
+  },
+  "Payments": {
+    "secure": "支払いは Mercado Pago（カード、Pix、boleto）。SIL がカード情報を受け取ることはありません。請求はブラジルレアル（BRL）です。",
+    "noAutoRenew": "自動更新はありません。いつでも解約でき、支払い済み期間の終わりまで利用できます。",
+    "support": "サポートに問い合わせる",
+    "chosenTitle": "選択したプラン",
+    "pay": "Mercado Pago で支払う",
+    "redirecting": "Mercado Pago を開いています…",
+    "polling": "お支払いを確認しています。数秒お待ちください…",
+    "confirmed": "お支払いが確認されました。プランが更新されました。",
+    "timeout": "お支払いを確認しています。しばらくしてから更新してください。",
+    "pending": "お支払いの確認待ちです（Pix または boleto）。Mercado Pago の確認後にプランが有効になります。",
+    "refresh": "状態を更新",
+    "failure": "お支払いは完了せず、プランは変更されていません。",
+    "retry": "もう一度試す",
+    "endsOn": "{plan} は {date} まで利用できます。",
+    "ended": "{plan} の利用期間は {date} に終了しました。",
+    "renewNow": "今すぐ更新",
+    "subscribeNow": "今すぐ登録",
+    "lapsed": "支払い済み期間が終了し、アカウントは無料プランになっています。",
+    "seePlans": "プランを見る",
+    "badCheckoutUrl": "支払いページを開けませんでした。もう一度試すか、サポートにお問い合わせください。",
+    "packSuccess": "Mercado Pago から戻りました。支払いが確認されると投稿枠が残高に追加されます。",
+    "packPending": "お支払いの確認待ちです（Pix または boleto）。Mercado Pago の確認後に投稿枠が追加されます。",
+    "packFailure": "追加パックの購入は完了しませんでした。もう一度お試しいただけます。",
+    "progress": {
+      "title": "お支払いの状況",
+      "created": "注文を作成しました",
+      "awaiting": "お支払い待ち",
+      "pastDue": "注文の期限が切れました。お支払い済みの場合は確認をお待ちください",
+      "paid": "お支払いを受け付けました",
+      "approved": "承認済み",
+      "active": "プラン有効",
+      "credited": "投稿枠が残高に追加されました",
+      "failed": "お支払いは承認されませんでした",
+      "expired": "未払いのまま注文の期限が切れました",
+      "refunded": "返金されました",
+      "done": "完了"
+    }
+  },
+  "AdminFunnel": {
+    "title": "販売ファネル",
+    "description": "過去30日間。",
+    "loadError": "ファネルを読み込めませんでした。",
+    "retry": "再試行",
+    "empty": "過去30日間のアクセスと注文はありません。",
+    "stagesTitle": "料金から支払いまで",
+    "pricingViews": "料金ページのアクセス数",
+    "subscribeClicks": "料金表の申し込みクリック数",
+    "checkoutsCreated": "作成された注文",
+    "paid": "支払い済みの注文",
+    "hitsNote": "アクセスとクリックは回数であり人数ではありません。同じ人が複数回数えられることがあります。",
+    "outcomesTitle": "未払いの注文",
+    "pending": "支払い待ち",
+    "failed": "拒否",
+    "expired": "期限切れ",
+    "refundedNote": "作成された注文には返金された注文も含まれます。"
   }
 }

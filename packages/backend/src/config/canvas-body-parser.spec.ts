@@ -19,7 +19,7 @@ function jsonBodyOfSize(bytes: number): string {
 
 const sha = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 
-// Rotas mínimas: devolvem o que o parser entregou, como o @RawBody do webhook da Stripe e do Discord fazem.
+// Rotas mínimas: devolvem o que o parser entregou, como o @RawBody do webhook do Discord fazem.
 @Controller()
 class ProbeController {
   @Post('webhook')
@@ -102,7 +102,7 @@ describe('applyBodyParsers', () => {
     });
   });
 
-  describe('rawBody fora do canvas (webhooks Stripe e Discord)', () => {
+  describe('rawBody fora do canvas (webhook do Discord)', () => {
     it('entrega os mesmos bytes do corpo application/json, sem normalizar', async () => {
       // Espaços, ordem de chaves, escapes e UTF-8: o que uma re-serialização do objeto parseado alteraria.
       const payload = '{ "type" : 1,\n  "z":"\\u00e7ã\\/",  "a": [1 ,2.0, 3e2] }';

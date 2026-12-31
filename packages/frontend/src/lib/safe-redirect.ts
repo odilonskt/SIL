@@ -18,6 +18,14 @@ export function safeExternalRedirect(url: string | null | undefined): string {
   }
 }
 
+/** Destinos do Checkout Pro (produção e teste) para uma conta brasileira. */
+const CHECKOUT_HOSTS = ["www.mercadopago.com.br", "sandbox.mercadopago.com.br"] as const;
+
+/** URL de checkout devolvida pela API: só o Mercado Pago; qualquer outra vira `null`. */
+export function safeCheckoutUrl(url: string | null | undefined): string | null {
+  return safeHttpsUrl(url, CHECKOUT_HOSTS);
+}
+
 /** href vindo da API: só `https:` (e, se `hosts` for dado, só esses hosts); inválido vira `null` e o link não é renderizado. */
 export function safeHttpsUrl(
   url: string | null | undefined,

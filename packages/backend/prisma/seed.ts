@@ -288,7 +288,7 @@ const plans: PlanSeed[] = planBases.map((plan) => {
 // Preços USD/EUR APROVADOS pelo dono em 2026-11-16 (menor unidade: centavos). Vieram do preço em BRL pelo câmbio de
 // referência do BCE do dia (1 EUR = 1,1014 USD = 6,2838 BRL), arredondado para cima até o próximo "x,99". Não é
 // recalculado: o runtime nunca converte câmbio, vale a linha de PlanPrice. Plano gratuito não tem preço em moeda
-// estrangeira. O catálogo da Stripe (`sil_<tier>_<ciclo>`) usa os mesmos valores (docs/PAYMENTS.md).
+// estrangeira. O checkout atual cobra só em BRL; estas linhas ficam para uma venda em outra moeda no futuro.
 const FOREIGN_PRICES_MINOR: Record<string, { usd: number; eur: number }> = {
   'STARTER:MONTHLY': { usd: 399, eur: 399 },
   'STARTER:YEARLY': { usd: 3499, eur: 3199 },
