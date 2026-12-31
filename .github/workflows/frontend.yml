@@ -1,8 +1,8 @@
 name: Frontend CI/CD - Build Produção
 
 # Lint, type-check, testes e build do frontend rodam em pr-validation.yml (uma vez por PR).
-# Aqui ficam só os extras que dependem do caminho: o build da imagem Docker que vai para o ECS e o Lighthouse
-# (consultivo). Publicar não é daqui: é o deploy.yml (docs/DEPLOY_AWS.md).
+# Aqui ficam só os extras que dependem do caminho: o build da imagem Docker que vai para o ECS e o teste de
+# navegador (Playwright com a API simulada). Publicar não é daqui: é o deploy.yml (docs/DEPLOY_AWS.md).
 
 on:
   pull_request:
@@ -15,6 +15,8 @@ on:
       - 'yarn.lock'
       - 'scripts/ci-frontend.sh'
       - 'scripts/deploy-frontend.sh'
+      - 'scripts/e2e-navegador.mjs'
+      - 'package.json'
       - '.github/workflows/frontend.yml'
 
 permissions:
@@ -39,3 +41,44 @@ jobs:
       # Só valida (sem push): o deploy (deploy.yml) builda de novo com a URL real da API.
       - name: 🐳 Build da imagem de produção
         run: docker build -f packages/frontend/Dockerfile --target production --build-arg NEXT_PUBLIC_API_URL=https://api.example.com .
+
+  browser:
+    name: Teste de navegador (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧 Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'yarn'
+
+      - name: 📦 Instalar dependências
+        run: yarn install --frozen-lockfile
+
+      - name: 🏗️ Build do front
+        run: yarn --cwd packages/frontend build
+
+      # A API é simulada no próprio script: sem backend, banco ou segredos. Usa o Chrome que já vem no runner.
+      - name: 🎭 Teste de navegador
+        run: |
+          yarn --cwd packages/frontend start &
+          timeout 90 bash -c 'until curl -sf -o /dev/null http://localhost:3000/login; do sleep 2; done'
+          node scripts/e2e-navegador.mjs
+
+      - name: 🖼️ Guardar prints e resultado quando falhar
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: teste-de-navegador
+          path: |
+            scripts/.e2e-shots/
+            scripts/.e2e-results.json
+          include-hidden-files: true
+          retention-days: 7
