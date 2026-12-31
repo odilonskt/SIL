@@ -10,7 +10,28 @@ Contrato: `openspec/changes/affiliate-coupons/`. Código: `packages/backend/src/
 `Coupon`: `marketplace`, `code`, `title`, `kind` (`PERCENT`, `FIXED`, `FREE_SHIPPING`), `value`, `minOrderValue`,
 `terms`, `targetUrl`, `startsAt`, `expiresAt`, `status` (`ACTIVE`, `PAUSED`), `createdByAdminId`.
 `AffiliateLink.couponId` (opcional) liga um link gerado ao cupom; os cliques vêm de `AffiliateLinkClick`.
-O cupom é curado pelo ADMIN. Ingestão por API oficial é um follow-up (issue #182).
+O cupom é curado pelo ADMIN ou importado de um provedor (abaixo).
+
+### Importação por API oficial
+
+`CouponAggregatorService.sync(<provedor>)` grava no banco; nenhuma tela chama a API externa. **Ainda não há rota nem
+agendamento que dispare a sincronização** (próxima entrega), então nada é importado sozinho.
+
+| Provedor | Situação |
+| --- | --- |
+| Awin | Adapter pronto (`POST /publisher/{id}/promotions`, 20 chamadas/min). Não testado com conta real |
+| Afilio, Rakuten | API documentada, sem adapter |
+| Shopee, Amazon, Mercado Livre | Sem API oficial de cupom confirmada para afiliado |
+
+- Só entram ofertas de programas em que a conta entrou, com título, endereço `https` e validade.
+- **Nada é inventado:** sem tipo nem valor de desconto (`kind = OTHER`), e promoção sem código fica sem código.
+- Código **exclusivo** ou que **atribui a venda** à conta que importou é descartado: repassado, a comissão do cliente
+  iria para a plataforma. O link rastreado dessa conta não é guardado.
+- O cliente só vê o importado com `CouponProvider.enabled` e `publishToClients` ligados (padrão desligado).
+  **Antes de ligar, ter o consentimento do provedor:** os termos da Awin restringem repassar o conteúdo.
+- Sem duplicar: único por provedor + ID externo. O que some do provedor numa sincronização completa deixa de ser
+  vendável (`removedAt`). Pausa manual (`status`) sobrevive.
+- O envelope da resposta da Awin não é documentado: formato desconhecido falha a sincronização sem remover nada.
 
 ### Endpoints
 
@@ -26,8 +47,8 @@ Nenhuma dessas rotas é pública nem usa chave de API; por isso não estão em `
 ### Regras
 
 - **Validade:** um cupom só é listado, compartilhado ou renderizado se `status = ACTIVE` e
-  `startsAt <= agora < expiresAt` (filtro único em `coupon-validity.ts`). Expirado, pausado ou ainda não iniciado
-  em `share` = 404.
+  `startsAt <= agora < expiresAt`; importado também precisa continuar no provedor liberado (filtro único em
+  `coupon-validity.ts`). Expirado, pausado, ainda não iniciado ou não liberado em `share` = 404.
 - **Validação no servidor (admin):** `expiresAt > startsAt`; `PERCENT` com `value` de 1 a 100; `FIXED` com
   `value > 0`; `FREE_SHIPPING` sem `value`; `targetUrl` https.
 - **Allow-list via provider:** não há lista central de hosts. Cada provider de marketplace expõe

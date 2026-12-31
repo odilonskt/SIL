@@ -9,8 +9,9 @@ interface ProductFactsInput {
 }
 
 export interface CouponFactsInput {
-  code: string;
-  kind: 'PERCENT' | 'FIXED' | 'FREE_SHIPPING';
+  /** Nulo: oferta importada sem código. */
+  code: string | null;
+  kind: 'PERCENT' | 'FIXED' | 'FREE_SHIPPING' | 'OTHER';
   value: number | null;
   expiresAt: Date;
 }
@@ -46,7 +47,7 @@ export function buildTemplateFacts(
     facts.preco_original = formatBRL(originalPrice);
   }
   if (coupon) {
-    facts.cupom = coupon.code;
+    if (coupon.code) facts.cupom = coupon.code;
     facts.validade = coupon.expiresAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
   }
   return facts;

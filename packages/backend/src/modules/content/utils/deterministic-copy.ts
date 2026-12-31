@@ -82,7 +82,7 @@ export function chooseLayout(
   product: Pick<AutoCopyInput['product'], 'price' | 'originalPrice'>,
   coupon: CouponFactsInput | null,
 ): AutoCopyLayout {
-  if (coupon) return 'cupom';
+  if (coupon?.code) return 'cupom';
   const price = validPrice(product.price);
   const originalPrice = validPrice(product.originalPrice);
   // "De X por Y" só quando o preço original guardado é maior que o atual: comparação dos dois fatos, sem % calculado.
