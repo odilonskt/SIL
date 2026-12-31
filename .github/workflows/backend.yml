@@ -94,6 +94,19 @@ jobs:
           JWT_SECRET: test-jwt-secret-not-a-real-one-32-chars
         run: yarn test:e2e
 
+      # Segurança por HTTP contra o backend compilado. O `yarn test:e2e` pula este spec sem as variáveis abaixo; ele
+      # usa um banco só dele porque compara o conteúdo das tabelas antes e depois de cada ataque.
+      - name: 🛡️ Teste de segurança contra o backend real
+        working-directory: packages/backend
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/sectest
+          SECURITY_E2E_DATABASE_URL: postgresql://test:test@localhost:5432/sectest
+          SECURITY_E2E_REDIS_URL: redis://localhost:6379/1
+        run: |
+          yarn prisma migrate deploy
+          yarn build
+          yarn jest --config ./test/jest-e2e.json --testPathPatterns=security --forceExit
+
   # O provider SMTP envia de verdade para um Mailpit e o teste lê o e-mail pela API do Mailpit. Falha se o e-mail
   # não chega, sem Postgres nem Redis (o spec não sobe o AppModule). Ver docs/EMAIL_DNS.md.
   email-mailpit:

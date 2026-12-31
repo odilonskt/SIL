@@ -12,6 +12,7 @@ function build() {
       deleteMany: jest.fn(),
     },
     session: { create: jest.fn(), findFirst: jest.fn(), deleteMany: jest.fn() },
+    oAuthLinkToken: { findUnique: jest.fn() },
     auditLog: { create: jest.fn(), findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -93,6 +94,49 @@ describe('AuthService: conta desativada', () => {
       } as never),
     ).rejects.toMatchObject({ status: 401, message: 'Credenciais inválidas' });
     expect(prisma.session.create).not.toHaveBeenCalled();
+    // Nada de "LOGIN" na auditoria de uma conta desativada.
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+
+  it.each([new Date(), null])(
+    'login social sem vínculo não vincula nem manda e-mail (e-mail local comprovado em: %s)',
+    async (emailVerifiedAt) => {
+      const { prisma, service } = build();
+      prisma.oAuthAccount.findUnique.mockResolvedValue(null);
+      prisma.user.findUnique.mockResolvedValue({ ...inactive, emailVerifiedAt });
+
+      await expect(
+        service.oauthLogin({
+          provider: 'google',
+          providerAccountId: 'g1',
+          email: inactive.email,
+          emailVerified: true,
+        } as never),
+      ).rejects.toMatchObject({ status: 401, message: 'Credenciais inválidas' });
+      // O `build` não tem `oAuthAccount.create` nem `oAuthLinkToken.create`: tocar em um deles não daria o 401.
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('link de vínculo emitido antes da desativação não apaga senha nem 2FA', async () => {
+    const { prisma, service } = build();
+    prisma.oAuthLinkToken.findUnique.mockResolvedValue({
+      id: 't1',
+      userId: 'u1',
+      expiresAt: new Date(Date.now() + 60_000),
+      usedAt: null,
+      user: { isActive: false },
+    });
+
+    await expect(service.confirmOAuthLink('x')).rejects.toMatchObject({ status: 400 });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('conta só com login social é orientada a criar senha para desativar o 2FA', async () => {
+    const { prisma, service } = build();
+    prisma.user.findUnique.mockResolvedValue({ password: null });
+
+    await expect(service.disableTwoFactor('u1', 'qualquer')).rejects.toThrow('Esqueci minha senha');
   });
 
   it('link de redefinição emitido antes da desativação não troca a senha', async () => {

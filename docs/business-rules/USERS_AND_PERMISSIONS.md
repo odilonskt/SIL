@@ -79,7 +79,9 @@ Código: `auth/guards/roles.guard.ts`, `shared/prisma/owned-write.ts`, `modules/
 - **Comportamento atual:** login, 2FA e OAuth respondem 401 `Credenciais inválidas`; o reset responde como token
   inválido; a sessão só vale com a conta ativa; a chave de API responde como revogada. Desativar revoga sessões e
   chaves numa transação; reativar **não** devolve as chaves. Nos bots do Telegram e do Discord a conta desativada
-  conta como não vinculada e não conecta canal.
+  conta como não vinculada e não conecta canal. Login social recusado não vincula, não manda e-mail nem audita
+  `LOGIN`, e link de vínculo emitido antes não zera senha nem 2FA. Os monitores de ofertas dela não rodam (agendador,
+  escuta de grupo e varredura).
 - **Ator:** ADMIN desativa; usuário desativado tenta acessar.
 - **Impacto no banco:** nenhum novo campo.
 - **Impacto na API:** login, callbacks OAuth, `2fa/login`, `reset-password`, toda rota JWT, `public-api/*`, bots.

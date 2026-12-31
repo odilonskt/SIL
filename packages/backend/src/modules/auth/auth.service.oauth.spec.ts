@@ -132,7 +132,11 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
   describe('vínculo por e-mail a conta local existente', () => {
     it('pré-sequestro bloqueado: provedor verificado e conta local não verificada não vincula nem abre sessão (pede confirmação por e-mail)', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: null });
+      prisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        emailVerifiedAt: null,
+        isActive: true,
+      });
 
       await expect(service.oauthLogin(googleProfile())).resolves.toEqual({
         requiresLinkConfirmation: true,
