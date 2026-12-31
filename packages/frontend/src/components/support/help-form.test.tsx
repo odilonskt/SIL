@@ -72,4 +72,13 @@ describe("HelpForm (7 idiomas, tarefa 4.1)", () => {
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
     expect(screen.getByText(/to open a support ticket\./)).toBeInTheDocument();
   });
+
+  it("vindo da política de privacidade, o assunto já vem como pedido LGPD", async () => {
+    window.history.pushState({}, "", "/support?pedido=privacidade");
+    renderWithIntl(<HelpForm />);
+
+    expect(screen.getByLabelText("Assunto")).toHaveValue("LGPD: pedido sobre meus dados");
+    expect(await screen.findByText("Em andamento")).toBeInTheDocument();
+    window.history.pushState({}, "", "/support");
+  });
 });

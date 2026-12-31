@@ -81,7 +81,15 @@ export function HelpForm({ wide = false }: Readonly<{ wide?: boolean }> = {}) {
     formState: { errors },
   } = useForm<TicketFormData>({
     resolver: zodResolver(ticketSchema),
-    defaultValues: { subject: "", message: "" },
+    defaultValues: {
+      // Pedido do titular (LGPD art. 18): o prefixo deixa o chamado visível no atendimento (docs/LGPD.md).
+      subject:
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("pedido") === "privacidade"
+          ? t("privacySubject")
+          : "",
+      message: "",
+    },
   });
 
   const loadTickets = useCallback(async () => {
