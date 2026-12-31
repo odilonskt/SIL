@@ -94,7 +94,7 @@ Código: `auth/guards/roles.guard.ts`, `shared/prisma/owned-write.ts`, `modules/
 - **Descrição:** chave `ak_live_` + 24 bytes aleatórios, gravada só como SHA-256 (busca por hash único), exibida uma
   vez; aceita só no cabeçalho `X-API-Key`; mesma 401 para inexistente, revogada ou vencida; criar e revogar geram
   auditoria; 60/min por chave.
-- **Lacunas:** sem limite de chaves por usuário (N chaves = N vezes a cota mensal); aceita `expiresAt` no passado;
+- **Lacunas:** sem limite de chaves por usuário (a cota mensal é da conta); aceita `expiresAt` no passado;
   sem escopos; requisições recusadas também contam na cota; log de uso escrito sem esperar (rajadas passam da cota);
   ignora vencimento da assinatura (BR-PAY-015). Change
   `harden-api-keys-and-pii-retention` não implementada.

@@ -204,6 +204,17 @@ describe('SocialConnectionsService', () => {
     });
   });
 
+  describe('create: API oficial do WhatsApp fora por enquanto (BR-CHAN-021)', () => {
+    it('recusa com 400, sem checar plano nem gravar nada', async () => {
+      await expect(
+        service.create('user-1', { platform: 'WHATSAPP', label: 'Oficial', credential: '{}' }),
+      ).rejects.toThrow('A API oficial do WhatsApp ainda não está disponível');
+
+      expect(planAccess.assertCanUsePlatform).not.toHaveBeenCalled();
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('create: WhatsApp em envio assistido (#176)', () => {
     it('sem credencial: grava `{}` criptografado, ativa e do usuário, e passa pela checagem de plano', async () => {
       prisma.socialConnection.create.mockResolvedValue({ id: 'c1' });

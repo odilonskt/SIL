@@ -318,3 +318,52 @@ describe("BillingPage: poucas etapas e volta do checkout", () => {
     expect(screen.queryByText("Plano ativo")).not.toBeInTheDocument();
   });
 });
+
+describe("BillingPage: caminho depois de pagar e sem sessão", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockGet.mockReset();
+    mockStatus = "success";
+    mockPlan = null;
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    mockAuth.user = { id: "u1" };
+    mockPlan = null;
+  });
+
+  it("pagamento confirmado leva a conectar um canal e a criar um link", async () => {
+    mockApi(() => confirmed);
+    renderWithIntl(<BillingPage />);
+    await flush();
+
+    expect(screen.getByRole("link", { name: "Conectar um canal" })).toHaveAttribute(
+      "href",
+      "/bots"
+    );
+    expect(screen.getByRole("link", { name: "Criar um link" })).toHaveAttribute(
+      "href",
+      "/affiliate-links"
+    );
+  });
+
+  it("sem confirmação ainda, não oferece os próximos passos", async () => {
+    mockApi(() => pending);
+    renderWithIntl(<BillingPage />);
+    await flush();
+
+    expect(screen.queryByRole("link", { name: "Conectar um canal" })).toBeNull();
+  });
+
+  it("sem sessão, o Entrar guarda o plano e o ciclo escolhidos", () => {
+    mockStatus = null;
+    mockPlan = "PRO";
+    mockAuth.user = null as unknown as { id: string };
+    renderWithIntl(<BillingPage />);
+
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent("/settings/billing?plan=PRO")}`
+    );
+  });
+});

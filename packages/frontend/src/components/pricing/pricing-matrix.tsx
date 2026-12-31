@@ -16,7 +16,13 @@ import { getPlans, trackFunnelStep } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type FeatureKey =
-  "linksPerMonth" | "publicationsPerMonth" | "aiGenerationsPerMonth" | "api" | "automaticMode";
+  | "linksPerMonth"
+  | "publicationsPerMonth"
+  | "aiGenerationsPerMonth"
+  | "api"
+  | "automaticMode"
+  | "readyBots"
+  | "groupMonitor";
 
 export type Cell = { kind: "bool"; value: boolean } | { kind: "limit"; value: number | null };
 
@@ -38,6 +44,25 @@ export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
         p.maxAiGenerationsPerMonth === undefined
           ? undefined
           : { kind: "limit", value: p.maxAiGenerationsPerMonth },
+    },
+    // As duas linhas só existem onde algum plano comparado inclui o recurso.
+    {
+      key: "readyBots",
+      read: (p) => {
+        if (!plans.some((other) => other.maxActiveBots)) {
+          return undefined;
+        }
+        return p.maxActiveBots
+          ? { kind: "limit", value: p.maxActiveBots }
+          : { kind: "bool", value: false };
+      },
+    },
+    {
+      key: "groupMonitor",
+      read: (p) =>
+        plans.some((other) => other.maxMonitors)
+          ? { kind: "bool", value: !!p.maxMonitors }
+          : undefined,
     },
     { key: "api", read: (p) => ({ kind: "bool", value: p.apiEnabled }) },
     {

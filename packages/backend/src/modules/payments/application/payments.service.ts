@@ -90,6 +90,8 @@ const PLAN_SELECT = {
   maxPublicationsPerMonth: true,
   maxTeamMembers: true,
   maxSocialConnections: true,
+  maxActiveBots: true,
+  maxMonitors: true,
   enabledPlatforms: true,
 } as const;
 

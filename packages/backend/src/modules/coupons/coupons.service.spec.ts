@@ -92,10 +92,27 @@ describe('CouponsService', () => {
       status: 'ACTIVE',
       startsAt: { lte: NOW },
       expiresAt: { gt: NOW },
+      removedAt: null,
+      // Importado só aparece com o provedor ligado e liberado para clientes.
+      OR: [{ providerId: null }, { provider: { enabled: true, publishToClients: true } }],
       marketplace: 'AMAZON',
     });
     expect(args.take).toBe(5);
     expect(args.select.createdByAdminId).toBeUndefined();
+  });
+
+  it('a lista do admin traz só o catálogo manual', async () => {
+    const { svc, prisma } = setup();
+    await svc.findAllAdmin();
+    expect(prisma.coupon.findMany.mock.calls[0][0].where).toEqual({ providerId: null });
+  });
+
+  it('OTHER não aceita value', async () => {
+    const { svc, prisma } = setup();
+    await expect(svc.create('admin', { ...base, kind: 'OTHER' })).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(prisma.coupon.create).not.toHaveBeenCalled();
   });
 
   it('share: cupom expirado/pausado/inexistente = 404 e nenhum link criado', async () => {

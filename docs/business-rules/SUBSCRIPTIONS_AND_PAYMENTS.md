@@ -27,7 +27,7 @@ Os números abaixo estão no código hoje. Este documento não os aprova: são *
 | GRUPOS_PRO "Pro" | 8990 / — | ilimitado | não | sim | — | 500 | 1 | 100 |
 | GRUPOS_MASTER "Master" | 14990 / — | ilimitado | não | sim | — | 500 | 1 | 100 |
 
-Planos `GRUPOS_*` (#688, 2026-11-30): preço e nº de grupos (`maxSocialConnections` 1/3/5/10) informados pelo dono; o **resto é provisório** (copiado do Profissional, `maxMonitors`/`maxMonitorSources` em 0) e aguarda decisão do dono. Só mensal.
+Planos `GRUPOS_*` (#688, 2026-11-30): preço e nº de grupos (`maxSocialConnections` 1/3/5/10) informados pelo dono; **2026-12-31 (dono):** Pro e Master incluem bots prontos (5 e 10 ativos) e o Master inclui o monitor de grupos (1 monitor, 5 fontes), com **quantidades provisórias**; há anual com 30% de desconto. O resto segue provisório (copiado do Profissional).
 
 \* Sem automação o usuário não publica (`PlanFeatureGuard`), exceto pelo bot do Telegram (BR-PUB-003). Templates e
 assinaturas: ilimitados em todos (campos não definidos no seed). `maxTeamMembers` não é aplicado em lugar nenhum.
