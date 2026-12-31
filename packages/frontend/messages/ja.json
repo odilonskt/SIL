@@ -1670,6 +1670,16 @@
     }
   },
   "Credentials": {
+    "connect": "接続",
+    "whatsappDesc": "QR コードを読み取り、ご自身の番号でグループに投稿します。",
+    "telegramDesc": "SIL のボットでチャンネルやグループに投稿します。トークンは不要です。",
+    "discordDesc": "SIL のボットでサーバーのチャンネルに投稿します。トークンは不要です。",
+    "otherChannels": "その他のチャンネル",
+    "connectWhatsapp": "WhatsApp を接続（QR コード）",
+    "connectTelegram": "Telegram を接続",
+    "connectDiscord": "Discord を接続",
+    "qrTitle": "QR コードで WhatsApp を接続",
+    "qrDescription": "規約に同意し、スマートフォンで QR コードを読み取ってグループを選んでください。",
     "show": "{field}を表示",
     "opensNewTab": "(新しいタブで開きます)",
     "marketplaces": "マーケットプレイス",

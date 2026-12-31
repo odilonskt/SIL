@@ -1670,6 +1670,16 @@
     }
   },
   "Credentials": {
+    "connect": "Connect",
+    "whatsappDesc": "Post to your groups with your own number by scanning a QR Code.",
+    "telegramDesc": "Post to channels and groups with the SIL bot, no token needed.",
+    "discordDesc": "Post to your server channels with the SIL bot, no token needed.",
+    "otherChannels": "Other channels",
+    "connectWhatsapp": "Connect WhatsApp (QR Code)",
+    "connectTelegram": "Connect Telegram",
+    "connectDiscord": "Connect Discord",
+    "qrTitle": "Connect WhatsApp by QR Code",
+    "qrDescription": "Accept the terms, scan the QR Code with your phone and choose the group.",
     "show": "Show {field}",
     "opensNewTab": "(opens in a new tab)",
     "marketplaces": "Marketplaces",

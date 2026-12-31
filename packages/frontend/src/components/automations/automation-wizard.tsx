@@ -83,7 +83,8 @@ export function AutomationWizard({
     reset();
   }, [open, reset]);
 
-  const { connections, setConnections, templates, setTemplates, products } = useWizardOptions(open);
+  const { connections, setConnections, templates, setTemplates, products, reloadConnections } =
+    useWizardOptions(open);
 
   const values = watch();
   const selectedProducts = products.filter((p) => values.productIds?.includes(p.id));
@@ -259,6 +260,7 @@ export function AutomationWizard({
           setConnections((prev) => [connection, ...prev]);
           setValue("connectionId", connection.id, { shouldValidate: true });
         }}
+        onStepClosed={reloadConnections}
       />
       <TemplateFormDialog
         open={isTemplateDialogOpen}

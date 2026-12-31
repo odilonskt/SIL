@@ -1670,6 +1670,16 @@
     }
   },
   "Credentials": {
+    "connect": "连接",
+    "whatsappDesc": "扫描二维码，用您自己的号码在群组中发布。",
+    "telegramDesc": "使用 SIL 机器人在频道和群组中发布，无需令牌。",
+    "discordDesc": "使用 SIL 机器人在您服务器的频道中发布，无需令牌。",
+    "otherChannels": "其他渠道",
+    "connectWhatsapp": "连接 WhatsApp（二维码）",
+    "connectTelegram": "连接 Telegram",
+    "connectDiscord": "连接 Discord",
+    "qrTitle": "通过二维码连接 WhatsApp",
+    "qrDescription": "接受条款，用手机扫描二维码，然后选择群组。",
     "show": "显示{field}",
     "opensNewTab": "(在新标签页中打开)",
     "marketplaces": "电商平台",

@@ -1670,6 +1670,16 @@
     }
   },
   "Credentials": {
+    "connect": "ربط",
+    "whatsappDesc": "انشر في مجموعاتك برقمك الخاص بمسح رمز QR.",
+    "telegramDesc": "انشر في القنوات والمجموعات عبر بوت SIL دون رمز.",
+    "discordDesc": "انشر في قنوات خادمك عبر بوت SIL دون رمز.",
+    "otherChannels": "قنوات أخرى",
+    "connectWhatsapp": "ربط واتساب (رمز QR)",
+    "connectTelegram": "ربط تيليجرام",
+    "connectDiscord": "ربط ديسكورد",
+    "qrTitle": "ربط واتساب برمز QR",
+    "qrDescription": "وافق على الشروط، وامسح رمز QR بهاتفك، ثم اختر المجموعة.",
     "show": "إظهار {field}",
     "opensNewTab": "(يفتح في علامة تبويب جديدة)",
     "marketplaces": "المتاجر",

@@ -8,7 +8,10 @@ import { ChannelLogo } from "@/components/brand/platform-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const PLATFORMS = Object.keys(PLATFORM_LABEL) as SocialPlatform[];
+// A API oficial do WhatsApp não é oferecida por enquanto (BR-CHAN-021).
+const PLATFORMS = (Object.keys(PLATFORM_LABEL) as SocialPlatform[]).filter(
+  (platform) => platform !== "WHATSAPP"
+);
 
 /** Canais aceitos. As chaves de cada um são pedidas ao conectá-lo (Automações), com o passo a passo do canal. */
 export function ChannelsCredentialsCard() {

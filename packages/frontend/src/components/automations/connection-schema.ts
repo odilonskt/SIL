@@ -2,25 +2,12 @@ import * as z from "zod";
 
 export const connectionSchema = z.object({
   // Telegram e Discord ficam fora: conectam pelo bot do SIL em /bots (BR-CHAN-019), sem credencial do usuário.
+  // A API oficial do WhatsApp também fica fora por enquanto (BR-CHAN-021).
   platform: z.enum(
-    [
-      "WHATSAPP",
-      "WHATSAPP_ASSISTED",
-      "INSTAGRAM",
-      "X",
-      "POSTIZ",
-      "WECHAT",
-      "WEIBO",
-      "VK",
-      "LINE",
-      "NOTION",
-    ],
+    ["WHATSAPP_ASSISTED", "INSTAGRAM", "X", "POSTIZ", "WECHAT", "WEIBO", "VK", "LINE", "NOTION"],
     { error: "Selecione uma plataforma" }
   ),
   label: z.string().min(1, "Dê um nome pra essa conexão").max(100),
-  phoneNumberId: z.string().optional(),
-  accessToken: z.string().optional(),
-  to: z.string().optional(),
   igUserId: z.string().optional(),
   igAccessToken: z.string().optional(),
   xConsumerKey: z.string().optional(),
