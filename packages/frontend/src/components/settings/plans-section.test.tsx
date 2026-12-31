@@ -14,6 +14,8 @@ const plan = (tier: PlanTier, billingCycle: BillingCycle, priceInCents: number):
   maxApiRequestsPerMonth: null,
   maxPublicationsPerMonth: null,
   maxTeamMembers: 1,
+  recommended: tier === "PRO",
+  yearlySavingsPercent: billingCycle === "YEARLY" ? 16 : null,
 });
 
 const PLANS: Plan[] = [
