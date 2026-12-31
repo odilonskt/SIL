@@ -12,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const blogEntries: MetadataRoute.Sitemap = getBlogPosts().map((post) => ({
     url: absoluteUrl(post.url),
-    lastModified: new Date(post.data.date),
+    lastModified: new Date(post.data.updated ?? post.data.date),
     changeFrequency: "monthly",
     priority: 0.6,
   }));
