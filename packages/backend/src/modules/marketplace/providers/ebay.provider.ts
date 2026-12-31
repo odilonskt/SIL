@@ -76,6 +76,7 @@ export class EbayProvider implements MarketplaceProvider {
     const item = (await response.json()) as EbayItem;
     return {
       title: item.title,
+      externalId: legacyItemId,
       price: item.price ? Number(item.price.value) : undefined,
       originalPrice: item.marketingPrice?.originalPrice
         ? Number(item.marketingPrice.originalPrice.value)

@@ -141,7 +141,7 @@ export class ContentPreviewService {
         name: affiliateLink.product.name,
         description: affiliateLink.product.description,
         price: affiliateLink.product.price,
-        originalPrice: affiliateLink.product.originalPrice,
+        originalPrice: null, // catálogo não é conferido (BR-CONT-013)
       },
       coupon: validCoupon
         ? {

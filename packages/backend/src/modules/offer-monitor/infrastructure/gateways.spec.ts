@@ -46,7 +46,14 @@ describe('ProviderOfferFactsGateway (dados só da API oficial do provider)', () 
   const shortLinks = { resolve: jest.fn() };
   const tags = { getDecryptedTag: jest.fn().mockResolvedValue(null) };
   const build = (reg = registry()) =>
-    new ProviderOfferFactsGateway(reg as never, shortLinks as never, tags as never);
+    new ProviderOfferFactsGateway(
+      reg as never,
+      shortLinks as never,
+      tags as never,
+      {
+        verify: (_: unknown, data: unknown) => Promise.resolve(data),
+      } as never,
+    );
 
   it('loja reconhecida: devolve os dados oficiais e a URL do produto', async () => {
     expect(await build().lookup('https://shopee.com.br/p-i.1.2', 'u1')).toEqual({
@@ -57,6 +64,7 @@ describe('ProviderOfferFactsGateway (dados só da API oficial do provider)', () 
         title: 'Fone',
         price: 70,
         originalPrice: 100,
+        verifiedOriginalPrice: 100,
         currency: 'BRL',
         imageUrl: 'https://img/1.jpg',
       },

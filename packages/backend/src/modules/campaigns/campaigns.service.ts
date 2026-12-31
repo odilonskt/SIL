@@ -448,11 +448,15 @@ export class CampaignsService {
       const targetId = randomUUID();
       const renderedMessage = renderTemplate(
         campaign.template.body,
-        buildTemplateFacts(product, {
-          link: existingLink.generatedUrl,
-          marketplace: existingLink.marketplace,
-          coupon,
-        }),
+        // O "de" do catálogo é digitado, não conferido (BR-CONT-013).
+        buildTemplateFacts(
+          { ...product, originalPrice: null },
+          {
+            link: existingLink.generatedUrl,
+            marketplace: existingLink.marketplace,
+            coupon,
+          },
+        ),
       );
       const publication = await this.publicationMessage.forTarget(
         userId,

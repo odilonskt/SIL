@@ -184,6 +184,7 @@ export class ShopeeProvider implements MarketplaceProvider, OfferSearchProvider 
 
     return {
       title: product.productName,
+      externalId: itemId,
       price: product.price ? Number(product.price) : undefined,
       currency: 'BRL',
       imageUrl: product.imageUrl,

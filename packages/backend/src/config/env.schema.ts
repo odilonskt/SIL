@@ -273,6 +273,11 @@ const envObjectSchema = z.object({
   MONITOR_MAX_SOURCE_GROUPS: z.coerce.number().int().min(1).max(20).default(3),
   MONITOR_MAX_SCAN_URLS: z.coerce.number().int().min(1).max(50).default(5),
   MONITOR_OFFER_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  // Desconto verificado (BR-CONT-013): janela da mediana, tempo observado mínimo, queda mínima e retenção.
+  PRICE_HISTORY_WINDOW_DAYS: z.coerce.number().int().min(7).max(365).default(30),
+  PRICE_HISTORY_MIN_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  PRICE_DISCOUNT_MIN_MARGIN_PERCENT: z.coerce.number().min(1).max(50).default(5),
+  PRICE_HISTORY_RETENTION_DAYS: z.coerce.number().int().min(30).max(1095).default(365),
   // Scanner de paginas de listagem: nunca baixa pagina de produto de loja (dados vem dos providers oficiais).
   SCAN_MIN_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(15),
   SCAN_HOST_MIN_GAP_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),

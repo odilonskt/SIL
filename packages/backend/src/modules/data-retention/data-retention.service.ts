@@ -55,6 +55,10 @@ export class DataRetentionService {
     const chatConversations = await this.purgeChats(now);
     const chatActions = await this.purgeChatActions(now);
     const chatUsage = await this.purgeChatUsage(now);
+    const priceDays = this.config.get<number>('PRICE_HISTORY_RETENTION_DAYS') ?? 365;
+    await this.prisma.productPriceSnapshot.deleteMany({
+      where: { lastSeenAt: { lt: new Date(now - priceDays * DAY_MS) } },
+    });
 
     return {
       views: views.count,

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { MarketplaceProviderRegistry } from '../../marketplace/marketplace-provider.registry';
 import { MarketplaceTagsService } from '../../marketplace/marketplace-tags.service';
+import { PriceHistoryService } from '../../marketplace/price-history.service';
 import { FactsLookup, OfferFactsGateway, ShortLinkResolver } from '../domain/monitor.ports';
 import { isShortLinkHost } from '../domain/short-links';
 
@@ -15,6 +16,7 @@ export class ProviderOfferFactsGateway extends OfferFactsGateway {
     private readonly registry: MarketplaceProviderRegistry,
     private readonly shortLinks: ShortLinkResolver,
     private readonly tags: MarketplaceTagsService,
+    private readonly priceHistory: PriceHistoryService,
   ) {
     super();
   }
@@ -40,6 +42,7 @@ export class ProviderOfferFactsGateway extends OfferFactsGateway {
       const data = await this.registry
         .resolve(marketplace)
         .validateProductUrl(url.toString(), credential ?? undefined);
+      const verified = await this.priceHistory.verify(marketplace, data);
       return {
         ok: true,
         productUrl: url.toString(),
@@ -48,6 +51,7 @@ export class ProviderOfferFactsGateway extends OfferFactsGateway {
           title: data.title,
           price: data.price,
           originalPrice: data.originalPrice,
+          verifiedOriginalPrice: verified.originalPrice,
           currency: data.currency,
           imageUrl: data.imageUrl,
         },

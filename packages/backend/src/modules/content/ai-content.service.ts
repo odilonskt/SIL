@@ -33,7 +33,6 @@ const PRODUCT_SELECT = {
   name: true,
   description: true,
   price: true,
-  originalPrice: true,
   updatedAt: true,
   status: true,
   affiliateLinks: { select: { userId: true, generatedUrl: true } },
@@ -349,7 +348,7 @@ export class AiContentService {
       name: product.name,
       description: product.description,
       price: product.price,
-      originalPrice: product.originalPrice,
+      originalPrice: null, // catálogo não é conferido (BR-CONT-013)
       affiliateLink: ownLink.generatedUrl,
       updatedAtMs: product.updatedAt.getTime(),
     };
