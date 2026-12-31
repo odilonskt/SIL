@@ -58,7 +58,7 @@ export const ELETRONICOS_FUNNEL = nicheFunnelSchema.parse({
       template:
         'Exemplo: O {produto} teve cliques no link. Quer ajustar o texto ou testar outro eletrônico?',
       checklist: [
-        'Olhe os cliques do link, que são dado do sistema e não indicam compra.',
+        'Olhe os cliques no painel de afiliado da loja; clique não indica compra.',
         'Compare com outro post seu antes de mudar o texto.',
         'Se não houve cliques, teste outro produto ou outro horário, um ajuste por vez.',
       ],
