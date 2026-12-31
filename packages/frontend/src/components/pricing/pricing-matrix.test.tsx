@@ -8,7 +8,7 @@ import type { Plan } from "@/components/settings/types";
 import { getPlans, trackFunnelStep } from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
-import { PricingMatrix, buildRows, plansForCycle, yearlySavingsPercent } from "./pricing-matrix";
+import { PricingMatrix, buildRows, plansForCycle } from "./pricing-matrix";
 
 jest.mock("@/lib/api", () => ({ getPlans: jest.fn(), trackFunnelStep: jest.fn() }));
 
@@ -34,10 +34,17 @@ const pro: Plan = {
   tier: "PRO",
   name: "Profissional",
   priceInCents: 4321,
+  recommended: true,
   apiEnabled: true,
   maxAffiliateLinksPerMonth: null,
 };
-const proYear: Plan = { ...pro, id: "pro-y", billingCycle: "YEARLY", priceInCents: 43210 };
+const proYear: Plan = {
+  ...pro,
+  id: "pro-y",
+  billingCycle: "YEARLY",
+  priceInCents: 43210,
+  yearlySavingsPercent: 16,
+};
 
 describe("lógica da matriz", () => {
   it("FREE aparece nos dois ciclos e a ordem é por preço", () => {
@@ -53,28 +60,32 @@ describe("lógica da matriz", () => {
     expect(buildRows(withMode).map((r) => r.key)).toContain("automaticMode");
   });
 
-  it("calcula a economia do anual a partir dos preços, nunca digitada", () => {
-    expect(yearlySavingsPercent([pro, proYear], "PRO")).toBe(16);
-    expect(yearlySavingsPercent([base], "FREE")).toBeNull();
-    expect(yearlySavingsPercent([pro], "PRO")).toBeNull();
-    const noSavings = { ...proYear, priceInCents: pro.priceInCents * 12 };
-    expect(yearlySavingsPercent([pro, noSavings], "PRO")).toBeNull();
-  });
-
-  it("linha marketplaces é informativa: texto igual em todos os planos, sem número", () => {
-    const row = buildRows([base, pro]).find((r) => r.key === "marketplaces");
-    expect(row?.cells).toEqual([{ kind: "text" }, { kind: "text" }]);
-  });
-
-  it("linha de automação mostra Incluído/Não incluído quando a API envia o campo", async () => {
+  it("card mostra o que está incluído, o que não está e o aviso único de marketplaces", async () => {
     const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
     plansApi.mockResolvedValue(withMode);
     renderWithIntl(<PricingMatrix />);
-    const label = await screen.findByRole("rowheader", { name: "Modo automático" });
-    const cells = label.closest("tr")!.querySelectorAll("td");
-    expect(cells[0]).toHaveTextContent("Não incluído");
-    expect(cells[1]).toHaveTextContent("Incluído");
-    expect(screen.getByRole("rowheader", { name: "Marketplaces" })).toBeInTheDocument();
+    const card = async (name: string) =>
+      (await screen.findByRole("heading", { name })).closest("li")!;
+    expect(await card("Plano Grátis")).toHaveTextContent("Não incluído: Modo automático");
+    expect(await card("Plano Profissional")).toHaveTextContent("Incluído: Modo automático");
+    expect(screen.getAllByText(/integração oficial/)).toHaveLength(1);
+  });
+
+  it("plano por grupos fica na própria seção e diz quantos grupos", async () => {
+    const start: Plan = {
+      ...pro,
+      id: "g",
+      tier: "GRUPOS_START",
+      name: "Start",
+      recommended: false,
+      activeGroups: 1,
+    };
+    plansApi.mockResolvedValue([base, pro, start]);
+    renderWithIntl(<PricingMatrix />);
+    const section = await screen.findByRole("region", { name: "Por grupos de WhatsApp" });
+    expect(section).toHaveTextContent("Plano Start");
+    expect(section).toHaveTextContent("1 grupo ativo");
+    expect(section).not.toHaveTextContent("Plano Profissional");
   });
 });
 
@@ -88,7 +99,7 @@ describe("PricingMatrix", () => {
     plansApi.mockResolvedValue([base, pro]);
     renderWithIntl(<PricingMatrix />);
 
-    expect(await screen.findByRole("link", { name: "Assinar" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Escolher Profissional" })).toHaveAttribute(
       "href",
       "/settings/billing?plan=PRO"
     );
@@ -102,7 +113,7 @@ describe("PricingMatrix", () => {
     plansApi.mockResolvedValue([base, pro]);
     renderWithIntl(<PricingMatrix />);
     fireEvent.click(await screen.findByRole("link", { name: "Começar grátis" }));
-    fireEvent.click(screen.getByRole("link", { name: "Assinar" }));
+    fireEvent.click(screen.getByRole("link", { name: "Escolher Profissional" }));
     expect(jest.mocked(trackFunnelStep).mock.calls).toEqual([
       ["pricing_view"],
       ["subscribe_click"],
@@ -122,22 +133,23 @@ describe("PricingMatrix", () => {
     plansApi.mockResolvedValue([base, pro, proYear]);
     renderWithIntl(<PricingMatrix />);
 
-    expect((await screen.findAllByText("7", { selector: "td" })).length).toBeGreaterThan(0);
-    expect(screen.getByText("Ilimitado")).toBeInTheDocument();
-    expect(screen.getByText("Não incluído")).toBeInTheDocument();
+    const free = (await screen.findByRole("heading", { name: "Plano Grátis" })).closest("li")!;
+    expect(free).toHaveTextContent("Publicações por mês: 7");
+    expect(free).toHaveTextContent("Não incluído: Acesso à API");
+    expect(screen.getByText(/Links por mês: Ilimitado/)).toBeInTheDocument();
     expect(screen.getByText("Recomendado")).toBeInTheDocument();
     expect(screen.queryByText(/mais vendido/i)).toBeNull();
     expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute(
       "href",
       "/register"
     );
-    expect(screen.getByRole("link", { name: "Assinar" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Escolher Profissional" })).toHaveAttribute(
       "href",
       "/register?plan=PRO"
     );
     expect(screen.getByText(/43,21/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Anual" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anual (até -16%)" }));
     expect(screen.getByText(/432,10/)).toBeInTheDocument();
   });
 
