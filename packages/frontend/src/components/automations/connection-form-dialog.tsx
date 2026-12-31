@@ -66,7 +66,7 @@ export function ConnectionFormDialog({
     formState: { errors },
   } = useForm<ConnectionFormData>({
     resolver: zodResolver(connectionSchema),
-    defaultValues: { platform: "WHATSAPP", label: "" },
+    defaultValues: { platform: "WHATSAPP_ASSISTED", label: "" },
   });
 
   const values = watch();
@@ -97,7 +97,7 @@ export function ConnectionFormDialog({
       });
       onCreated(response.data);
       onOpenChange(false);
-      reset({ platform: "WHATSAPP", label: "" });
+      reset({ platform: "WHATSAPP_ASSISTED", label: "" });
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao conectar o canal"));
     } finally {
@@ -125,6 +125,11 @@ export function ConnectionFormDialog({
           <Link href="/bots/discord" className="underline underline-offset-4">
             conectar Discord
           </Link>
+          . Para publicar em grupos com o seu número,{" "}
+          <Link href="/bots/whatsapp" className="underline underline-offset-4">
+            conectar WhatsApp por QR Code
+          </Link>
+          .
         </p>
 
         {error && (
