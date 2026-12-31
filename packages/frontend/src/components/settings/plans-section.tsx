@@ -17,7 +17,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { RECOMMENDED_TIER, yearlySavingsPercent } from "@/components/pricing/pricing-matrix";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -107,13 +106,13 @@ function PlanOption({
     <li
       className={cn(
         "flex flex-col rounded-lg border bg-card p-4",
-        isChosen || plan.tier === RECOMMENDED_TIER ? "border-primary" : "border-border"
+        isChosen || plan.recommended ? "border-primary" : "border-border"
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
         <h4 className="font-medium">{PLAN_TIER_LABEL[plan.tier]}</h4>
-        {plan.tier === RECOMMENDED_TIER && <Badge>Recomendado</Badge>}
+        {plan.recommended && <Badge>Recomendado</Badge>}
         {isChosen && <Badge variant="outline">Plano escolhido</Badge>}
         {onlyOtherCycle && (
           <Badge variant="secondary">
@@ -186,10 +185,7 @@ export function PlansSection({
 }: Readonly<PlansSectionProps>) {
   const [cycle, setCycle] = useState<BillingCycle>(initialCycle);
   const picked = pickPlans(plans, cycle);
-  const savings = Math.max(
-    0,
-    ...[...new Set(plans.map((p) => p.tier))].map((tier) => yearlySavingsPercent(plans, tier) ?? 0)
-  );
+  const savings = Math.max(0, ...plans.map((p) => p.yearlySavingsPercent ?? 0));
   const groups = [
     { title: "Por recursos", items: picked.filter((p) => !GROUP_TIERS.includes(p.plan.tier)) },
     {

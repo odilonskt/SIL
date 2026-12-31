@@ -35,6 +35,7 @@ import {
   periodEnd,
   renewalPeriod,
   toMajor,
+  withPlanHighlights,
 } from '../domain/payment-rules';
 import { getPublicationPackOffer, PublicationPackOfferId } from '../domain/publication-pack-offer';
 import { PaymentProviderRegistry } from './payment-provider.registry';
@@ -88,6 +89,7 @@ const PLAN_SELECT = {
   maxApiRequestsPerMonth: true,
   maxPublicationsPerMonth: true,
   maxTeamMembers: true,
+  maxSocialConnections: true,
   enabledPlatforms: true,
 } as const;
 
@@ -144,12 +146,14 @@ export class PaymentsService {
 
   // Catalogo publico e igual para todos; so muda por seed/DB, entao TTL curto dispensa invalidacao.
   async listPlans() {
-    return this.cache.remember(ACTIVE_PLANS_CACHE_KEY, ACTIVE_PLANS_CACHE_TTL_SECONDS, () =>
-      this.prisma.plan.findMany({
-        where: { isActive: true },
-        select: PLAN_SELECT,
-        orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
-      }),
+    return this.cache.remember(ACTIVE_PLANS_CACHE_KEY, ACTIVE_PLANS_CACHE_TTL_SECONDS, async () =>
+      withPlanHighlights(
+        await this.prisma.plan.findMany({
+          where: { isActive: true },
+          select: PLAN_SELECT,
+          orderBy: [{ tier: 'asc' }, { billingCycle: 'asc' }],
+        }),
+      ),
     );
   }
 

@@ -52,3 +52,37 @@ export function renewalExpiry(
 ): Date {
   return renewalPeriod(previous, plan, now).expiresAt;
 }
+
+// Decisão editorial do dono: no máximo um tier leva o selo "Recomendado".
+const RECOMMENDED_TIER = 'PRO';
+
+interface ListedPlan {
+  tier: string;
+  billingCycle: string;
+  priceInCents: number;
+  maxSocialConnections: number | null;
+}
+
+/**
+ * O que a vitrine e a cobrança mostram além das colunas do plano; o front só exibe.
+ * `activeGroups` só existe nos planos por grupos (BR-PAY: `maxSocialConnections` é o nº de grupos ali).
+ * A economia compara o anual com 12x o mensal do mesmo tier, arredondando para baixo.
+ */
+export function withPlanHighlights<T extends ListedPlan>(plans: T[]) {
+  return plans.map(({ maxSocialConnections, ...plan }) => {
+    const monthly =
+      plan.billingCycle === 'YEARLY'
+        ? plans.find((p) => p.tier === plan.tier && p.billingCycle === 'MONTHLY')
+        : undefined;
+    const twelveMonths = (monthly?.priceInCents ?? 0) * 12;
+    return {
+      ...plan,
+      recommended: plan.tier === RECOMMENDED_TIER,
+      yearlySavingsPercent:
+        twelveMonths > plan.priceInCents
+          ? Math.floor((1 - plan.priceInCents / twelveMonths) * 100)
+          : null,
+      activeGroups: plan.tier.startsWith('GRUPOS_') ? maxSocialConnections : null,
+    };
+  });
+}
