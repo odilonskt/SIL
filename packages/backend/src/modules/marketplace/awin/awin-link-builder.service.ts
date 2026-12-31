@@ -84,7 +84,8 @@ export class AwinLinkBuilderService {
    * Devolve `true` se o token vale e a conta publisher informada está entre as do token.
    */
   async verifyCredential(credentialJson: string): Promise<boolean> {
-    const credential = this.parseCredential(credentialJson);
+    // /accounts não usa advertiserId: a conta de cupons da plataforma não tem um.
+    const credential = this.parseCredential(credentialJson, false);
     const response = await fetchWithTimeout(`${AWIN_API_BASE_URL}/accounts`, {
       headers: { Authorization: `Bearer ${credential.apiToken}` },
     });
@@ -115,10 +116,10 @@ export class AwinLinkBuilderService {
     return url;
   }
 
-  private parseCredential(credentialJson: string): AwinCredential {
+  private parseCredential(credentialJson: string, needsAdvertiser = true): AwinCredential {
     try {
       const parsed = JSON.parse(credentialJson) as Partial<AwinCredential>;
-      if (!parsed.apiToken || !parsed.publisherId || !parsed.advertiserId) {
+      if (!parsed.apiToken || !parsed.publisherId || (needsAdvertiser && !parsed.advertiserId)) {
         throw new Error('missing fields');
       }
       return parsed as AwinCredential;

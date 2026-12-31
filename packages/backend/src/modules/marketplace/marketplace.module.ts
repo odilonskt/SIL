@@ -121,6 +121,11 @@ export const MARKETPLACE_PROVIDER_CLASSES = [
       inject: [...MARKETPLACE_PROVIDER_CLASSES],
     },
   ],
-  exports: [MarketplaceProviderRegistry, MarketplaceTagsService, MarketplaceSearchService],
+  exports: [
+    MarketplaceProviderRegistry,
+    MarketplaceTagsService,
+    MarketplaceSearchService,
+    AwinLinkBuilderService,
+  ],
 })
 export class MarketplaceModule {}

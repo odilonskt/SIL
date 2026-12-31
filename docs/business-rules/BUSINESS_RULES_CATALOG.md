@@ -11,8 +11,8 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 | Status | Quantidade |
 |---|---|
 | implementada | 82 |
-| parcial | 49 |
-| ausente | 30 |
+| parcial | 50 |
+| ausente | 29 |
 | contraditória | 16 |
 | **Total** | **177** |
 
@@ -190,7 +190,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-COUP-005 | "Usos" = cliques | implementada | `analytics/analytics.service.ts:197-215` | P0 | |
 | BR-COUP-006 | Excluir cupom preserva links | implementada | `coupons/coupons.service.ts:100-106` | P3 | |
 | BR-COUP-007 | Aviso em post com cupom | implementada | `content/utils/publication-message.ts` | P1 | |
-| BR-COUP-008 | Ingestão por API oficial | ausente | — | P3 | |
+| BR-COUP-008 | Ingestão por API oficial | parcial | `coupons/coupon-aggregator.service.ts` | P3 | |
 
 ## Indicação ([REFERRALS.md](REFERRALS.md))
 
