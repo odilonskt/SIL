@@ -9,6 +9,7 @@ import type {
   SocialConnection,
 } from "@/components/automations/types";
 import type { MySubscriptionResponse, Plan } from "@/components/settings/types";
+import { trackGaRequest } from "@/lib/ga";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -101,7 +102,10 @@ const rawApi = axios.create({
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    trackGaRequest(response.config?.method, response.config?.url, response.config?.data);
+    return response;
+  },
   async (error: AxiosError) => {
     if (shouldRedirectToLogin(error) && typeof window !== "undefined") {
       // Um 401 solto de um widget não prova sessão expirada: só expulsa se /auth/me também negar.

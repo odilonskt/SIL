@@ -180,10 +180,19 @@ export function BillingPage() {
   const handleSubscribe = async (planId: string) => {
     setCheckingOutPlanId(planId);
     setError("");
-    const price = plans.find((p) => p.id === planId)?.priceInCents;
+    const plan = plans.find((p) => p.id === planId);
+    const price = plan?.priceInCents;
     if (price) {
       trackAd({ name: "checkout_start", value: price / 100 });
-      trackGa({ name: "begin_checkout", params: { value: price / 100, currency: "BRL" } });
+      const item = { item_id: planId, item_name: plan?.name, price: price / 100 };
+      trackGa({
+        name: "begin_checkout",
+        params: {
+          value: price / 100,
+          currency: "BRL",
+          items: [{ ...item, item_category: "plano" }],
+        },
+      });
     }
     try {
       const response = await api.post<{ checkoutUrl: string }>("/payments/checkout", {

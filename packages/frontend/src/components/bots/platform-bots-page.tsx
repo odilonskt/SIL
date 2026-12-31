@@ -17,6 +17,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { SkeletonList, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { trackGa } from "@/lib/ga";
 
 import { findBotChannel, type BotChannel } from "./bot-channels";
 import { SilBotConnectDialog } from "./sil-bot-connect-dialog";
@@ -56,6 +57,7 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
         params: { platform },
       });
       setConnections(response.data);
+      return response.data;
     } catch (err) {
       setError(getApiErrorMessage(err, `Não foi possível carregar os bots de ${channel.title}`));
     }
@@ -262,7 +264,15 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
           returnFocusTo={opener}
           onClose={() => {
             setIsFormOpen(false);
-            void load();
+            // Telegram e Discord conectam dentro do bot, fora do navegador: conta quando a lista cresce ao fechar.
+            void load().then((list) => {
+              if (list && connections && list.length > connections.length) {
+                trackGa({
+                  name: "connect_channel",
+                  params: { channel_type: platform.toLowerCase() },
+                });
+              }
+            });
           }}
         />
       )}
