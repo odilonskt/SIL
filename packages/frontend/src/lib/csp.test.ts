@@ -46,6 +46,16 @@ describe("buildCsp", () => {
     expect(withClarity).not.toContain("'unsafe-inline' https://*.clarity.ms");
   });
 
+  it("com o Google Analytics, libera os domínios dele no script e na conexão", () => {
+    const ga = buildCsp("abc123", { isDev: false, apiOrigin: API, googleAnalytics: true });
+    const directives = ga.split("; ");
+    for (const name of ["script-src", "connect-src"]) {
+      expect(directives.find((d) => d.startsWith(name))).toContain(
+        "https://*.google-analytics.com"
+      );
+    }
+  });
+
   it("domínios do Google só com o ID do Google Ads configurado", () => {
     expect(prod).not.toContain("google");
     const ads = buildCsp("abc123", { isDev: false, apiOrigin: API, googleAds: true });

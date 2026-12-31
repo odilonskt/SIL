@@ -21,6 +21,16 @@ describe("CookieConsent", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
+  it("com o GA configurado, pergunta de novo a quem só aceitou o Clarity e cita o GA", () => {
+    process.env.NEXT_PUBLIC_GA_ID = "G-ABC1234567";
+    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: true, decidedAt: "x" }));
+    renderWithIntl(<CookieConsent />);
+    expect(screen.getByRole("region")).toHaveTextContent("Google Analytics");
+    fireEvent.click(screen.getByRole("button", { name: "Permitir análise de uso" }));
+    expect(readConsent()).toMatchObject({ analytics: true, ga: true });
+    delete process.env.NEXT_PUBLIC_GA_ID;
+  });
+
   it("sem decisão: aviso com título, link da política e as duas escolhas com o mesmo peso", () => {
     renderWithIntl(<CookieConsent />);
     const region = screen.getByRole("region", { name: "Cookies de análise de uso" });

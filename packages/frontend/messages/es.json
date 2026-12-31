@@ -2052,6 +2052,9 @@
   },
   "CookieConsent": {
     "title": "Cookies de análisis de uso",
+    "gaNote": "El análisis de uso también incluye Google Analytics, que cuenta páginas visitadas, registros y compras, sin tu nombre ni tu correo.",
+    "gaBody": "Usamos cookies esenciales para que funcione el inicio de sesión. Con tu permiso, también usamos Google Analytics para contar páginas visitadas, registros y compras, sin enviar tu nombre ni tu correo, y mejorar SIL. Puedes cambiarlo cuando quieras en Privacidad y cookies. Más información en la <link>Política de Privacidad</link>.",
+    "gaMixedBody": "Usamos cookies esenciales para que funcione el inicio de sesión. Con tu permiso, también usamos Google Analytics para medir el uso de SIL y los píxeles de Meta y Google Ads para medir anuncios. Elige cada uno; puedes cambiarlo en Privacidad y cookies. Más información en la <link>Política de Privacidad</link>.",
     "body": "Usamos cookies esenciales para que el inicio de sesión funcione. Con tu permiso, también usamos Microsoft Clarity para ver cómo se usan las pantallas (clics y desplazamiento, con textos y campos ocultos) y mejorar SIL. Puedes cambiarlo cuando quieras en Privacidad y cookies. Más información en la <link>Política de Privacidad</link>.",
     "accept": "Permitir análisis de uso",
     "reject": "Solo las esenciales",

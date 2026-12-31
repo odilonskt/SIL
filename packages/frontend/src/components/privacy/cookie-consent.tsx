@@ -9,19 +9,22 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { getClarityProjectId } from "@/lib/clarity";
 import { CONSENT_OPEN_EVENT, readConsent, saveConsent } from "@/lib/consent";
+import { getGoogleTagId, hasAnalytics } from "@/lib/ga";
 import { hasAds } from "@/lib/pixels";
 
 /**
- * Aviso de cookies não essenciais. Só aparece quando existe algo não essencial para ligar (Clarity ou pixel de
- * anúncio configurado) e a pessoa ainda não decidiu; reabre pelo link "Privacidade e cookies". Com os dois, cada
+ * Aviso de cookies não essenciais. Só aparece quando existe algo não essencial para ligar (Clarity, Google Analytics
+ * ou pixel de anúncio configurado) e a pessoa ainda não decidiu; reabre pelo link "Privacidade e cookies". Com os dois, cada
  * finalidade é marcada à parte. Aceitar e recusar têm o mesmo peso visual: recusar não pode ser mais difícil.
  */
 export function CookieConsent() {
   const t = useTranslations("CookieConsent");
   const clarity = !!getClarityProjectId();
+  const ga = !!getGoogleTagId();
+  const analyticsOn = hasAnalytics();
   const ads = hasAds();
-  const enabled = clarity || ads;
-  const both = clarity && ads;
+  const enabled = analyticsOn || ads;
+  const both = analyticsOn && ads;
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState({ analytics: false, ads: false });
   const titleId = useId();
@@ -33,12 +36,14 @@ export function CookieConsent() {
     }
     const show = () => {
       const current = readConsent();
-      setChoice({ analytics: current?.analytics === true, ads: current?.ads === true });
+      // Caixa nunca vem marcada para o GA com um "sim" dado antes de ele ser citado.
+      const analytics = current?.analytics === true && (!ga || current.ga === true);
+      setChoice({ analytics, ads: current?.ads === true });
       setOpen(true);
     };
     const saved = readConsent();
-    // A resposta antiga sobre análise não responde sobre publicidade: pergunta de novo.
-    if (!saved || (ads && saved.ads === undefined)) {
+    // A resposta antiga sobre análise não responde sobre publicidade nem sobre o GA: pergunta de novo.
+    if (!saved || (ads && saved.ads === undefined) || (ga && saved.ga === undefined)) {
       show();
     }
     const reopen = () => {
@@ -48,20 +53,22 @@ export function CookieConsent() {
     };
     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
-  }, [enabled, ads]);
+  }, [enabled, ads, ga]);
 
   if (!enabled || !open) {
     return null;
   }
 
   const decide = (analytics: boolean, advertising: boolean) => {
-    saveConsent(clarity && analytics, ads ? advertising : undefined);
+    saveConsent(analyticsOn && analytics, ads ? advertising : undefined, ga ? true : undefined);
     setOpen(false);
   };
 
-  let copy = { title: "title", body: "body", accept: "accept" };
+  // Só com o GA o texto não pode falar do Clarity; com os dois, o GA entra como frase a mais.
+  const gaOnly = ga && !clarity;
+  let copy = { title: "title", body: gaOnly ? "gaBody" : "body", accept: "accept" };
   if (both) {
-    copy = { title: "mixedTitle", body: "mixedBody", accept: "acceptAll" };
+    copy = { title: "mixedTitle", body: gaOnly ? "gaMixedBody" : "mixedBody", accept: "acceptAll" };
   } else if (ads) {
     copy = { title: "adsTitle", body: "adsBody", accept: "adsAccept" };
   }
@@ -91,6 +98,7 @@ export function CookieConsent() {
                 </Link>
               ),
             })}
+            {ga && clarity && ` ${t("gaNote")}`}
           </p>
           {both && (
             <fieldset className="space-y-1">

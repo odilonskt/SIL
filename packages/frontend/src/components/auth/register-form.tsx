@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { getApiErrorMessage } from "@/lib/errors";
+import { trackGa } from "@/lib/ga";
 import { billingPath, savePlanChoice } from "@/lib/plan-tier";
 import { useReferralRef } from "@/lib/referral";
 import { cn } from "@/lib/utils";
@@ -106,6 +107,7 @@ export function RegisterForm({
 
     try {
       await registerUser(data.name, data.email, data.password, planPath, ref ?? undefined);
+      trackGa({ name: "sign_up", params: { method: "email" } });
       clear();
     } catch (err) {
       setError(getApiErrorMessage(err, ta("register.failed")));
