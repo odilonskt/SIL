@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { LegalDocumentLayout } from "@/components/legal/legal-document-layout";
 import type { LegalSection } from "@/components/legal/legal-sections";
@@ -79,7 +80,7 @@ const sections: LegalSection[] = [
     paragraphs: [
       "Usamos cookies essenciais para manter você autenticado e um cookie de idioma (o que você escolheu ou o sugerido pelo país do acesso). Tema e plano escolhido ficam guardados no seu navegador. Cookies de análise e de publicidade só são ativados com seu consentimento, um para cada finalidade.",
       'Análise de uso (opcional): com sua permissão, usamos o Microsoft Clarity para entender como as telas do SIL são usadas (cliques, rolagem e movimentos, com textos e campos mascarados) e melhorar a usabilidade. O painel administrativo não é gravado. Os dados ficam disponíveis por até 30 dias para análise. Você pode aceitar, recusar ou mudar a escolha a qualquer momento em "Privacidade e cookies", no menu da sua conta.',
-      "Análise de uso (opcional): com a mesma permissão, usamos o Google Analytics, quando ativado, para contar páginas visitadas, cadastros, inícios de pagamento e compras confirmadas. O Google recebe seu endereço IP e navegador, o endereço da página sem os parâmetros (fora os de campanha) e sem identificadores, o evento e, em pagamentos, o valor e a moeda (na compra, também o número da transação). Não enviamos nome, e-mail nem identificador da sua conta. O painel administrativo não é medido. O Google guarda os dados de evento por no máximo 14 meses.",
+      "Análise de uso (opcional): com a mesma permissão, usamos o Google Analytics, quando ativado, para contar páginas visitadas, cadastros, inícios de pagamento, compras confirmadas e o uso de funções (gerar promoção, publicar ou agendar, conectar loja ou canal, enviar mensagem ao assistente). O Google recebe seu endereço IP e navegador, o endereço da página sem os parâmetros (fora os de campanha) e sem identificadores, o evento, o nome da loja ou o tipo de canal quando houver, se a visita veio de um assistente de IA e, em pagamentos, o plano, o valor e a moeda (na compra, também o número da transação). Não enviamos o que você escreve, links de produto, nome, e-mail nem identificador da sua conta. O painel administrativo não é medido. O Google guarda os dados de evento por no máximo 14 meses.",
       "Publicidade (opcional): com sua permissão, usamos o Meta Pixel e a tag do Google Ads, quando ativados, para saber se nossos anúncios levam a visitas à página de preços, a pedidos e a compras confirmadas. Eles rodam só na página inicial, na página de preços e na tela de assinatura. A Meta e o Google recebem seu endereço IP e navegador, o endereço da página sem os parâmetros (fora o identificador do clique no anúncio), o evento e, em pedidos e compras, o valor e a moeda (na compra, também o número da transação). Não enviamos nome, e-mail nem identificador da sua conta. Se você recusar ou retirar a permissão, os envios param.",
     ],
   },
@@ -132,7 +133,16 @@ export default function PrivacyPage() {
       title="Política de Privacidade"
       documentName="Política de Privacidade"
       sections={sections}
-      extra={<CookiePreferencesButton />}
+      extra={
+        <div className="space-y-3">
+          <CookiePreferencesButton />
+          <p className="text-sm">
+            <Link href="/support?pedido=privacidade" className="underline underline-offset-4">
+              Fazer um pedido sobre os meus dados (LGPD)
+            </Link>
+          </p>
+        </div>
+      }
     />
   );
 }
