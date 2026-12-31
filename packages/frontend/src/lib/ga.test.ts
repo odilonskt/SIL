@@ -1,6 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { saveConsent } from "@/lib/consent";
 
-import { gaPageParams, getGaId, stopGa, trackGa, trackGaPurchases } from "./ga";
+import {
+  GA_EVENTS,
+  gaPageParams,
+  getGaId,
+  stopGa,
+  trackGa,
+  trackGaPurchases,
+  trackGaRequest,
+  type GaEvent,
+} from "./ga";
 
 const ID = "G-ABC1234567";
 
@@ -109,5 +121,56 @@ describe("Google Analytics", () => {
     expect(disabled()).toBe(true);
     expect(document.cookie).not.toContain("_ga=");
     expect(document.cookie).toContain("outro=1");
+  });
+});
+
+describe("registro de eventos (LGPD)", () => {
+  const doc = readFileSync(join(process.cwd(), "../../docs/GOOGLE_ANALYTICS.md"), "utf8");
+  const PII = /e-?mail|phone|telefone|cpf|cnpj|user_?id|address|endereco|^(name|ip)$/i;
+
+  it.each(Object.entries(GA_EVENTS))(
+    "%s: sem dado pessoal e registrado na tabela",
+    (name, params) => {
+      const row = doc.split("\n").find((line) => line.startsWith(`| \`${name}\` |`)) ?? "";
+      expect(row).not.toBe("");
+      for (const key of [name, ...params]) {
+        expect(key).not.toMatch(PII);
+      }
+      for (const key of params) {
+        expect(row).toContain(`\`${key}\``);
+      }
+    }
+  );
+
+  const sentEvents = () => events().map(([, name, data]) => [name, data]);
+
+  it("da chamada à API só saem o evento e o código; segredo, texto e link não", () => {
+    saveConsent(true, undefined, true);
+    trackGaRequest("put", "/marketplace-tags", '{"marketplace":"SHOPEE","affiliateTag":"segredo"}');
+    trackGaRequest("post", "/automation/connections", '{"platform":"a@b.com","label":"Meu grupo"}');
+    trackGaRequest("post", "/sales-posts/compose", '{"text":"oferta","scheduledAt":"2027-01-01"}');
+    trackGaRequest("get", "/sales-posts/compose");
+    trackGaRequest("post", "/payments/checkout", '{"planId":"x"}');
+    expect(sentEvents()).toEqual([
+      ["connect_marketplace", { send_to: ID, marketplace: "shopee" }],
+      ["connect_channel", { send_to: ID, channel_type: "outro" }],
+      ["schedule_post", { send_to: ID }],
+    ]);
+  });
+
+  it("parâmetro fora do registro ou com e-mail é descartado", () => {
+    saveConsent(true, undefined, true);
+    trackGa({
+      name: "sign_up",
+      params: { method: "a@b.com", email: "a@b.com" },
+    } as unknown as GaEvent);
+    expect(sentEvents()).toEqual([["sign_up", { send_to: ID }]]);
+  });
+
+  it("marca a visita que veio de um assistente de IA", () => {
+    window.history.pushState({}, "", "/precos?utm_source=chatgpt.com");
+    expect(gaPageParams().is_ai_referred).toBe(true);
+    window.history.pushState({}, "", "/precos?utm_source=google");
+    expect(gaPageParams().is_ai_referred).toBe(false);
   });
 });

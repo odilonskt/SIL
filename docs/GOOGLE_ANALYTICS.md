@@ -25,20 +25,43 @@ outras ferramentas) sem mudar o aviso e a política. HTML personalizado é bloqu
 - Fluxo de dados → **Medição otimizada: desligar**. Ligada, ela envia sozinha cliques de saída (com o link completo) e
   trocas de página, além dos eventos abaixo.
 - Coleta de dados → **Google Signals: desligado**.
+- Coleta de dados (e na etiqueta do Google) → **dados fornecidos pelo usuário: desligado**. Com a coleta automática
+  ligada, a etiqueta lê e-mail, telefone e endereço das telas, o que o aviso de cookies diz que não acontece.
 - Retenção de dados → **2 meses** (ou até 14, se precisar de comparação anual).
 - Administrador → aceitar os **Termos de Processamento de Dados**.
 
 ## Eventos
 
-Base legal de todos: consentimento (LGPD art. 7, I). Nenhum leva nome, e-mail ou id de usuário.
+Registro dos eventos. Base legal de todos: consentimento (LGPD art. 7, I). Retenção: a da propriedade (2 meses).
+Responsável: o dono. Nenhum leva nome, e-mail, id de usuário, texto escrito pela pessoa ou link de produto. Todos levam
+`page_location`, `page_referrer` e `is_ai_referred`.
 
 | Evento | Quando | Parâmetros | Para quê |
 | --- | --- | --- | --- |
-| `page_view` | cada navegação, fora de `/admin` e `/staff` | `page_location` e `page_referrer` sem dados pessoais | telas usadas e origem das visitas |
+| `page_view` | cada navegação, fora de `/admin` e `/staff` | — | telas usadas e origem das visitas |
 | `sign_up` | cadastro por e-mail concluído | `method` | conversão de cadastro |
-| `begin_checkout` | clique em assinar | `value`, `currency` | conversão para pagamento |
+| `begin_checkout` | clique em assinar | `value`, `currency`, `items` (plano e preço) | conversão para pagamento |
 | `purchase` | pagamento confirmado pela API, uma vez por transação | `value`, `currency`, `transaction_id` | receita por origem |
+| `generate_promotion` | promoção gerada | — | ativação |
+| `publish_post` | publicação aceita pela API | — | uso |
+| `schedule_post` | agendamento aceito pela API | — | uso |
+| `connect_channel` | canal conectado | `channel_type` | ativação |
+| `connect_marketplace` | ID ou chaves de loja salvos | `marketplace` | ativação |
+| `ai_chat_message` | mensagem aceita pelo assistente | — | uso |
 
-Evento novo só entra com uma linha nesta tabela.
+A lista no código (`GA_EVENTS` em `lib/ga.ts`) é a única que pode sair; parâmetro fora dela é descartado.
 
-Não medido: cadastro por login social e renovações automáticas (não há navegador presente).
+Não medido: cadastro por login social e renovações automáticas (não há navegador), `view_item` e `add_to_cart` (não há
+carrinho; a visita a `/precos` já é um `page_view`), plano do usuário e modelo usado (identificariam a conta).
+Telegram e Discord só contam se a tela de Bots for fechada depois de a conexão aparecer. `purchase` não leva o plano.
+
+## No painel (o código não faz)
+
+- **Conversões (eventos principais):** `sign_up`, `generate_promotion`, `purchase`.
+- **Grupo de canais "Indicação de IA":** origem que corresponda a
+  `chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com`, acima de
+  "Referral". Orgânico, pago, social e direto vêm do padrão.
+- **Referências a ignorar:** `mercadopago.com.br` e `mercadopago.com`, para a volta do pagamento não virar origem.
+- **Search Console:** verificar o domínio e vincular à propriedade.
+- **Relatórios:** aquisição por grupo de canais, páginas de entrada com conversão, funil de `page_view` a `purchase`,
+  e um alerta de queda de tráfego orgânico e de `sign_up`. Painéis só com acesso por pessoa, sem link público.

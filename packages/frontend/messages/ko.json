@@ -615,7 +615,8 @@
     "urlLabel": "상품 링크",
     "urlHint": "지원되는 스토어 상품 페이지의 https 주소입니다.",
     "templateLabel": "문구 템플릿",
-    "templatePlaceholder": "템플릿 선택",
+    "templateAuto": "자동(권장)",
+    "templateAutoHint": "쿠폰, 이전 가격, 기본 소개 등 상품 데이터에 따라 템플릿을 선택합니다.",
     "destinationLegend": "게시할 곳",
     "destList": "채널 목록",
     "destTargets": "개별 채널",
@@ -635,7 +636,6 @@
     "errors": {
       "urlRequired": "상품 링크를 입력하세요.",
       "textRequired": "광고 문구를 입력하세요.",
-      "templateRequired": "문구 템플릿을 선택하세요.",
       "listRequired": "채널 목록을 선택하세요.",
       "targetsRequired": "채널을 하나 이상 선택하세요.",
       "notFound": "채널 또는 선택한 목록을 찾을 수 없습니다. 선택을 새로고침하고 다시 시도하세요.",
@@ -653,7 +653,6 @@
       "channelsTitle": "연결된 채널이 없습니다",
       "channelsBody": "자동화에서 채널을 연결하면 게시물을 작성하고 게시할 수 있습니다.",
       "channelsCta": "자동화로 이동",
-      "templatesBody": "아직 문구 템플릿이 없습니다. 자동화에서 만드세요.",
       "templatesCta": "템플릿 만들기"
     },
     "result": {
@@ -673,7 +672,8 @@
       "generated": "{count}개 채널의 미리보기를 생성했습니다.",
       "copy": "링크 복사",
       "copied": "링크를 복사했습니다.",
-      "copyFailed": "복사하지 못했습니다. 링크를 선택해 직접 복사하세요."
+      "copyFailed": "복사하지 못했습니다. 링크를 선택해 직접 복사하세요.",
+      "autoTemplate": "자동으로 선택된 템플릿: {name}"
     },
     "publish": {
       "now": "지금 게시",
@@ -737,7 +737,6 @@
     "selectAll": "모두 선택",
     "clearAll": "선택 해제",
     "help": {
-      "noTemplates": "미리보기를 만들려면 자동화에서 문구 템플릿을 먼저 만드세요.",
       "noTargets": "미리보기를 만들려면 채널이 있는 목록을 고르거나 활성 채널을 하나 이상 선택하세요."
     }
   },
@@ -2081,7 +2080,7 @@
     "adsDetail": "광고가 방문과 구매로 이어지는지 측정합니다.",
     "tools": "사용 도구: {list}.",
     "gaNote": "사용 분석에는 Google Analytics도 포함되며, 이름이나 이메일 없이 방문한 페이지, 가입, 구매를 집계합니다.",
-    "gaBody": "로그인에 필요한 필수 쿠키를 사용합니다. 허용하시면 SIL 개선을 위해 Google Analytics로 방문한 페이지, 가입, 구매를 집계하며 이름이나 이메일은 전송하지 않습니다. '개인정보 및 쿠키'에서 언제든 변경할 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
+    "gaBody": "로그인에 필요한 필수 쿠키를 사용합니다. 허용하시면 SIL 개선을 위해 Google Analytics로 방문한 페이지, 가입, 구매, 기능 사용(게시 또는 채널 연결 등)을 집계하며 콘텐츠, 이름, 이메일은 전송하지 않습니다. '개인정보 및 쿠키'에서 언제든 변경할 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
     "gaMixedBody": "로그인에 필요한 필수 쿠키를 사용합니다. 허용하시면 SIL 사용 현황 측정에 Google Analytics를, 광고 측정에 Meta 및 Google Ads 픽셀을 사용합니다. 각각 선택할 수 있으며 '개인정보 및 쿠키'에서 변경할 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
     "body": "로그인을 위해 필수 쿠키를 사용합니다. 허용하시면 화면 사용 방식(클릭과 스크롤, 텍스트와 입력란은 가림)을 파악해 SIL을 개선하기 위해 Microsoft Clarity도 사용합니다. 언제든지 '개인정보 및 쿠키'에서 바꿀 수 있습니다. 자세한 내용은 <link>개인정보 처리방침</link>을 확인하세요.",
     "accept": "사용 분석 허용",
@@ -2117,6 +2116,7 @@
     }
   },
   "HelpForm": {
+    "privacySubject": "LGPD: 내 개인정보에 관한 요청",
     "title": "내 문의",
     "subtitle": "문의를 등록하고 처리 상태를 확인하세요",
     "newTicket": "새 문의 등록",
@@ -2340,7 +2340,7 @@
     "failed": "거절됨",
     "expired": "만료됨",
     "refundedNote": "생성된 주문에는 환불된 주문도 포함됩니다."
-    },
+  },
   "Mcp": {
     "description": "AI 어시스턴트가 상품, 링크, 지표를 조회하고, 허용하면 게시물 초안을 만들거나 게시합니다.",
     "search": "연동 검색",

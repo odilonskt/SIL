@@ -132,7 +132,7 @@ describe('AuthService, vínculo OAuth por confirmação de e-mail', () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe('oauthLogin: pedido de confirmação', () => {
-    const unverifiedLocalUser = { id: 'user-1', emailVerifiedAt: null };
+    const unverifiedLocalUser = { id: 'user-1', emailVerifiedAt: null, isActive: true };
 
     it('Google verificado + conta local sem e-mail comprovado: grava só o hash, manda o link e não abre sessão', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(unverifiedLocalUser);
@@ -218,6 +218,7 @@ describe('AuthService, vínculo OAuth por confirmação de e-mail', () => {
       tokenHash: sha256(RAW),
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       usedAt: null,
+      user: { isActive: true },
     });
 
     it('token válido: vincula, marca e-mail, zera a senha, revoga sessões e resets e abre sessão', async () => {
@@ -228,6 +229,7 @@ describe('AuthService, vínculo OAuth por confirmação de e-mail', () => {
 
       expect(prisma.oAuthLinkToken.findUnique).toHaveBeenCalledWith({
         where: { tokenHash: sha256(RAW) },
+        include: { user: { select: { isActive: true } } },
       });
       expect(tx.oAuthLinkToken.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: expect.objectContaining({ id: 'link-1', usedAt: null }) }),

@@ -55,7 +55,7 @@ function Step({ number, children }: Readonly<{ number: number; children: React.R
 }
 
 type Mode = "list" | "targets";
-type FieldName = "url" | "template" | "text" | "list" | "targets";
+type FieldName = "url" | "text" | "list" | "targets";
 type SubmitProblem = { readonly message: string; readonly plans: boolean };
 
 /** Mesmo teto do backend (`PRODUCT_URL_MAX_LENGTH`): não aceita na tela o que a API recusa. */
@@ -81,7 +81,7 @@ export function ComposePage() {
   const { status, connections, templates, lists, setLists, reload } = data;
 
   const [url, setUrl] = useState("");
-  const [pickedTemplateId, setTemplateId] = useState("");
+  const [pickedTemplateId, setTemplateId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("list");
   const [listId, setListId] = useState("");
   const [targetIds, setTargetIds] = useState<string[]>([]);
@@ -96,10 +96,9 @@ export function ComposePage() {
   const [generating, setGenerating] = useState(false);
 
   // Com um só modelo não há o que escolher: já vem selecionado.
-  const templateId = pickedTemplateId || (templates.length === 1 ? templates[0].id : "");
+  const templateId = pickedTemplateId ?? (templates.length === 1 ? templates[0].id : "");
 
   const urlRef = useRef<HTMLInputElement>(null);
-  const templateRef = useRef<HTMLSelectElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLSelectElement>(null);
   const targetsRef = useRef<HTMLInputElement>(null);
@@ -168,8 +167,6 @@ export function ComposePage() {
     }
     if (promotion && !draft.trim()) {
       errors.text = t("errors.textRequired");
-    } else if (!promotion && !templateId) {
-      errors.template = t("errors.templateRequired");
     }
     if (mode === "list" && !listId) {
       errors.list = t("errors.listRequired");
@@ -183,7 +180,6 @@ export function ComposePage() {
   const focusFirstInvalid = (errors: Partial<Record<FieldName, string>>) => {
     const order: [FieldName, { current: HTMLElement | null }][] = [
       ["url", urlRef],
-      ["template", templateRef],
       ["text", textRef],
       ["list", listRef],
       ["targets", targetsRef],
@@ -240,9 +236,16 @@ export function ComposePage() {
       focusFirstInvalid(errors);
       return;
     }
+    // Texto pronto, modelo escolhido ou nada (modelo automático).
+    let content: Pick<ComposeInput, "templateId" | "text"> = {};
+    if (promotion) {
+      content = { text: draft.trim() };
+    } else if (templateId) {
+      content = { templateId };
+    }
     const input: ComposeInput = {
       productUrl: url.trim(),
-      ...(promotion ? { text: draft.trim() } : { templateId }),
+      ...content,
       ...(mode === "list" ? { channelListId: listId } : { targetIds }),
     };
     setSubmitting(true);
@@ -283,14 +286,8 @@ export function ComposePage() {
     announcement = t("oneClickBusy");
   }
 
-  const noTemplates = templates.length === 0;
   const noTargets = mode === "list" ? lists.length === 0 : activeConnections.length === 0;
-  let disabledReason = "";
-  if (noTemplates && !promotion) {
-    disabledReason = t("help.noTemplates");
-  } else if (noTargets) {
-    disabledReason = t("help.noTargets");
-  }
+  const disabledReason = noTargets ? t("help.noTargets") : "";
 
   return (
     <div className={`mx-auto space-y-6 ${result ? "max-w-5xl" : "max-w-3xl"}`}>
@@ -408,28 +405,24 @@ export function ComposePage() {
                 <Label htmlFor="compose-template">{t("templateLabel")}</Label>
                 <select
                   id="compose-template"
-                  ref={templateRef}
                   className={SELECT_CLASS}
                   value={templateId}
                   onChange={(event) => setTemplateId(event.target.value)}
-                  {...fieldProps("template")}
+                  aria-describedby="compose-template-help"
                 >
-                  <option value="">{t("templatePlaceholder")}</option>
+                  <option value="">{t("templateAuto")}</option>
                   {templates.map((template) => (
                     <option key={template.id} value={template.id}>
                       {template.name}
                     </option>
                   ))}
                 </select>
-                {noTemplates && (
-                  <p className="text-sm text-muted-foreground">
-                    {t("empty.templatesBody")}{" "}
-                    <Link href="/automations" className={LINK_CLASS}>
-                      {t("empty.templatesCta")}
-                    </Link>
-                  </p>
-                )}
-                {fieldError("template")}
+                <p id="compose-template-help" className="text-xs text-muted-foreground">
+                  {t("templateAutoHint")}{" "}
+                  <Link href="/automations" className={LINK_CLASS}>
+                    {t("empty.templatesCta")}
+                  </Link>
+                </p>
               </div>
             )}
           </Step>
@@ -549,7 +542,7 @@ export function ComposePage() {
             type="submit"
             variant={promotion ? "default" : "outline"}
             className="w-full sm:w-auto"
-            disabled={submitting || generating || (noTemplates && !promotion) || noTargets}
+            disabled={submitting || generating || noTargets}
             aria-describedby={disabledReason ? "compose-submit-help" : undefined}
           >
             {submitting ? t("generating") : t("generate")}

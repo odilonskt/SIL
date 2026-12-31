@@ -18,11 +18,12 @@ describe('buildTemplateFacts', () => {
     expect(f.preco_original).toContain('100');
   });
 
-  // #184 (desconto verificado) ainda não existe: {desconto} nunca tem fato
-  // resolvido, de propósito, mesmo com price/originalPrice presentes.
-  it('desconto nunca é preenchido (sem #184, conceito de desconto verificado)', () => {
-    const f = buildTemplateFacts(product, extra);
-    expect(f.desconto).toBeUndefined();
+  // O `originalPrice` que chega aqui já foi conferido no histórico (BR-CONT-013).
+  it('com preço anterior conferido preenche o percentual; sem ele, não há {desconto}', () => {
+    expect(buildTemplateFacts({ ...product, price: 80, originalPrice: 100 }, extra).desconto).toBe(
+      '20%',
+    );
+    expect(buildTemplateFacts({ ...product, originalPrice: null }, extra).desconto).toBeUndefined();
   });
 
   it('cupom valido preenche cupom e validade', () => {

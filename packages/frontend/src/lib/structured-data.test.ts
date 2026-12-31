@@ -1,5 +1,5 @@
 import { absoluteUrl } from "./seo";
-import { breadcrumbList, softwareApplication } from "./structured-data";
+import { blogPosting, breadcrumbList, softwareApplication } from "./structured-data";
 
 describe("breadcrumbList", () => {
   it("numera a partir de 1, na ordem dada, com URLs absolutas", () => {
@@ -31,5 +31,27 @@ describe("softwareApplication", () => {
       operatingSystem: "Web",
       url: absoluteUrl("/"),
     });
+  });
+});
+
+describe("blogPosting", () => {
+  it("leva só o que o post mostra, com URL absoluta e sem data de revisão inventada", () => {
+    const data = blogPosting({ title: "T", path: "/blog/t", date: "2026-08-18" });
+
+    expect(data).toMatchObject({
+      "@type": "BlogPosting",
+      headline: "T",
+      datePublished: "2026-08-18",
+    });
+    expect(String(data.mainEntityOfPage)).toMatch(/^https?:\/\/.+\/blog\/t$/);
+    expect(data.author).toBeUndefined();
+    expect(data.dateModified).toBeUndefined();
+    const revised = blogPosting({
+      title: "T",
+      path: "/blog/t",
+      date: "2026-08-18",
+      updated: "2026-12-31",
+    });
+    expect(revised.dateModified).toBe("2026-12-31");
   });
 });

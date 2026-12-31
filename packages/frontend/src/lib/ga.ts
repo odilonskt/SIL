@@ -20,6 +20,9 @@ const CAMPAIGN_PARAMS = [
   "gbraid",
   "wbraid",
 ];
+/** Assistentes de IA que mandam visita, pelo endereço de origem ou pela campanha (docs/GOOGLE_ANALYTICS.md). */
+const AI_SOURCE =
+  /(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 // Links com segredo na query: o contêiner do Tag Manager lê o endereço sozinho, então nem carrega nelas.
 const SECRET_PATHS =
@@ -64,12 +67,15 @@ export function gaPageParams() {
     [...url.searchParams].filter(([name]) => CAMPAIGN_PARAMS.includes(name))
   ).toString();
   let referrer = "";
+  let referrerHost = "";
   try {
-    referrer = new URL(document.referrer).origin;
+    ({ origin: referrer, hostname: referrerHost } = new URL(document.referrer));
   } catch {
     // sem referrer
   }
   return {
+    is_ai_referred:
+      AI_SOURCE.test(referrerHost) || AI_SOURCE.test(url.searchParams.get("utm_source") ?? ""),
     page_location:
       url.origin + url.pathname.replace(UUID, ":id") + (campaign ? `?${campaign}` : ""),
     page_referrer: referrer,
@@ -81,17 +87,94 @@ function setDisabled(id: string, disabled: boolean): void {
   (window as unknown as Record<string, boolean>)[`ga-disable-${id}`] = disabled;
 }
 
-type GaEvent =
+/**
+ * Registro dos eventos: nome → únicos parâmetros que podem sair. O que não está aqui é descartado. Evento ou parâmetro
+ * novo exige a linha em `docs/GOOGLE_ANALYTICS.md` (o teste cobra).
+ */
+export const GA_EVENTS = {
+  page_view: [],
+  sign_up: ["method"],
+  begin_checkout: ["value", "currency", "items"],
+  purchase: ["value", "currency", "transaction_id"],
+  generate_promotion: [],
+  publish_post: [],
+  schedule_post: [],
+  connect_channel: ["channel_type"],
+  connect_marketplace: ["marketplace"],
+  ai_chat_message: [],
+} as const;
+
+type PlanItem = { item_id: string; item_name?: string; item_category: "plano"; price: number };
+
+export type GaEvent =
   | { name: "page_view" }
   | { name: "sign_up"; params: { method: "email" } }
-  | { name: "begin_checkout"; params: { value: number; currency: "BRL" } }
-  | { name: "purchase"; params: { value: number; currency: "BRL"; transaction_id: string } };
+  | { name: "begin_checkout"; params: { value: number; currency: "BRL"; items: PlanItem[] } }
+  | { name: "purchase"; params: { value: number; currency: "BRL"; transaction_id: string } }
+  | { name: "generate_promotion" | "publish_post" | "schedule_post" | "ai_chat_message" }
+  | { name: "connect_channel"; params: { channel_type: string } }
+  | { name: "connect_marketplace"; params: { marketplace: string } };
+
+function safeParams(event: GaEvent): Record<string, unknown> {
+  const allowed: readonly string[] = GA_EVENTS[event.name];
+  return Object.fromEntries(
+    Object.entries("params" in event ? event.params : {}).filter(
+      // "@" barra um e-mail que chegue por engano num campo permitido.
+      ([key, value]) => allowed.includes(key) && !JSON.stringify(value)?.includes("@")
+    )
+  );
+}
+
+/** Um código de enum ("SHOPEE") vira "shopee"; texto livre nunca é repassado. */
+const code = (value: unknown) =>
+  typeof value === "string" && /^[A-Za-z_]{2,30}$/.test(value) ? value.toLowerCase() : "outro";
+
+type Body = Record<string, unknown>;
+
+/** Ações medidas pela resposta de sucesso da API. Do corpo do pedido só se lê o código ou a presença do campo. */
+const API_EVENTS: ReadonlyArray<[string, string, (body: Body) => GaEvent]> = [
+  ["post", "/sales-posts/generate", () => ({ name: "generate_promotion" })],
+  ["post", "/sales-posts/compose", publication],
+  ["post", "/automation/posts", publication],
+  [
+    "post",
+    "/automation/connections",
+    (body) => ({ name: "connect_channel", params: { channel_type: code(body.platform) } }),
+  ],
+  [
+    "post",
+    "/zapi/connections",
+    () => ({ name: "connect_channel", params: { channel_type: "whatsapp" } }),
+  ],
+  [
+    "put",
+    "/marketplace-tags",
+    (body) => ({ name: "connect_marketplace", params: { marketplace: code(body.marketplace) } }),
+  ],
+];
+
+function publication(body: Body): GaEvent {
+  return { name: body.scheduledAt ? "schedule_post" : "publish_post" };
+}
+
+/** Chamado pelo cliente da API a cada sucesso; medir nunca pode quebrar o pedido. */
+export function trackGaRequest(method?: string, url?: string, data?: unknown): void {
+  const found = API_EVENTS.find(([verb, path]) => verb === method && path === url);
+  if (!found || typeof window === "undefined") {
+    return;
+  }
+  try {
+    trackGa(found[2]((typeof data === "string" ? JSON.parse(data) : (data ?? {})) as Body));
+  } catch {
+    // corpo que não é JSON ou storage indisponível: fica sem medir
+  }
+}
 
 export function trackGa(event: GaEvent): void {
   if (!gaAllowed()) {
     return;
   }
-  const params = "params" in event ? event.params : {};
+  const params = safeParams(event);
   const gtm = getGtmId();
   if (gtm) {
     const page = gaPageParams();

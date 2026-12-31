@@ -13,7 +13,11 @@ export const blogCollection = defineCollections({
     title: z.string(),
     description: z.string(),
     date: z.string(),
+    /** Data da última revisão do texto; aparece na página e vira `dateModified`. */
+    updated: z.string().optional(),
     author: z.string().optional(),
+    /** Perguntas mostradas no fim do post; o mesmo texto vira `FAQPage`. */
+    faq: z.array(z.object({ pergunta: z.string(), resposta: z.string() })).optional(),
     published: z.boolean().default(true),
   }),
 });

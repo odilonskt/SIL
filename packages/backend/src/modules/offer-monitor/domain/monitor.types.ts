@@ -92,7 +92,10 @@ export interface OfferFacts {
   marketplace: string;
   title: string;
   price?: number;
+  /** Informado pela loja: serve ao filtro do monitor, nunca ao texto. */
   originalPrice?: number;
+  /** Conferido no histórico próprio (BR-CONT-013): o único "de" que sai no post. */
+  verifiedOriginalPrice?: number;
   currency?: string;
   imageUrl?: string;
 }

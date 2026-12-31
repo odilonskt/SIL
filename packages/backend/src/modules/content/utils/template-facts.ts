@@ -22,13 +22,8 @@ export const AFFILIATE_DISCLOSURE = 'link de afiliado';
 // já filtrado por validade: sem cupom, as variáveis de cupom ficam ausentes
 // (renderTemplate remove a linha inteira, nunca "Cupom : em").
 //
-// `desconto` (issue #194) representaria um desconto VERIFICADO do produto —
-// conceito da issue #184, ainda não implementada. Enquanto #184 não existir,
-// não há fonte de verdade pra "desconto verificado": a chave fica sempre
-// ausente de propósito (nunca calculada a partir de price/originalPrice,
-// que seria um desconto não verificado), e toda linha com {desconto} some
-// do texto renderizado. Não remover este comentário ao implementar #184 sem
-// also revisar esta decisão.
+// `originalPrice` aqui é o preço anterior CONFERIDO no nosso histórico (`PriceHistoryService.verify`, BR-CONT-013).
+// Quem só tem o valor informado pela loja ou digitado no catálogo passa nulo: sem "de" e sem {desconto}.
 export function buildTemplateFacts(
   product: ProductFactsInput,
   extra: { link: string; marketplace: string; coupon?: CouponFactsInput | null },
@@ -45,6 +40,7 @@ export function buildTemplateFacts(
   // Sem ele, a linha de "de/por" some do texto, e o resto continua verdadeiro.
   if (price !== null && originalPrice !== null && originalPrice > price) {
     facts.preco_original = formatBRL(originalPrice);
+    facts.desconto = `${Math.round((1 - price / originalPrice) * 100)}%`;
   }
   if (coupon) {
     if (coupon.code) facts.cupom = coupon.code;

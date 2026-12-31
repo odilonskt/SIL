@@ -1,15 +1,32 @@
 ---
-title: Boas práticas de LGPD ao divulgar produtos
-description: O que considerar sobre dados pessoais ao automatizar campanhas e conectar canais de divulgação.
+title: LGPD para quem divulga ofertas como afiliado
+description: O que fazer com dados pessoais ao divulgar produtos, e o que o SIL guarda.
 date: 2026-09-02
+updated: 2026-12-31
 author: Equipe SIL
 published: true
+faq:
+  - pergunta: "Posso adicionar pessoas a um grupo de ofertas sem pedir?"
+    resposta: "Não é recomendável. O número e o nome são dados pessoais: convide e deixe a pessoa decidir se entra e quando sai."
+  - pergunta: "Preciso avisar que o link é de afiliado?"
+    resposta: "Sim, avise. O SIL inclui o aviso de link de afiliado em todo post."
+  - pergunta: "O SIL identifica quem clicou no meu link?"
+    resposta: "O link entregue é o da loja, e o SIL não conta cliques em publicações novas. O que a loja registra segue a política dela."
 ---
 
-A plataforma foi construída pra coletar só o necessário: suas credenciais de canal (tokens, webhooks) ficam criptografadas no banco, nunca em texto puro, e nunca aparecem de novo depois de salvas — só o necessário pra publicar.
+Quem divulga ofertas trata dados pessoais quando guarda nomes, telefones ou mensagens de outras pessoas. A [Lei Geral de Proteção de Dados (Lei 13.709/2018)](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) pede finalidade clara, só o dado necessário e respeito ao pedido de sair. Este texto é orientação geral, não parecer jurídico.
 
-Métricas de clique e conversão são contadas de forma agregada por link, sem tentar identificar quem clicou. Nunca inflamos métricas artificialmente: cliques, publicações e conversões são contados separadamente, e uma conversão só é registrada quando existe uma fonte confiável pra confirmar isso.
+## Quais cuidados tomar ao divulgar?
 
-Se você usa o bot do Telegram, o vínculo da sua conta ao chat exige um código de uso único (gerado no painel ou mandado por e-mail) — ninguém consegue vincular uma conta que não seja a própria.
+- Divulgue em canais em que as pessoas entraram por vontade própria.
+- Não copie nem guarde contatos de grupos de terceiros.
+- Atenda quem pedir para sair ou para apagar os dados.
+- Não publique print com nome, foto ou telefone de outra pessoa sem autorização.
 
-Ao encerrar uma integração (desconectar um canal, revogar uma chave de API), os dados associados àquela credencial deixam de ser usados imediatamente.
+## O que o SIL guarda das integrações?
+
+As credenciais das integrações ficam criptografadas no banco. Ao desconectar um canal ou revogar uma chave de API, a credencial deixa de ser usada.
+
+## O SIL usa cookies de medição?
+
+Ferramentas de análise de uso só são carregadas depois do seu consentimento, que pode ser retirado em **Privacidade e cookies**. Os detalhes estão na [Política de Privacidade](/privacy).

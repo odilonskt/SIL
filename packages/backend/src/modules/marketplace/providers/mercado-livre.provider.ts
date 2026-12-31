@@ -126,6 +126,7 @@ export class MercadoLivreProvider implements MarketplaceProvider {
 
     return {
       title: item.title,
+      externalId: itemId,
       price: item.price,
       // original_price só vem preenchido quando o produto está com desconto
       // ativo — nunca calculamos/inventamos esse valor, só repassamos o que

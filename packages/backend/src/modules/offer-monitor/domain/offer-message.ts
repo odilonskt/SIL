@@ -21,14 +21,15 @@ function truncateTitle(title: string): string {
   return clean.length > TITLE_MAX ? `${clean.slice(0, TITLE_MAX - 1).trimEnd()}…` : clean;
 }
 
-export function composeOfferText(facts: OfferFacts, link: string, discount: number | null): string {
+export function composeOfferText(facts: OfferFacts, link: string): string {
   const lines = [truncateTitle(facts.title)];
   const currency = facts.currency ?? 'BRL';
   if (facts.price !== undefined && facts.price > 0) {
     const price = `Por ${formatMoney(facts.price, currency)}`;
+    const reference = facts.verifiedOriginalPrice;
     const original =
-      discount !== null && facts.originalPrice !== undefined
-        ? ` (de ${formatMoney(facts.originalPrice, currency)}, -${discount}%)`
+      reference !== undefined && reference > facts.price
+        ? ` (de ${formatMoney(reference, currency)}, -${Math.round((1 - facts.price / reference) * 100)}%)`
         : '';
     lines.push(`${price}${original}`);
   }

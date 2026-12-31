@@ -78,7 +78,7 @@ export class OfferPublishingService {
 
     const { salesPostId } = await this.publisher.publish(monitor.userId, {
       destinationConnectionId: monitor.destinationConnectionId,
-      text: composeOfferText(lookup.facts, link.shortUrl, evaluation.discountPct),
+      text: composeOfferText(lookup.facts, link.shortUrl),
       imageUrl: lookup.facts.imageUrl,
       affiliateLinkId: link.affiliateLinkId,
     });

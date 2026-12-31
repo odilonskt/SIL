@@ -1,5 +1,6 @@
 /* eslint-disable sonarjs/todo-tag -- TODO #855 marca onde o endpoint real do chat entra */
 import { API_BASE_URL } from "@/lib/api";
+import { trackGa } from "@/lib/ga";
 
 import {
   chatAccessSchema,
@@ -194,6 +195,7 @@ export const httpClient: ChatClient = {
       };
       return;
     }
+    trackGa({ name: "ai_chat_message" });
     const id = res.headers.get(CONVERSATION_HEADER);
     if (id && UUID.test(id)) {
       conversationId = id;

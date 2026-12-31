@@ -102,6 +102,10 @@ Por instância do backend. Total de conexões no Postgres = instâncias x `DATAB
 | `MONITOR_MAX_SOURCE_GROUPS` | Grupos de origem por monitor (1 a 20). Ver `docs/MIGRACAO_MONITOR.md` | `3` |
 | `MONITOR_MAX_SCAN_URLS` | Páginas de listagem por monitor (1 a 50). Ver `docs/MIGRACAO_MONITOR.md` | `5` |
 | `MONITOR_OFFER_RETENTION_DAYS` | Retenção das ofertas do monitor (1 a 365 dias); só URL e hash, nunca texto de terceiros. Ver `docs/MIGRACAO_MONITOR.md` | `30` |
+| `PRICE_HISTORY_WINDOW_DAYS` | Janela da mediana do desconto verificado (7 a 365 dias) | `30` |
+| `PRICE_HISTORY_MIN_DAYS` | Tempo mínimo de preço observado para haver desconto (1 a 90 dias) | `7` |
+| `PRICE_DISCOUNT_MIN_MARGIN_PERCENT` | Queda mínima abaixo da mediana (1 a 50%) | `5` |
+| `PRICE_HISTORY_RETENTION_DAYS` | Retenção do histórico de preço (30 a 1095 dias) | `365` |
 | `SCAN_MIN_INTERVAL_MINUTES` | Intervalo mínimo entre duas leituras da mesma página de listagem (5 a 1440 min). Ver `docs/MIGRACAO_MONITOR.md` | `15` |
 | `SCAN_HOST_MIN_GAP_SECONDS` | Intervalo mínimo entre duas leituras do mesmo site, de qualquer usuário (10 a 3600 s). Ver `docs/MIGRACAO_MONITOR.md` | `60` |
 | `SCAN_MAX_BYTES` | Tamanho máximo da resposta do scanner (10000 a 10000000 bytes). Ver `docs/MIGRACAO_MONITOR.md` | `2000000` |

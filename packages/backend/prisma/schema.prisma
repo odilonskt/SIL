@@ -172,6 +172,22 @@ model Product {
   @@index([suggestedByUserId])
 }
 
+// Preço visto na API oficial (BR-CONT-013): só ele sustenta um desconto. Dado público da loja, sem vínculo com usuário.
+model ProductPriceSnapshot {
+  id            String      @id @default(uuid())
+  marketplace   Marketplace
+  externalId    String
+  price         Float
+  originalPrice Float?
+  currency      String
+  capturedAt    DateTime    @default(now())
+  // Preço igual não cria linha: só avança isto.
+  lastSeenAt    DateTime    @default(now())
+
+  @@index([marketplace, externalId, lastSeenAt])
+  @@index([lastSeenAt])
+}
+
 model Category {
   id        String    @id @default(uuid())
   name      String    @unique

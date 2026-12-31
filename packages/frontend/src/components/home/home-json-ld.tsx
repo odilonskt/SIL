@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
-import { softwareApplication } from "@/lib/structured-data";
+import { faqPage, softwareApplication } from "@/lib/structured-data";
 
 import { FAQ_ITEMS } from "./faq-section";
 
@@ -28,15 +28,12 @@ export async function HomeJsonLd() {
       name: SITE_NAME,
       url: absoluteUrl("/"),
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: FAQ_ITEMS.map(({ key }) => ({
-        "@type": "Question",
-        name: t(`${key}.question`),
-        acceptedAnswer: { "@type": "Answer", text: t(`${key}.answer`) },
-      })),
-    },
+    faqPage(
+      FAQ_ITEMS.map(({ key }) => ({
+        pergunta: t(`${key}.question`),
+        resposta: t(`${key}.answer`),
+      }))
+    ),
     // Mesma descrição do parágrafo do hero, que fica visível logo abaixo do h1.
     softwareApplication({ name: nav("brand"), description: hero("description") }),
   ];

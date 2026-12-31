@@ -328,10 +328,17 @@ describe('AiContentService', () => {
       );
     });
 
-    it('preço e preço original verdadeiros passam na validação', async () => {
-      mockCreate.mockResolvedValue(textResponse('De R$ 99,90 por R$ 89,90!'));
+    it('preço atual verdadeiro passa na validação', async () => {
+      mockCreate.mockResolvedValue(textResponse('Por R$ 89,90!'));
       const result = await service.generateCopyVariations('u1', baseDto());
       expect(result.variations).toHaveLength(1);
+    });
+
+    it('o preço anterior do catálogo não é conferido: texto com "de" é rejeitado (BR-CONT-013)', async () => {
+      mockCreate.mockResolvedValue(textResponse('De R$ 99,90 por R$ 89,90!'));
+      await expect(service.generateCopyVariations('u1', baseDto())).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('link que não é o afiliado do sistema é rejeitado', async () => {
@@ -356,12 +363,12 @@ describe('AiContentService', () => {
 
     it('2 variações, uma com valor inventado e outra correta: só a correta sobrevive', async () => {
       mockCreate
-        .mockResolvedValueOnce(textResponse('De R$ 99,90 por R$ 89,90!')) // variação 1: válida
+        .mockResolvedValueOnce(textResponse('Por R$ 89,90!')) // variação 1: válida
         .mockResolvedValueOnce(textResponse('Por apenas R$ 1,00 hoje!')) // variação 2 tentativa 1: inválida
         .mockResolvedValueOnce(textResponse('Por apenas R$ 2,00 hoje!')); // variação 2 tentativa 2: inválida
 
       const result = await service.generateCopyVariations('u1', baseDto({ variations: 2 }));
-      expect(result.variations).toEqual(['De R$ 99,90 por R$ 89,90!']);
+      expect(result.variations).toEqual(['Por R$ 89,90!']);
       expect(result.discardedCount).toBe(1);
     });
   });
@@ -370,21 +377,21 @@ describe('AiContentService', () => {
     it('primeira tentativa falha, segunda passa: resultado tem a variação da 2ª tentativa; provedor chamado 2x', async () => {
       mockCreate
         .mockResolvedValueOnce(textResponse('R$ 1,00 inventado'))
-        .mockResolvedValueOnce(textResponse('De R$ 99,90 por R$ 89,90, confira!'));
+        .mockResolvedValueOnce(textResponse('Por R$ 89,90, confira!'));
 
       const result = await service.generateCopyVariations('u1', baseDto());
       expect(mockCreate).toHaveBeenCalledTimes(2);
-      expect(result.variations).toEqual(['De R$ 99,90 por R$ 89,90, confira!']);
+      expect(result.variations).toEqual(['Por R$ 89,90, confira!']);
     });
 
     it('duas tentativas falham: provedor chamado exatamente 2x pra essa variação, que nunca aparece no resultado', async () => {
       mockCreate
-        .mockResolvedValueOnce(textResponse('De R$ 99,90 por R$ 89,90!')) // variação 1: válida, não conta na asserção de tentativas
+        .mockResolvedValueOnce(textResponse('Por R$ 89,90!')) // variação 1: válida, não conta na asserção de tentativas
         .mockResolvedValueOnce(textResponse('R$ 1,00 inventado sempre'))
         .mockResolvedValueOnce(textResponse('R$ 1,00 inventado sempre'));
       const result = await service.generateCopyVariations('u1', baseDto({ variations: 2 }));
       expect(mockCreate).toHaveBeenCalledTimes(3);
-      expect(result.variations).toEqual(['De R$ 99,90 por R$ 89,90!']);
+      expect(result.variations).toEqual(['Por R$ 89,90!']);
       expect(result.discardedCount).toBe(1);
     });
 
@@ -397,12 +404,12 @@ describe('AiContentService', () => {
 
     it('2 variações, 1 passa e 1 falha duas vezes: resultado tem só a válida e sinaliza o descarte', async () => {
       mockCreate
-        .mockResolvedValueOnce(textResponse('De R$ 99,90 por R$ 89,90!')) // variação 1: válida de primeira
+        .mockResolvedValueOnce(textResponse('Por R$ 89,90!')) // variação 1: válida de primeira
         .mockResolvedValueOnce(textResponse('R$ 1,00 inventado')) // variação 2 tentativa 1: inválida
         .mockResolvedValueOnce(textResponse('R$ 2,00 inventado')); // variação 2 tentativa 2: inválida
 
       const result = await service.generateCopyVariations('u1', baseDto({ variations: 2 }));
-      expect(result.variations).toEqual(['De R$ 99,90 por R$ 89,90!']);
+      expect(result.variations).toEqual(['Por R$ 89,90!']);
       expect(result.discardedCount).toBe(1);
     });
   });
@@ -467,7 +474,7 @@ describe('AiContentService', () => {
 
     it('uso é registrado com tokens de entrada/saída, canal e resultado', async () => {
       mockCreate.mockResolvedValue(
-        textResponse('De R$ 99,90 por R$ 89,90!', { input_tokens: 42, output_tokens: 17 }),
+        textResponse('Por R$ 89,90!', { input_tokens: 42, output_tokens: 17 }),
       );
       await service.generateCopyVariations(
         'u1',

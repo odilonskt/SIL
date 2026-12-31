@@ -1,15 +1,35 @@
 ---
-title: Automatize publicações em várias redes sociais
-description: Conecte Telegram, Discord, WhatsApp e outras redes pra divulgar automaticamente, sem repetir o trabalho em cada canal.
+title: Como automatizar a divulgação de ofertas em vários canais
+description: Conecte os canais uma vez e use campanhas com modelo, intervalo e aprovação.
 date: 2026-08-18
+updated: 2026-12-31
 author: Equipe SIL
 published: true
+faq:
+  - pergunta: "Dá para aprovar cada post antes de sair?"
+    resposta: "Sim. No modo semiautomático cada publicação fica como rascunho até você aprovar."
+  - pergunta: "O SIL envia mensagem em massa para pessoas?"
+    resposta: "Não. A publicação vai para os canais que você conectou, dentro dos limites de cada um."
+  - pergunta: "Toda publicação avisa que é link de afiliado?"
+    resposta: "Sim. O aviso de link de afiliado entra em todo post."
+  - pergunta: "Preciso de um plano pago para publicar?"
+    resposta: "Publicar e automatizar dependem de um plano com automação. Confira o que cada plano inclui na página de preços."
 ---
 
-Cada canal (Telegram, Discord, WhatsApp, Instagram, X, Postiz, WeChat, Weibo, VK, LINE, Notion...) é conectado uma vez em Automações → Canais, informando as credenciais que aquele canal exige — token de bot, webhook, chave de API etc.
+Para automatizar a divulgação no SIL, conecte cada canal uma vez e crie uma campanha, que define os produtos, o modelo de texto, o intervalo e a forma de aprovação. Depois disso, a publicação segue a regra da campanha, sem repetir o trabalho em cada canal.
 
-Depois de conectado, um canal pode ser usado em quantas campanhas você quiser. Uma campanha define quais produtos divulgar, qual template de conteúdo usar, o intervalo entre publicações e o modo de aprovação (automático, semi-automático ou só publicação manual).
+## Como conectar os canais?
 
-No modo semi-automático, cada publicação gerada fica como rascunho até você aprovar — útil enquanto você ainda está calibrando o template de conteúdo.
+Telegram e Discord são conectados pelo bot do SIL, em **Bots**, sem informar credencial. Outros canais, como Instagram, são conectados em **Automações**, com a credencial que cada um exige.
 
-Quer publicar em várias redes que o Postiz já suporta (LinkedIn, Facebook, YouTube, Reddit, Pinterest, Threads, Bluesky, Mastodon e outras) sem criar uma integração pra cada uma? Conecte o Postiz uma vez por rede (um Integration ID por canal) e use cada conexão numa campanha, do mesmo jeito que qualquer outro canal.
+## O que uma campanha define?
+
+Uma campanha define quais produtos divulgar, qual modelo de texto usar, em qual canal, com que intervalo e com que aprovação: automática, semiautomática ou só publicação manual.
+
+## O que é conferido antes de publicar?
+
+Antes de cada execução, o SIL confere se a conta está ativa, se a assinatura vale, se o canal está autorizado e se o limite do plano não foi atingido. Fora disso, nada é publicado.
+
+## E o WhatsApp?
+
+No envio assistido, o SIL monta o texto e abre o WhatsApp com a mensagem pronta; quem envia é você. As outras opções e os riscos estão na [documentação de canais](/docs/canais-sociais).
