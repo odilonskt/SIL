@@ -225,6 +225,7 @@
       "more": "Conta e ajuda"
     },
     "navItems": {
+      "mcp": "MCP",
       "monitor": "Monitor de ofertas",
       "dashboard": "Visão geral",
       "products": "Produtos",
@@ -891,25 +892,20 @@
   },
   "Pricing": {
     "title": "Planos",
-    "description": "Compare o que cada plano inclui. Valores e limites vêm direto da nossa API.",
+    "description": "Compare o que cada plano inclui.",
     "currencyNote": "Valores em reais (BRL), cobrados em reais.",
     "cycleLabel": "Ciclo de cobrança",
     "monthly": "Mensal",
     "yearly": "Anual",
     "recommended": "Recomendado",
-    "ctaPaid": "Assinar",
     "free": "Grátis",
     "perMonth": "/mês",
     "perYear": "/ano",
-    "feature": "Recurso",
-    "caption": "Comparação de recursos por plano",
     "linksPerMonth": "Links por mês",
     "publicationsPerMonth": "Publicações por mês",
     "aiGenerationsPerMonth": "Gerações de IA por mês",
     "api": "Acesso à API",
     "automaticMode": "Modo automático",
-    "marketplaces": "Marketplaces",
-    "marketplacesValue": "Os que têm integração oficial",
     "included": "Incluído",
     "notIncluded": "Não incluído",
     "unlimited": "Ilimitado",
@@ -923,7 +919,14 @@
       "BUSINESS": "Agência",
       "ENTERPRISE": "Enterprise"
     },
-    "savings": "Economize {percent}% no anual"
+    "savings": "Economize {percent}% no anual",
+    "yearlyWithSavings": "Anual (até -{percent}%)",
+    "byFeatures": "Por recursos",
+    "byGroups": "Por grupos de WhatsApp",
+    "planName": "Plano {name}",
+    "activeGroups": "{count, plural, one {# grupo ativo} other {# grupos ativos}}",
+    "choose": "Escolher {name}",
+    "marketplacesNote": "Todos os planos usam os marketplaces que têm integração oficial."
   },
   "Pending": {
     "status": "Ainda não disponível",
@@ -1179,6 +1182,7 @@
     "description": "Gere links oficiais de afiliado dos principais marketplaces, monte campanhas com filtros reais de oferta, publique automaticamente nos seus canais e veja os resultados no painel de cada loja."
   },
   "PageTitles": {
+    "mcp": "Conexões do MCP",
     "monitor": "Monitor de ofertas",
     "dashboard": "Visão geral",
     "products": "Produtos",
@@ -1200,6 +1204,7 @@
     "canvas": "Canvas"
   },
   "PageDescriptions": {
+    "mcp": "Conecte seu assistente de IA aos seus produtos, links e métricas",
     "monitor": "Acompanhe fontes de ofertas e publique nos seus canais",
     "analytics": "Cliques dos links curtos do SIL já publicados. Nos links novos, veja os cliques no painel da loja",
     "automations": "Configure a divulgação automática de links de afiliado no Telegram e no Discord",
@@ -1219,7 +1224,7 @@
   },
   "GettingStarted": {
     "title": "Primeiros passos",
-    "subtitle": "Três passos curtos para sua primeira promoção.",
+    "subtitle": "Cinco passos curtos até sua primeira promoção.",
     "dismiss": "Dispensar",
     "progress": "{done} de {total} passos feitos",
     "done": "Feito",
@@ -1230,10 +1235,20 @@
       "hint": "Cadastre seu ID em pelo menos uma loja para seus links serem seus.",
       "cta": "Configurar ID"
     },
+    "plan": {
+      "title": "Escolha seu plano",
+      "hint": "Canais conectados e IA dependem do plano.",
+      "cta": "Ver planos"
+    },
+    "ai": {
+      "title": "Conecte sua IA",
+      "hint": "Ligue o seu assistente pelo MCP para pesquisar e divulgar.",
+      "cta": "Conectar IA"
+    },
     "channel": {
-      "title": "Conecte um canal",
-      "hint": "Ligue Telegram, Discord ou WhatsApp para publicar por lá.",
-      "cta": "Conectar canal"
+      "title": "Conecte seus bots",
+      "hint": "Use os bots do SIL no Telegram e no Discord, ou o seu número no WhatsApp.",
+      "cta": "Conectar bots"
     },
     "promotion": {
       "title": "Cole um link e gere sua primeira promoção",
@@ -2290,5 +2305,66 @@
     "failed": "Recusados",
     "expired": "Expirados",
     "refundedNote": "Pedidos criados também incluem os reembolsados."
+    },
+  "Mcp": {
+    "description": "Deixe seu assistente de IA consultar produtos, links e métricas e, se você permitir, criar ou publicar posts.",
+    "search": "Buscar integração",
+    "filtersLabel": "Filtrar integrações",
+    "filters": {
+      "all": "Todos",
+      "assistant": "Assistentes de IA",
+      "channel": "Canais",
+      "connected": "Conectados"
+    },
+    "count": "{count, plural, one {# integração} other {# integrações}}",
+    "empty": "Nada encontrado. Mude a busca ou o filtro.",
+    "clear": "Limpar busca e filtros",
+    "channel": "Canal",
+    "connected": "Conectado",
+    "available": "Disponível",
+    "connect": "Conectar",
+    "manage": "Gerenciar",
+    "details": "Ver",
+    "otherClient": "Outro cliente MCP",
+    "signIn": "Você precisa estar logado para ver as conexões.",
+    "loadError": "Não foi possível ler suas chaves de API.",
+    "retry": "Tentar novamente",
+    "close": "Fechar",
+    "assistantHint": "“Conectado” quer dizer que a chave com o nome deste cliente já foi usada.",
+    "channelHint": "{name} é um canal de publicação. Ele não se conecta pelo MCP.",
+    "openChannel": "Abrir {name}",
+    "requirements": "Precisa de Node 18 ou mais novo, um plano com acesso à API e o código do projeto no seu computador.",
+    "stepKey": "Gere uma chave só para esta conexão",
+    "stepKeyBody": "Crie uma chave de API chamada “{name}” e escolha o que ela pode fazer: só ler, criar rascunhos ou publicar. Ela aparece uma única vez.",
+    "openCredentials": "Abrir Credenciais",
+    "stepBuild": "Compile o servidor",
+    "atRoot": "Terminal, na raiz do projeto",
+    "stepRegister": "Registre no seu cliente",
+    "plainTextWarning": "A chave fica em texto puro nesse arquivo. Revogue-a se o arquivo for compartilhado.",
+    "stepTest": "Teste a conexão",
+    "stepTestBody": "Reinicie o cliente, pergunte “Quais são meus links de afiliado?” e verifique aqui.",
+    "test": "Testar conexão",
+    "testing": "Verificando…",
+    "testNoKey": "Nenhuma chave ativa chamada “{name}”. Crie-a em Credenciais.",
+    "testUnused": "A chave “{name}” ainda não foi usada. Reinicie o cliente, faça uma pergunta e teste de novo.",
+    "testUsed": "A chave “{name}” foi usada pela última vez em {date}.",
+    "testError": "Não foi possível verificar a conexão.",
+    "copy": "Copiar",
+    "copied": "Copiado!",
+    "copyFailed": "Não foi possível copiar. Selecione o texto.",
+    "toolsTitle": "O que o assistente consegue fazer",
+    "tools": {
+      "products": "Produtos aprovados do catálogo",
+      "product": "Detalhe de um produto",
+      "links": "Seus links de afiliado",
+      "overview": "Totais de links, cliques e campanhas",
+      "marketplaces": "Cliques por loja",
+      "topProducts": "Produtos mais clicados",
+      "linkPerformance": "Cliques por link",
+      "channels": "Ver seus canais",
+      "draft": "Criar rascunho para você aprovar",
+      "publish": "Publicar sem aprovação (só com permissão na chave)"
+    },
+    "fullDocs": "Ver a documentação completa"
   }
 }

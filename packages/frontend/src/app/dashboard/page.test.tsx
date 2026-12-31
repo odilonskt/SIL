@@ -36,6 +36,8 @@ jest.mock("recharts", () => {
   };
 });
 jest.mock("@/lib/api", () => ({
+  __esModule: true,
+  default: { get: jest.fn() },
   getUserStats: jest.fn(),
   getClicksByMarketplace: jest.fn(),
   getTopProducts: jest.fn(),
@@ -70,6 +72,9 @@ beforeEach(() => {
     failed: 0,
   });
   api.getSalesPosts.mockResolvedValue([]);
+  // Chaves de API: o passo "Conecte sua IA" do guia.
+
+  jest.mocked(api.default.get).mockResolvedValue({ data: [] });
   api.getMySubscription.mockResolvedValue({ subscription: null, payments: [] });
   api.getPlans.mockResolvedValue([]);
   listConnections.mockResolvedValue([]);

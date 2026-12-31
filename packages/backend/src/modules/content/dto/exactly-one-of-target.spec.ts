@@ -3,6 +3,28 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { PreviewContentTemplateDto } from './preview-content-template.dto';
 import { CreateChannelSignatureDto } from './create-channel-signature.dto';
+import { AutoCopyDto } from './auto-copy.dto';
+
+// Mesmas opções do ValidationPipe global (main.ts): campo sem decorador é recusado.
+describe.each([
+  ['PreviewContentTemplateDto', PreviewContentTemplateDto, { templateId: true }],
+  ['CreateChannelSignatureDto', CreateChannelSignatureDto, { body: false }],
+  ['AutoCopyDto', AutoCopyDto, { affiliateLinkId: true }],
+] as const)('%s: só com `platform`', (_name, Dto, required) => {
+  it('é aceito pelo ValidationPipe global', () => {
+    const base = Object.fromEntries(
+      Object.entries(required).map(([field, isId]) => [
+        field,
+        isId ? '69177134-c7b7-40f7-94be-0f867623a68d' : 'oi',
+      ]),
+    );
+    const errors = validateSync(
+      plainToInstance(Dto as new () => object, { ...base, platform: 'TELEGRAM' }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors).toEqual([]);
+  });
+});
 
 /**
  * QA regression (validar-templates-de-conteudo): the "exactly one of

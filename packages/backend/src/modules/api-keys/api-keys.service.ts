@@ -7,6 +7,7 @@ const KEY_SUMMARY_SELECT = {
   id: true,
   name: true,
   keyPrefix: true,
+  writeAccess: true,
   lastUsedAt: true,
   requestsCount: true,
   expiresAt: true,
@@ -25,6 +26,7 @@ export class ApiKeysService {
       data: {
         userId,
         name: dto.name,
+        writeAccess: dto.writeAccess ?? 'NONE',
         keyPrefix,
         keyHash,
         expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,

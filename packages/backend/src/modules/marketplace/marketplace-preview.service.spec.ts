@@ -44,6 +44,18 @@ function build() {
 }
 
 describe('MarketplacePreviewService (#79, #209)', () => {
+  it.each(['http://http2.mlstatic.com/a.jpg', '//http2.mlstatic.com/a.jpg'])(
+    'devolve a imagem da loja em https: %s',
+    async (imageUrl) => {
+      const { service, validateProductUrl } = build();
+      validateProductUrl.mockResolvedValue({ ...DATA, imageUrl });
+
+      await expect(service.preview('u1', ML, URL1)).resolves.toMatchObject({
+        imageUrl: 'https://http2.mlstatic.com/a.jpg',
+      });
+    },
+  );
+
   it('passa ao provider a credencial do próprio usuário (BR-MKT-002)', async () => {
     const { service, validateProductUrl, tags } = build();
     await service.preview('u1', ML, URL1);

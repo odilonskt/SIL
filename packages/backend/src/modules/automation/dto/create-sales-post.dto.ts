@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
   MaxLength,
 } from 'class-validator';
@@ -22,8 +23,9 @@ export class CreateSalesPostDto {
   @MaxLength(MESSAGE_MAX_LENGTH)
   message: string;
 
+  // Sai no feed público e vai para os canais: só https (igual à imagem de produto).
   @IsOptional()
-  @IsString()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
   @MaxLength(IMAGE_URL_MAX_LENGTH)
   imageUrl?: string;
 

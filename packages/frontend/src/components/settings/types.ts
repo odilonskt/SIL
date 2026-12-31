@@ -1,7 +1,10 @@
+export type ApiKeyWriteAccess = "NONE" | "DRAFT" | "PUBLISH";
+
 export interface ApiKey {
   id: string;
   name: string;
   keyPrefix: string;
+  writeAccess?: ApiKeyWriteAccess;
   lastUsedAt: string | null;
   requestsCount: number;
   expiresAt: string | null;
@@ -82,6 +85,10 @@ export interface Plan {
   /** Opcionais: a matriz de preços só mostra a linha quando o backend os expõe (#291). */
   maxAiGenerationsPerMonth?: number | null;
   automaticModeEnabled?: boolean;
+  /** Calculados pelo back-end em GET /payments/plans. */
+  recommended?: boolean;
+  yearlySavingsPercent?: number | null;
+  activeGroups?: number | null;
 }
 
 export interface CurrentSubscription {

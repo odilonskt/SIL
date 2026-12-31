@@ -31,6 +31,7 @@ interface FakeKey {
   revokedAt: Date | null;
   expiresAt: Date | null;
   user: {
+    isActive: boolean;
     subscription: {
       status: string;
       plan: { apiEnabled: boolean; maxApiRequestsPerMonth: number | null };
@@ -46,7 +47,7 @@ function fakeKey(id: string, overrides: Partial<FakeKey> = {}): FakeKey {
     userId: `owner-of-${id}`,
     revokedAt: null,
     expiresAt: null,
-    user: { subscription: ACTIVE_PLAN },
+    user: { isActive: true, subscription: ACTIVE_PLAN },
     ...overrides,
   };
 }
@@ -69,14 +70,16 @@ const KEYS: Record<string, FakeKey> = {
   [hashApiKey(RAW.expired)]: fakeKey('expired', { expiresAt: new Date('2020-01-01') }),
   [hashApiKey(RAW.noApiPlan)]: fakeKey('noapi', {
     user: {
+      isActive: true,
       subscription: { status: 'ACTIVE', plan: { apiEnabled: false, maxApiRequestsPerMonth: null } },
     },
   }),
   [hashApiKey(RAW.inactiveSub)]: fakeKey('inactive', {
-    user: { subscription: { ...ACTIVE_PLAN, status: 'CANCELED' } },
+    user: { isActive: true, subscription: { ...ACTIVE_PLAN, status: 'CANCELED' } },
   }),
   [hashApiKey(RAW.quotaExhausted)]: fakeKey('quota', {
     user: {
+      isActive: true,
       subscription: { status: 'ACTIVE', plan: { apiEnabled: true, maxApiRequestsPerMonth: 5 } },
     },
   }),

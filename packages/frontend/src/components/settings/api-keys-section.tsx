@@ -15,13 +15,20 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
-import type { ApiKey, CreatedApiKey } from "./types";
+import type { ApiKey, ApiKeyWriteAccess, CreatedApiKey } from "./types";
+
+const WRITE_OPTIONS: ReadonlyArray<{ value: ApiKeyWriteAccess; label: string; badge?: string }> = [
+  { value: "NONE", label: "Só ler produtos, links e métricas" },
+  { value: "DRAFT", label: "Ler e criar rascunhos, que você aprova", badge: "Cria rascunhos" },
+  { value: "PUBLISH", label: "Ler e publicar sem aprovação", badge: "Publica sozinha" },
+];
 
 export function ApiKeysSection() {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
+  const [writeAccess, setWriteAccess] = useState<ApiKeyWriteAccess>("NONE");
   const [isCreating, setIsCreating] = useState(false);
   const [justCreated, setJustCreated] = useState<CreatedApiKey | null>(null);
   const [copied, setCopied] = useState(false);
@@ -55,9 +62,13 @@ export function ApiKeysSection() {
     setError("");
     setCopied(false);
     try {
-      const response = await api.post<CreatedApiKey>("/api-keys", { name: name.trim() });
+      const response = await api.post<CreatedApiKey>("/api-keys", {
+        name: name.trim(),
+        writeAccess,
+      });
       setJustCreated(response.data);
       setName("");
+      setWriteAccess("NONE");
       await loadKeys();
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao criar a chave de API"));
@@ -104,6 +115,7 @@ export function ApiKeysSection() {
     return (
       <ul className="divide-y divide-border rounded-md border">
         {keys.map((key) => {
+          const badge = WRITE_OPTIONS.find((option) => option.value === key.writeAccess)?.badge;
           const isRevoked = Boolean(key.revokedAt);
           const isExpired = key.expiresAt ? new Date(key.expiresAt) < new Date() : false;
           return (
@@ -115,6 +127,7 @@ export function ApiKeysSection() {
                 <div className="flex flex-wrap items-center gap-2">
                   <KeyRound className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                   <span className="font-medium">{key.name}</span>
+                  {badge && <Badge variant="secondary">{badge}</Badge>}
                   {isRevoked && <Badge variant="destructive">Revogada</Badge>}
                   {!isRevoked && isExpired && <Badge variant="outline">Expirada</Badge>}
                 </div>
@@ -195,6 +208,31 @@ export function ApiKeysSection() {
             {isCreating ? "Criando..." : "Criar chave"}
           </Button>
         </div>
+
+        <fieldset className="space-y-1" disabled={isCreating}>
+          <legend className="mb-1 text-sm font-medium">O que essa chave pode fazer</legend>
+          {WRITE_OPTIONS.map((option) => (
+            <label key={option.value} className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="writeAccess"
+                value={option.value}
+                checked={writeAccess === option.value}
+                onChange={() => setWriteAccess(option.value)}
+                className="size-4 accent-primary"
+              />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
+        {writeAccess === "PUBLISH" && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              A IA vai enviar mensagens para os seus canais sem você conferir, e não dá para
+              desfazer. Um texto escondido na descrição de um produto pode tentar induzir isso.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {renderKeysList()}
       </CardContent>

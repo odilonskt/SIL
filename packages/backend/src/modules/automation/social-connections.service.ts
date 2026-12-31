@@ -111,6 +111,8 @@ export class SocialConnectionsService {
     chatId: string,
     label: string,
   ): Promise<{ id: string; alreadyConnected: boolean }> {
+    // O bot não passa pela sessão: conta desativada é barrada aqui (BR-USER-004).
+    await this.planAccess.assertUserActive(userId);
     await this.planAccess.assertCanUsePlatform(userId, platform);
     const credential = this.credentialCrypto.encrypt(
       JSON.stringify({ viaPlatformBot: true, chatId }),

@@ -57,6 +57,7 @@ const FULL_USER = {
   profile: null,
   twoFactorEnabled: false,
   emailVerifiedAt: new Date(),
+  isActive: true,
 };
 
 describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha', () => {
@@ -143,7 +144,11 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
 
     it('provedor não verificado nunca vincula, mesmo com a conta local verificada', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: new Date() });
+      prisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        emailVerifiedAt: new Date(),
+        isActive: true,
+      });
 
       await expect(service.oauthLogin(unverifiedProfile())).rejects.toThrow(UnauthorizedException);
 
@@ -154,7 +159,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
     it('vínculo permitido quando o provedor afirma verificação e a conta local já foi verificada', async () => {
       prisma.oAuthAccount.findUnique.mockResolvedValue(null);
       prisma.user.findUnique
-        .mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: new Date() })
+        .mockResolvedValueOnce({ id: 'user-1', emailVerifiedAt: new Date(), isActive: true })
         .mockResolvedValueOnce(FULL_USER);
       prisma.oAuthAccount.create.mockResolvedValue({});
 
@@ -251,7 +256,7 @@ describe('AuthService — vínculo OAuth, 2FA no login social e reset de senha',
         userId: 'user-1',
         expiresAt: new Date(Date.now() + 60_000),
         usedAt: null,
-        user: { emailVerifiedAt },
+        user: { emailVerifiedAt, isActive: true },
       });
     }
 

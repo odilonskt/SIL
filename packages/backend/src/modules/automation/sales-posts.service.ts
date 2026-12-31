@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { activeCouponWhere } from '../coupons/coupon-validity';
-import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  PlanAccessService,
+  PLATFORM_NOT_IN_PLAN_MESSAGE,
+} from '../shared/plan-access/plan-access.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -133,9 +136,6 @@ const CLAIM_TTL_MS = 5 * 60 * 1000;
 const DISPATCH_BATCH_SIZE = 5;
 
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
-
-// Motivo gravado no alvo quando o plano do dono não inclui a plataforma da conexão (mensagem fixa).
-const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
 
 // Motivo gravado no alvo quando link, aviso e assinatura sozinhos já passam do limite do canal (nada é enviado cortado).
 const TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE = 'Texto acima do limite de caracteres do canal';
@@ -282,7 +282,7 @@ export class SalesPostsService {
    * sempre, sem nenhum job para enviá-lo (#60). Fecha como FAILED, com o motivo, e devolve um erro claro: o
    * usuário vê que não saiu e pode tentar de novo. O erro original só vai para o log.
    */
-  private async enqueueOrFail(salesPostId: string, runAt?: Date): Promise<void> {
+  async enqueueOrFail(salesPostId: string, runAt?: Date): Promise<void> {
     try {
       await (runAt
         ? this.dispatchQueue.enqueue(salesPostId, runAt)
@@ -486,7 +486,7 @@ export class SalesPostsService {
         userId,
         isActive: true,
       },
-      select: { id: true },
+      select: { id: true, label: true },
     });
 
     if (usableConnections.length !== salesPost.targets.length) {
@@ -499,7 +499,13 @@ export class SalesPostsService {
 
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
-    await this.leaveDraft(userId, id, 'SCHEDULED');
+    // Rascunho criado por chave de API (MCP): aprovar em lote não pode furar o intervalo nem o teto do canal.
+    await this.leaveDraft(
+      userId,
+      id,
+      'SCHEDULED',
+      salesPost.apiKeyId ? usableConnections : undefined,
+    );
 
     await this.enqueueOrFail(id);
 
@@ -738,6 +744,7 @@ export class SalesPostsService {
         imageUrl: true,
         status: true,
         affiliateLinkId: true,
+        apiKeyId: true,
         targets: { select: { connectionId: true, message: true } },
       },
     });
@@ -761,16 +768,36 @@ export class SalesPostsService {
     userId: string,
     id: string,
     next: 'SCHEDULED' | 'CANCELED',
+    pacedTargets?: { id: string; label: string }[],
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // Só no rascunho de IA: o horário do envio, e não o da criação, é o que ocupa o canal nas próximas checagens.
+      let sendAt: Date | undefined;
       if (next === 'SCHEDULED') {
         // A cota é consumida ao sair de DRAFT (#63): contada sob a trava do usuário, na transação da transição.
         await lockUserPublishing(tx, userId);
         await this.planAccess.assertCanPublish(userId, tx);
+        if (pacedTargets) {
+          const when = new Date();
+          sendAt = when;
+          const pacing = await this.planAccess.getChannelPacing(userId);
+          await this.publishGuard.assertCadence(tx, {
+            userId,
+            targets: pacedTargets,
+            when,
+            minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+          });
+          await this.publishGuard.assertDailyCap(tx, {
+            userId,
+            targets: pacedTargets,
+            when,
+            maxPostsPerDay: pacing.maxPostsPerDay,
+          });
+        }
       }
       const { count } = await tx.salesPost.updateMany({
         where: { id, userId, status: 'DRAFT' },
-        data: { status: next },
+        data: { status: next, ...(sendAt && { scheduledAt: sendAt }) },
       });
       if (count !== 1) {
         throw new NotFoundException(POST_ALREADY_HANDLED_MESSAGE);
@@ -855,6 +882,7 @@ export class SalesPostsService {
         message: true,
         imageUrl: true,
         affiliateLinkId: true,
+        user: { select: { isActive: true } },
         targets: {
           where: { status: 'SCHEDULED' },
           select: {
@@ -931,6 +959,14 @@ export class SalesPostsService {
       const batchResults = await Promise.all(
         batch.map(async ({ connectionId, message, connection }) => {
           try {
+            // Desativar não cancela o que já estava agendado: a conta é conferida na hora de enviar (BR-USER-004).
+            if (!salesPost.user.isActive) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: 'Conta desativada' },
+              };
+            }
+
             if (!connection.isActive) {
               return {
                 connectionId,

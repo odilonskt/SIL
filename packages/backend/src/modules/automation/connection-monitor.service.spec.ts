@@ -190,6 +190,24 @@ describe('ConnectionMonitorService', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('Discord pelo bot do SIL: só lê o canal, com o token do ambiente', async () => {
+      setup('DISCORD', { viaPlatformBot: true, chatId: '123' }, true);
+      const withConfig = new ConnectionMonitorService(
+        prisma as unknown as PrismaService,
+        crypto as unknown as CredentialCryptoService,
+        planAccess as unknown as PlanAccessService,
+        { get: jest.fn().mockReturnValue('PLATFORM') } as never,
+      );
+      fetchMock.mockResolvedValueOnce(json({ id: '123' }));
+      expect(await withConfig.testConnection('u1', 'x')).toMatchObject({ ok: true });
+      expect(String(fetchMock.mock.calls[0][0])).toBe('https://discord.com/api/v10/channels/123');
+
+      fetchMock.mockResolvedValueOnce(json({}, 403));
+      const denied = await withConfig.testConnection('u1', 'x');
+      expect(denied).toMatchObject({ supported: true, ok: false });
+      expect(JSON.stringify(denied)).not.toContain('PLATFORM');
+    });
+
     it('Telegram: administrador com can_post_messages passa', async () => {
       setup('TELEGRAM', { botToken: 'T', chatId: '-100' });
       fetchMock

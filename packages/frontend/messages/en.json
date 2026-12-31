@@ -225,6 +225,7 @@
       "more": "Account and help"
     },
     "navItems": {
+      "mcp": "MCP",
       "monitor": "Offer monitor",
       "dashboard": "Overview",
       "products": "Products",
@@ -891,25 +892,20 @@
   },
   "Pricing": {
     "title": "Plans",
-    "description": "Compare what each plan includes. Prices and limits come straight from our API.",
+    "description": "Compare what each plan includes.",
     "currencyNote": "Prices in Brazilian reais (BRL), charged in reais.",
     "cycleLabel": "Billing cycle",
     "monthly": "Monthly",
     "yearly": "Yearly",
     "recommended": "Recommended",
-    "ctaPaid": "Subscribe",
     "free": "Free",
     "perMonth": "/month",
     "perYear": "/year",
-    "feature": "Feature",
-    "caption": "Feature comparison by plan",
     "linksPerMonth": "Links per month",
     "publicationsPerMonth": "Posts per month",
     "aiGenerationsPerMonth": "AI generations per month",
     "api": "API access",
     "automaticMode": "Automatic mode",
-    "marketplaces": "Marketplaces",
-    "marketplacesValue": "Those with an official integration",
     "included": "Included",
     "notIncluded": "Not included",
     "unlimited": "Unlimited",
@@ -923,7 +919,14 @@
       "BUSINESS": "Agency",
       "ENTERPRISE": "Enterprise"
     },
-    "savings": "Save {percent}% with yearly billing"
+    "savings": "Save {percent}% with yearly billing",
+    "yearlyWithSavings": "Yearly (up to -{percent}%)",
+    "byFeatures": "By features",
+    "byGroups": "By WhatsApp groups",
+    "planName": "{name} plan",
+    "activeGroups": "{count, plural, one {# active group} other {# active groups}}",
+    "choose": "Choose {name}",
+    "marketplacesNote": "All plans use the marketplaces that have an official integration."
   },
   "Pending": {
     "status": "Not available yet",
@@ -1179,6 +1182,7 @@
     "description": "Generate official affiliate links for the top marketplaces, build campaigns with real offer filters, publish automatically to your channels and see results in each store's dashboard."
   },
   "PageTitles": {
+    "mcp": "MCP connections",
     "monitor": "Offer monitor",
     "dashboard": "Overview",
     "products": "Products",
@@ -1200,6 +1204,7 @@
     "canvas": "Canvas"
   },
   "PageDescriptions": {
+    "mcp": "Connect your AI assistant to your products, links and metrics",
     "monitor": "Follow offer sources and publish to your channels",
     "analytics": "Clicks on SIL short links already published. For new links, see clicks in the store's dashboard",
     "automations": "Set up automatic publishing of affiliate links on Telegram and Discord",
@@ -1219,7 +1224,7 @@
   },
   "GettingStarted": {
     "title": "Getting started",
-    "subtitle": "Three short steps to your first promotion.",
+    "subtitle": "Five short steps to your first promotion.",
     "dismiss": "Dismiss",
     "progress": "{done} of {total} steps done",
     "done": "Done",
@@ -1230,10 +1235,20 @@
       "hint": "Add your ID for at least one store so your links are yours.",
       "cta": "Set up ID"
     },
+    "plan": {
+      "title": "Choose your plan",
+      "hint": "Connected channels and AI depend on your plan.",
+      "cta": "See plans"
+    },
+    "ai": {
+      "title": "Connect your AI",
+      "hint": "Link your assistant through MCP to search and promote.",
+      "cta": "Connect AI"
+    },
     "channel": {
-      "title": "Connect a channel",
-      "hint": "Link Telegram, Discord or WhatsApp to publish there.",
-      "cta": "Connect channel"
+      "title": "Connect your bots",
+      "hint": "Use SIL's bots on Telegram and Discord, or your own number on WhatsApp.",
+      "cta": "Connect bots"
     },
     "promotion": {
       "title": "Paste a link and create your first promotion",
@@ -2290,5 +2305,66 @@
     "failed": "Declined",
     "expired": "Expired",
     "refundedNote": "Orders created also include refunded ones."
+    },
+  "Mcp": {
+    "description": "Let your AI assistant read products, links and metrics and, if you allow it, draft or publish posts.",
+    "search": "Search integration",
+    "filtersLabel": "Filter integrations",
+    "filters": {
+      "all": "All",
+      "assistant": "AI assistants",
+      "channel": "Channels",
+      "connected": "Connected"
+    },
+    "count": "{count, plural, one {# integration} other {# integrations}}",
+    "empty": "Nothing found. Change the search or the filter.",
+    "clear": "Clear search and filters",
+    "channel": "Channel",
+    "connected": "Connected",
+    "available": "Available",
+    "connect": "Connect",
+    "manage": "Manage",
+    "details": "View",
+    "otherClient": "Other MCP client",
+    "signIn": "Sign in to see your connections.",
+    "loadError": "Could not read your API keys.",
+    "retry": "Try again",
+    "close": "Close",
+    "assistantHint": "“Connected” means the key named after this client has been used.",
+    "channelHint": "{name} is a publishing channel. It does not connect through MCP.",
+    "openChannel": "Open {name}",
+    "requirements": "Requires Node 18 or newer, a plan with API access and the project code on your computer.",
+    "stepKey": "Create a key just for this connection",
+    "stepKeyBody": "Create an API key named “{name}” and choose what it can do: read only, create drafts or publish. It is shown only once.",
+    "openCredentials": "Open Credentials",
+    "stepBuild": "Build the server",
+    "atRoot": "Terminal, at the project root",
+    "stepRegister": "Register it in your client",
+    "plainTextWarning": "The key is stored as plain text in this file. Revoke it if the file is shared.",
+    "stepTest": "Test the connection",
+    "stepTestBody": "Restart the client, ask “What are my affiliate links?” and check here.",
+    "test": "Test connection",
+    "testing": "Checking…",
+    "testNoKey": "No active key named “{name}”. Create it in Credentials.",
+    "testUnused": "The key “{name}” has not been used yet. Restart the client, ask a question and test again.",
+    "testUsed": "The key “{name}” was last used on {date}.",
+    "testError": "Could not check the connection.",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "copyFailed": "Could not copy. Select the text.",
+    "toolsTitle": "What the assistant can do",
+    "tools": {
+      "products": "Approved catalog products",
+      "product": "One product's details",
+      "links": "Your affiliate links",
+      "overview": "Totals of links, clicks and campaigns",
+      "marketplaces": "Clicks by store",
+      "topProducts": "Most clicked products",
+      "linkPerformance": "Clicks by link",
+      "channels": "See your channels",
+      "draft": "Create a draft for you to approve",
+      "publish": "Publish without approval (only if the key allows it)"
+    },
+    "fullDocs": "Read the full documentation"
   }
 }

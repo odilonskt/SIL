@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 
@@ -44,15 +45,12 @@ interface ConnectionFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (connection: SocialConnection) => void;
-  /** Plataforma já escolhida ao abrir (ex.: página do Discord). Continua trocável no seletor. */
-  defaultPlatform?: "TELEGRAM" | "DISCORD";
 }
 
 export function ConnectionFormDialog({
   open,
   onOpenChange,
   onCreated,
-  defaultPlatform = "TELEGRAM",
 }: Readonly<ConnectionFormDialogProps>) {
   const t = useTranslations("Credentials");
   const [isSaving, setIsSaving] = useState(false);
@@ -68,7 +66,7 @@ export function ConnectionFormDialog({
     formState: { errors },
   } = useForm<ConnectionFormData>({
     resolver: zodResolver(connectionSchema),
-    defaultValues: { platform: defaultPlatform, label: "" },
+    defaultValues: { platform: "WHATSAPP", label: "" },
   });
 
   const values = watch();
@@ -99,7 +97,7 @@ export function ConnectionFormDialog({
       });
       onCreated(response.data);
       onOpenChange(false);
-      reset({ platform: defaultPlatform, label: "" });
+      reset({ platform: "WHATSAPP", label: "" });
     } catch (err) {
       setError(getApiErrorMessage(err, "Erro ao conectar o canal"));
     } finally {
@@ -117,6 +115,17 @@ export function ConnectionFormDialog({
             Informe as credenciais do canal que será conectado.
           </DialogDescription>
         </DialogHeader>
+
+        <p className="text-sm text-muted-foreground">
+          Telegram e Discord usam o bot do SIL, sem token:{" "}
+          <Link href="/bots/telegram" className="underline underline-offset-4">
+            conectar Telegram
+          </Link>{" "}
+          ·{" "}
+          <Link href="/bots/discord" className="underline underline-offset-4">
+            conectar Discord
+          </Link>
+        </p>
 
         {error && (
           <Alert ref={errorRef} tabIndex={-1} variant="destructive">

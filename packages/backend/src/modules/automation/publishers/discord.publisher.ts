@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CHANNEL_CHAR_LIMITS } from '../../content/channel-char-limits';
 import { isDiscordWebhookUrl } from '../../shared/http/egress-guard';
 import {
@@ -12,14 +13,19 @@ import {
   unconfirmedFailure,
 } from './publisher-errors';
 import {
+  SocialPublishContext,
   SocialPublishPayload,
   SocialPublishResult,
   SocialPublisher,
 } from './social-publisher.interface';
 
 interface DiscordCredential {
-  webhookUrl: string;
+  webhookUrl?: string;
+  // Só na conexão pelo bot do SIL: o id do canal.
+  chatId?: string;
 }
+
+const DISCORD_API_BASE = 'https://discord.com/api/v10';
 
 interface DiscordMessageResponse {
   id?: string;
@@ -29,25 +35,53 @@ const LABEL = 'Discord';
 
 @Injectable()
 export class DiscordPublisher implements SocialPublisher {
-  async publish(credential: string, payload: SocialPublishPayload): Promise<SocialPublishResult> {
+  // Opcional para os specs que montam o publisher sem Nest; em produção o ConfigService é global.
+  constructor(@Optional() private readonly config?: ConfigService) {}
+
+  async publish(
+    credential: string,
+    payload: SocialPublishPayload,
+    context?: SocialPublishContext,
+  ): Promise<SocialPublishResult> {
     const cred = parseCredential<DiscordCredential>(credential);
     if (!cred) {
       return invalidCredentialFailure(LABEL);
     }
 
-    if (!cred.webhookUrl) {
-      return {
-        success: false,
-        errorMessage: 'Credencial de Discord inválida (webhookUrl ausente)',
-      };
+    // Só a coluna da conexão autoriza o token do SIL; a chave no JSON (linha forjada) é credencial inválida.
+    const viaPlatformBot = context?.viaPlatformBot === true;
+    if (!viaPlatformBot && 'viaPlatformBot' in cred) {
+      return invalidCredentialFailure(LABEL);
     }
-    // Só o webhook oficial (#28): outro host seria SSRF, com o status da resposta servindo de sonda da rede interna.
-    if (!isDiscordWebhookUrl(cred.webhookUrl)) {
-      return {
-        success: false,
-        errorMessage:
-          'Credencial de Discord inválida (webhookUrl não é um webhook https do Discord)',
-      };
+    let url: string;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (viaPlatformBot) {
+      const token = this.config?.get<string>('DISCORD_BOT_TOKEN');
+      if (!token) {
+        return { success: false, errorMessage: 'Bot do SIL no Discord não está configurado' };
+      }
+      // O id entra na URL: só dígitos, para não virar outro caminho da API com o token do SIL.
+      if (!/^\d{1,25}$/.test(cred.chatId ?? '')) {
+        return invalidCredentialFailure(LABEL);
+      }
+      url = `${DISCORD_API_BASE}/channels/${cred.chatId}/messages`;
+      headers.Authorization = `Bot ${token}`;
+    } else {
+      if (!cred.webhookUrl) {
+        return {
+          success: false,
+          errorMessage: 'Credencial de Discord inválida (webhookUrl ausente)',
+        };
+      }
+      // Só o webhook oficial (#28): outro host seria SSRF, com o status da resposta servindo de sonda da rede interna.
+      if (!isDiscordWebhookUrl(cred.webhookUrl)) {
+        return {
+          success: false,
+          errorMessage:
+            'Credencial de Discord inválida (webhookUrl não é um webhook https do Discord)',
+        };
+      }
+      url = cred.webhookUrl;
     }
 
     // Acima de 4096 o Discord recusa o webhook inteiro com 400: corta antes de enviar.
@@ -59,10 +93,10 @@ export class DiscordPublisher implements SocialPublisher {
       timestamp: new Date().toISOString(),
     };
 
-    const response = await safeFetch(cred.webhookUrl, {
+    const response = await safeFetch(url, {
       method: 'POST',
       redirect: 'manual',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         content: payload.message.length > 0 ? undefined : '📢 Nova publicação',
         embeds: [embed],

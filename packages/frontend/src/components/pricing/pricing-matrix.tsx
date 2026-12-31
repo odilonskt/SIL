@@ -1,32 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
-import { Check } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { PaymentTrust } from "@/components/settings/payment-trust";
 import type { BillingCycle, Plan } from "@/components/settings/types";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { getPlans, trackFunnelStep } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-// Decisão editorial (não é dado de vendas): no máximo um plano leva o selo "Recomendado".
-export const RECOMMENDED_TIER = "PRO";
-
 type FeatureKey =
-  | "linksPerMonth"
-  | "publicationsPerMonth"
-  | "aiGenerationsPerMonth"
-  | "api"
-  | "automaticMode"
-  | "marketplaces";
+  "linksPerMonth" | "publicationsPerMonth" | "aiGenerationsPerMonth" | "api" | "automaticMode";
 
-export type Cell =
-  { kind: "bool"; value: boolean } | { kind: "limit"; value: number | null } | { kind: "text" };
+export type Cell = { kind: "bool"; value: boolean } | { kind: "limit"; value: number | null };
 
 /** Linha só existe se o backend expõe o campo em todos os planos; `null` num limite = ilimitado. */
 export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
@@ -55,7 +47,6 @@ export function buildRows(plans: Plan[]): { key: FeatureKey; cells: Cell[] }[] {
           ? undefined
           : { kind: "bool", value: p.automaticModeEnabled },
     },
-    { key: "marketplaces", read: () => ({ kind: "text" }) },
   ];
   return defs.flatMap(({ key, read }) => {
     const cells = plans.map(read);
@@ -92,21 +83,11 @@ export function formatPlanPrice(locale: string, cents: number): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
-/**
- * % de economia do anual vs. 12x o mensal do mesmo tier, arredondado pra baixo.
- * Sem os dois ciclos pro tier (ou mensal grátis/zero), devolve null — quem chama não mostra nada.
- */
-export function yearlySavingsPercent(plans: Plan[], tier: string): number | null {
-  const monthly = plans.find((p) => p.tier === tier && p.billingCycle === "MONTHLY");
-  const yearly = plans.find((p) => p.tier === tier && p.billingCycle === "YEARLY");
-  if (!monthly || !yearly || monthly.priceInCents <= 0) {
-    return null;
-  }
-  const monthlyAnnualized = monthly.priceInCents * 12;
-  if (yearly.priceInCents >= monthlyAnnualized) {
-    return null;
-  }
-  return Math.floor((1 - yearly.priceInCents / monthlyAnnualized) * 100);
+/** A luz do card segue o ponteiro (utilitário `spotlight`). */
+function followPointer(e: PointerEvent<HTMLDivElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty("--my", `${e.clientY - box.top}px`);
 }
 
 export function PricingMatrix() {
@@ -158,110 +139,136 @@ export function PricingMatrix() {
 
   const number = new Intl.NumberFormat(locale);
   const tierName = (p: Plan) => (t.has(`tiers.${p.tier}`) ? t(`tiers.${p.tier}`) : p.name);
+  const rows = buildRows(visible);
+  const bestSavings = Math.max(0, ...plans.map((p) => p.yearlySavingsPercent ?? 0));
+  const groups = [
+    { key: "byFeatures", items: visible.filter((p) => !p.activeGroups) },
+    { key: "byGroups", items: visible.filter((p) => !!p.activeGroups) },
+  ].filter((g) => g.items.length > 0);
+  const cycleName = (c: BillingCycle) => {
+    if (c === "MONTHLY") {
+      return t("monthly");
+    }
+    return bestSavings > 0 ? t("yearlyWithSavings", { percent: bestSavings }) : t("yearly");
+  };
 
-  const renderCell = (c: Cell): ReactNode => {
-    if (c.kind === "text") {
-      return <>{t("marketplacesValue")}</>;
-    }
-    if (c.kind === "bool") {
-      return c.value ? (
-        <span className="inline-flex items-center gap-1">
-          <Check className="h-4 w-4" aria-hidden="true" />
-          {t("included")}
-        </span>
-      ) : (
-        <span className="text-muted-foreground line-through">{t("notIncluded")}</span>
-      );
-    }
-    return <>{c.value === null ? t("unlimited") : number.format(c.value)}</>;
+  const renderPlan = (p: Plan) => {
+    const column = visible.indexOf(p);
+    return (
+      <li key={p.id}>
+        <Card
+          className={cn(
+            "flex h-full flex-col gap-4 p-5 shadow-card sm:p-6",
+            p.recommended ? "border-beam border-primary" : "spotlight"
+          )}
+          onPointerMove={p.recommended ? undefined : followPointer}
+        >
+          <div>
+            <h3 className="text-xl font-semibold">{t("planName", { name: tierName(p) })}</h3>
+            {!!p.activeGroups && (
+              <p className="text-sm text-muted-foreground">
+                {t("activeGroups", { count: p.activeGroups })}
+              </p>
+            )}
+          </div>
+          {p.recommended && <Badge className="self-start">{t("recommended")}</Badge>}
+          <div>
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              {p.priceInCents === 0 ? (
+                t("free")
+              ) : (
+                <>
+                  {formatPlanPrice(locale, p.priceInCents)}
+                  <span className="ms-1 text-sm font-normal text-muted-foreground">
+                    {p.billingCycle === "YEARLY" ? t("perYear") : t("perMonth")}
+                  </span>
+                </>
+              )}
+            </p>
+            {!!p.yearlySavingsPercent && (
+              <p className="mt-1 text-sm font-medium text-success">
+                {t("savings", { percent: p.yearlySavingsPercent })}
+              </p>
+            )}
+          </div>
+          <ul className="flex-1 space-y-2 text-sm">
+            {rows.map((row) => {
+              const cell = row.cells[column];
+              const included = cell.kind === "limit" || cell.value;
+              let text = t(row.key);
+              if (cell.kind === "limit") {
+                text += `: ${cell.value === null ? t("unlimited") : number.format(cell.value)}`;
+              }
+              return (
+                <li
+                  key={row.key}
+                  className={included ? undefined : "text-muted-foreground line-through"}
+                >
+                  <span className="sr-only">{included ? t("included") : t("notIncluded")}: </span>
+                  {text}
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            href={planHref(p.tier, p.billingCycle, !!user)}
+            className={cn(
+              buttonVariants({ variant: p.recommended ? "default" : "outline" }),
+              "min-h-11 w-full",
+              p.recommended && "button-shine"
+            )}
+            onClick={() => {
+              if (p.tier !== "FREE") {
+                trackFunnelStep("subscribe_click");
+              }
+            }}
+          >
+            {p.tier === "FREE" ? nav("ctaPrimary") : t("choose", { name: tierName(p) })}
+          </Link>
+        </Card>
+      </li>
+    );
   };
 
   return (
-    <div>
-      <div role="group" aria-label={t("cycleLabel")} className="mb-6 flex justify-center gap-2">
+    <div className="space-y-8">
+      <div
+        role="group"
+        aria-label={t("cycleLabel")}
+        className="mx-auto flex w-fit flex-wrap justify-center gap-1 rounded-lg border border-border bg-muted p-1"
+      >
         {(["MONTHLY", "YEARLY"] as const).map((c) => (
           <button
             key={c}
             type="button"
             aria-pressed={cycle === c}
             onClick={() => setCycle(c)}
-            className={buttonVariants({ variant: cycle === c ? "default" : "outline", size: "sm" })}
+            className={cn(
+              "min-h-11 rounded-md px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none",
+              cycle === c ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+            )}
           >
-            {t(c === "MONTHLY" ? "monthly" : "yearly")}
+            {cycleName(c)}
           </button>
         ))}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] border-collapse text-start text-sm">
-          <caption className="sr-only">{t("caption")}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="p-3 text-start font-semibold">
-                {t("feature")}
-              </th>
-              {visible.map((p) => (
-                <th key={p.id} scope="col" className="p-3 text-start align-top font-semibold">
-                  <span className="block">{tierName(p)}</span>
-                  {p.tier === RECOMMENDED_TIER && (
-                    <span className="mt-1 inline-block rounded-md border border-border px-2 py-0.5 text-xs">
-                      {t("recommended")}
-                    </span>
-                  )}
-                  <span className="mt-2 block text-lg">
-                    {p.priceInCents === 0 ? (
-                      t("free")
-                    ) : (
-                      <>
-                        {formatPlanPrice(locale, p.priceInCents)}
-                        <span className="text-sm font-normal text-muted-foreground">
-                          {p.billingCycle === "YEARLY" ? t("perYear") : t("perMonth")}
-                        </span>
-                      </>
-                    )}
-                  </span>
-                  {p.billingCycle === "YEARLY" &&
-                    (() => {
-                      const savings = yearlySavingsPercent(plans, p.tier);
-                      return savings === null ? null : (
-                        <span className="mt-1 block text-xs font-medium text-emerald-600">
-                          {t("savings", { percent: savings })}
-                        </span>
-                      );
-                    })()}
-                  <Link
-                    href={planHref(p.tier, p.billingCycle, !!user)}
-                    className={cn(buttonVariants({ size: "sm" }), "mt-3")}
-                    onClick={() => {
-                      if (p.tier !== "FREE") {
-                        trackFunnelStep("subscribe_click");
-                      }
-                    }}
-                  >
-                    {p.tier === "FREE" ? nav("ctaPrimary") : t("ctaPaid")}
-                  </Link>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {buildRows(visible).map((row) => (
-              <tr key={row.key} className="border-t border-border">
-                <th scope="row" className="p-3 text-start font-medium">
-                  {t(row.key)}
-                </th>
-                {row.cells.map((c, i) => (
-                  <td key={visible[i].id} className="p-3">
-                    {renderCell(c)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {groups.map(({ key, items }) => (
+        <section key={key} aria-labelledby={`plans-${key}`} className="space-y-4">
+          <h2 id={`plans-${key}`} className="text-sm font-semibold text-muted-foreground">
+            {t(key)}
+          </h2>
+          <ul className="stagger-in grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))]">
+            {items.map(renderPlan)}
+          </ul>
+        </section>
+      ))}
+
+      <div className="space-y-2 text-center text-sm text-muted-foreground">
+        <p>{t("marketplacesNote")}</p>
+        <p>{t("currencyNote")}</p>
+        <PaymentTrust plan />
       </div>
-      <p className="mt-4 text-center text-sm text-muted-foreground">{t("currencyNote")}</p>
-      <PaymentTrust plan className="mt-2 text-center" />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { parseCredential, readJson, safeFetch } from './publishers/publisher-err
 
 const LOG_PAGE_SIZE = 100;
 const MESSAGE_PREVIEW_LENGTH = 140;
-const TEST_SUPPORTED: readonly SocialPlatform[] = ['TELEGRAM', 'WHATSAPP'];
+const TEST_SUPPORTED: readonly SocialPlatform[] = ['TELEGRAM', 'WHATSAPP', 'DISCORD'];
 
 const LOG_SELECT = {
   id: true,
@@ -210,7 +210,11 @@ export class ConnectionMonitorService {
     }
     // O token do SIL só vale para conexão verificada pelo /conectar (coluna), nunca pelo JSON da credencial.
     const verifiedPlatformBot = connection.viaPlatformBot === true;
-    if (!TEST_SUPPORTED.includes(connection.platform)) {
+    // Discord só tem teste pelo bot do SIL: webhook antigo não se confere sem publicar.
+    if (
+      !TEST_SUPPORTED.includes(connection.platform) ||
+      (connection.platform === 'DISCORD' && !verifiedPlatformBot)
+    ) {
       return {
         supported: false,
         ok: false,
@@ -223,9 +227,34 @@ export class ConnectionMonitorService {
     if (!credential) {
       return { supported: true, ok: false, message: 'Credencial salva está inválida' };
     }
+    if (connection.platform === 'DISCORD') {
+      return this.testDiscord(credential);
+    }
     return connection.platform === 'TELEGRAM'
       ? this.testTelegram(credential, verifiedPlatformBot)
       : this.testWhatsApp(credential);
+  }
+
+  /** Só lê o canal: a permissão de enviar é conferida no /conectar e em cada envio. */
+  private async testDiscord(credential: Record<string, unknown>): Promise<ConnectionTestResult> {
+    const { chatId } = credential;
+    const botToken = this.config?.get<string>('DISCORD_BOT_TOKEN');
+    if (!botToken || typeof chatId !== 'string' || !/^\d{1,25}$/.test(chatId)) {
+      return { supported: true, ok: false, message: 'Bot do Discord ou canal não configurado' };
+    }
+    const response = await safeFetch(`https://discord.com/api/v10/channels/${chatId}`, {
+      headers: { Authorization: `Bot ${botToken}` },
+    });
+    if (!response) {
+      return { supported: true, ok: false, message: 'Falha de rede ao contatar o Discord' };
+    }
+    return response.ok
+      ? { supported: true, ok: true, message: 'O bot do SIL tem acesso ao canal' }
+      : {
+          supported: true,
+          ok: false,
+          message: 'O bot do SIL não acessa o canal: confira se ele continua no servidor',
+        };
   }
 
   private async testTelegram(

@@ -2,7 +2,8 @@
 
 Servidor MCP local (transporte stdio) que deixa o seu assistente de IA (Claude Desktop, Claude Code ou outro
 cliente MCP) consultar o catálogo de produtos, os seus links de afiliado e as suas métricas, usando a sua chave de
-API. **Somente leitura**: ele não cria links, não gera nem publica posts e não altera nada na sua conta.
+API. Por padrão ele **só lê**. Com uma chave que permita, ele também **cria rascunhos** (você aprova no painel) ou
+**publica sem aprovação** (não dá para desfazer).
 
 ## Ferramentas
 
@@ -15,6 +16,9 @@ API. **Somente leitura**: ele não cria links, não gera nem publica posts e nã
 | `get_clicks_by_marketplace` | Cliques por marketplace |
 | `get_top_products` | Produtos mais clicados nos seus links |
 | `get_link_performance` | Cliques por link, do mais ao menos clicado |
+| `list_channels` | Canais para onde dá para divulgar |
+| `create_post_draft` | Cria um rascunho para aprovar no painel |
+| `publish_post` | Publica na hora, sem aprovação |
 
 As listas devolvem no máximo 25 itens por padrão (até 100 com `limit`) e informam `total` e `truncated`.
 
@@ -87,7 +91,7 @@ logs do cliente MCP).
 
 ## Limitações da v1
 
-- Somente leitura. Criar links, rascunhos ou posts exige escopos por chave de API, que ainda não existem.
+- Não cria links de afiliado. Os posts aceitam só o link de afiliado escolhido, sem imagem.
 - Links e métricas vêm completos da API e são cortados no servidor MCP. Contas com milhares de links trafegam a
   lista inteira a cada chamada.
 

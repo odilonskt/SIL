@@ -19,6 +19,9 @@ function Guide({ strip = false }: { readonly strip?: boolean }) {
 const apiError = (status: number) => ({ isAxiosError: true, response: { status } });
 
 jest.mock("@/lib/api", () => ({
+  __esModule: true,
+  default: { get: jest.fn() },
+  getMySubscription: jest.fn(),
   listSocialConnections: jest.fn(),
   listMarketplaceTags: jest.fn(),
   getUserStats: jest.fn(),
@@ -27,14 +30,25 @@ jest.mock("@/lib/api", () => ({
 jest.mock("@/components/zapi/zapi-api", () => ({ zapiApi: { listConnections: jest.fn() } }));
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 
+const plan = jest.mocked(client.getMySubscription);
+
+const keys = jest.mocked(client.default.get);
 const tags = jest.mocked(client.listMarketplaceTags);
 const stats = jest.mocked(client.getUserStats);
 const posts = jest.mocked(client.getSalesPosts);
 const auto = jest.mocked(client.listSocialConnections);
-// eslint-disable-next-line @typescript-eslint/unbound-method -- mock, sem `this`
+
 const zapi = jest.mocked(zapiApi.listConnections);
 
-function setup(over: { tags?: unknown[]; active?: boolean; links?: number } = {}) {
+function setup(
+  over: { tags?: unknown[]; active?: boolean; links?: number; tier?: string; used?: boolean } = {}
+) {
+  plan.mockResolvedValue({
+    subscription: over.tier ? { plan: { tier: over.tier } } : null,
+  } as never);
+  keys.mockResolvedValue({
+    data: over.used ? [{ revokedAt: null, lastUsedAt: "2026-12-01T00:00:00.000Z" }] : [],
+  });
   tags.mockResolvedValue((over.tags ?? []) as never);
   auto.mockResolvedValue((over.active ? [{ isActive: true }] : []) as never);
   zapi.mockResolvedValue([]);
@@ -51,13 +65,24 @@ describe("GettingStarted", () => {
   it("mostra o primeiro passo pendente como atual e o progresso", async () => {
     setup({ tags: [{}] });
     renderWithIntl(<Guide />);
-    expect(await screen.findByText("1 de 3 passos feitos", { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText("1 de 5 passos feitos", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("Feito")).toBeInTheDocument();
-    const current = screen.getByText("Conecte um canal").closest("li");
+    const current = screen.getByText("Escolha seu plano").closest("li");
     expect(current).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("link", { name: "Conectar canal" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Conectar IA" })).toHaveAttribute(
       "href",
-      "/automations?tab=campaigns#connections"
+      "/settings/mcp"
+    );
+    expect(screen.getByRole("link", { name: "Conectar bots" })).toHaveAttribute("href", "/bots");
+  });
+
+  it("plano pago e chave já usada marcam os passos de plano e IA", async () => {
+    setup({ tags: [{}], tier: "PRO", used: true });
+    renderWithIntl(<Guide />);
+    expect(await screen.findByText("3 de 5 passos feitos", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("Conecte seus bots").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step"
     );
   });
 
@@ -71,6 +96,8 @@ describe("GettingStarted", () => {
     zapi.mockReturnValue(pending);
     stats.mockReturnValue(pending);
     posts.mockReturnValue(pending);
+    plan.mockReturnValue(pending);
+    keys.mockReturnValue(pending);
     renderWithIntl(<Guide />);
     expect(screen.queryByText("Feito")).not.toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
@@ -95,9 +122,10 @@ describe("GettingStarted", () => {
     auto.mockRejectedValue(apiError(403));
     renderWithIntl(<Guide strip />);
     const links = await screen.findAllByRole("link", { name: "Ver planos e pagamentos" });
-    expect(links).toHaveLength(2);
+    // Só o passo dos bots vira "ver planos"; o passo do plano é o próximo, na faixa e na lista.
+    expect(links).toHaveLength(1);
     links.forEach((link) => expect(link).toHaveAttribute("href", "/settings/billing"));
-    expect(screen.getAllByText(/Disponível nos planos com automação/)).toHaveLength(2);
+    expect(screen.getAllByText(/Disponível nos planos com automação/)).toHaveLength(1);
   });
 
   it("outro erro nas conexões continua oferecendo tentar de novo", async () => {
@@ -119,8 +147,8 @@ describe("GettingStarted", () => {
     expect(screen.queryByText("Primeiros passos")).not.toBeInTheDocument();
   });
 
-  it("some quando os 3 passos estão feitos", async () => {
-    setup({ tags: [{}], active: true, links: 2 });
+  it("some quando todos os passos estão feitos", async () => {
+    setup({ tags: [{}], active: true, links: 2, tier: "PRO", used: true });
     renderWithIntl(<Guide />);
     await waitFor(() => expect(stats).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText("Primeiros passos")).not.toBeInTheDocument());

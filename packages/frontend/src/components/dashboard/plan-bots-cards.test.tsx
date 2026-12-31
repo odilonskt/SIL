@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 
 import { zapiApi } from "@/components/zapi/zapi-api";
 import * as client from "@/lib/api";
@@ -149,12 +149,21 @@ describe("PlanCard", () => {
     expect(container).not.toHaveTextContent("R$");
   });
 
-  it("carregando: esqueleto sem texto de valor", () => {
-    subscription.mockReturnValue(new Promise(() => {}));
+  it("carregando: esqueleto sem texto de valor", async () => {
+    const gate: { release?: (reason: Error) => void } = {};
+    const pending = new Promise<never>((_, reject) => {
+      gate.release = reject;
+    });
+    subscription.mockReturnValue(pending);
     const { container } = renderWithIntl(<PlanCard />);
 
     expect(container.querySelectorAll("[data-slot='skeleton']")).toHaveLength(3);
     expect(container).not.toHaveTextContent("R$");
+    // A leitura em voo é compartilhada com o guia: encerra para não vazar para o próximo teste.
+    await act(async () => {
+      gate.release?.(new Error("fim"));
+      await pending.catch(() => undefined);
+    });
   });
 
   it("erro na assinatura: alerta curto e retry que busca de novo, sem dado inventado", async () => {

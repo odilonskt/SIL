@@ -824,10 +824,18 @@ model CanvasExport {
   @@index([designId, status])
 }
 
+// O que a chave pode escrever pela API pública (BR-API-WRITE). NONE é só leitura.
+enum ApiKeyWriteAccess {
+  NONE
+  DRAFT
+  PUBLISH
+}
+
 model ApiKey {
   id            String             @id @default(uuid())
   userId        String
   name          String
+  writeAccess   ApiKeyWriteAccess  @default(NONE)
   keyPrefix     String
   keyHash       String             @unique
   lastUsedAt    DateTime?
@@ -1110,6 +1118,8 @@ model SalesPost {
   // mesmo post. Nulo nos posts sem chave (manual, campanha, rascunho); nulos não colidem no índice único.
   idempotencyKey  String?
   idempotencyHash String?
+  // Chave de API que criou o post (MCP); nulo nos posts feitos no painel.
+  apiKeyId        String?
   createdAt       DateTime          @default(now())
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   affiliateLink   AffiliateLink?    @relation(fields: [affiliateLinkId], references: [id])

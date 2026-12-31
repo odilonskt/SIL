@@ -26,7 +26,7 @@ export const BOT_CHANNELS: readonly BotChannel[] = [
   {
     key: "telegram",
     title: "Telegram",
-    description: "Publique em canais e grupos do Telegram com o seu bot.",
+    description: "Publique em canais e grupos do Telegram com o bot do SIL.",
     href: "/bots/telegram",
     icon: Send,
     platform: "TELEGRAM",
@@ -34,7 +34,7 @@ export const BOT_CHANNELS: readonly BotChannel[] = [
   {
     key: "discord",
     title: "Discord",
-    description: "Publique em canais de servidores Discord por webhook.",
+    description: "Publique em canais de servidores Discord com o bot do SIL.",
     href: "/bots/discord",
     icon: Gamepad2,
     platform: "DISCORD",

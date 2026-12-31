@@ -122,6 +122,8 @@ export class AuthService {
       await this.registerLoginFailure(ipKey, emailKey);
       throw new UnauthorizedException('Credenciais inválidas');
     }
+    // Só depois da senha, com a mesma resposta: não revela que a conta existe nem que foi desativada (BR-USER-004).
+    this.assertAccountActive(user);
     await this.redis.deleteKeys(ipKey, emailKey);
 
     if (isLegacyHash(user.password)) {
@@ -287,6 +289,7 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Usuário não encontrado');
     }
+    this.assertAccountActive(user);
 
     const unverified = await this.blockUnverified(user);
     if (unverified) {
@@ -294,6 +297,12 @@ export class AuthService {
     }
 
     return this.finishLogin(user, meta);
+  }
+
+  private assertAccountActive(user: { isActive: boolean }): void {
+    if (!user.isActive) {
+      throw new UnauthorizedException('Credenciais inválidas');
+    }
   }
 
   private async finishLogin(user: UserWithProfile, meta: RequestMeta) {
@@ -530,6 +539,8 @@ export class AuthService {
 
   // Fim comum do login social (direto ou após confirmar o vínculo): e-mail comprovado e 2FA antes de abrir sessão.
   private async openOAuthSession(user: UserWithProfile) {
+    this.assertAccountActive(user);
+
     // Microsoft e Meta nunca afirmam e-mail verificado: a conta nasce sem `emailVerifiedAt` e só entra depois do link.
     const unverified = await this.blockUnverified(user);
     if (unverified) {
@@ -695,7 +706,11 @@ export class AuthService {
   // desativação de conta) antes da expiração natural dele.
   async isSessionActive(rawToken: string): Promise<boolean> {
     const session = await this.prisma.session.findFirst({
-      where: { token: this.hashToken(rawToken), expiresAt: { gt: new Date() } },
+      where: {
+        token: this.hashToken(rawToken),
+        expiresAt: { gt: new Date() },
+        user: { isActive: true },
+      },
       select: { id: true },
     });
     return !!session;
@@ -835,11 +850,16 @@ export class AuthService {
         userId: true,
         expiresAt: true,
         usedAt: true,
-        user: { select: { emailVerifiedAt: true } },
+        user: { select: { emailVerifiedAt: true, isActive: true } },
       },
     });
 
-    if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
+    if (
+      !resetToken ||
+      resetToken.usedAt ||
+      resetToken.expiresAt < new Date() ||
+      !resetToken.user?.isActive
+    ) {
       throw new BadRequestException('Token inválido ou expirado');
     }
 

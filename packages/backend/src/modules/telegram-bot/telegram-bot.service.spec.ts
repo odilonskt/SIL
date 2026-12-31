@@ -101,7 +101,13 @@ describe('TelegramBotService', () => {
           const all = Object.values(users);
           if (where.email) return users[where.email] ?? null;
           if (where.telegramChatId)
-            return all.find((u) => u.telegramChatId === where.telegramChatId) ?? null;
+            return (
+              all.find(
+                (u) =>
+                  u.telegramChatId === where.telegramChatId &&
+                  (where.isActive === undefined || (u.isActive ?? true) === where.isActive),
+              ) ?? null
+            );
           return all.find((u) => u.id === where.id) ?? null;
         }),
         update: jest.fn(async ({ where, data }: any) => {
@@ -481,6 +487,17 @@ describe('TelegramBotService', () => {
         expect.stringContaining('https://s/x'),
         { replyToMessageId: 55 },
       );
+    });
+
+    it('conta desativada não gera link no grupo nem vê números no privado (BR-USER-004)', async () => {
+      user('u1', 'v@x.com', { telegramChatId: '111', isActive: false });
+
+      await inGroup('group', 111, 'olha https://www.amazon.com.br/dp/B0TEST123');
+      await send(111, '/stats');
+
+      expect(affiliateLinks.create).not.toHaveBeenCalled();
+      expect(analytics.getAffiliateLinkAnalytics).not.toHaveBeenCalled();
+      expect(lastReply()).toContain('/vincular');
     });
 
     it('comando desconhecido em grupo continua em silêncio', async () => {

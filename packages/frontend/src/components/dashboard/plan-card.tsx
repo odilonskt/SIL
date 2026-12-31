@@ -10,9 +10,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getMySubscription, getPlans } from "@/lib/api";
+import { getPlans } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 import { billingPath, isExpiringSoon } from "@/lib/plan-tier";
+import { readSubscription } from "@/lib/shared-reads";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 import { useLoad } from "./use-load";
@@ -24,7 +25,7 @@ import { useLoad } from "./use-load";
 export function PlanCard() {
   const t = useTranslations("DashboardHome");
   const locale = useLocale();
-  const { state: subState, retry } = useLoad(getMySubscription);
+  const { state: subState, retry } = useLoad(readSubscription);
   const { state: plansState } = useLoad(getPlans);
 
   let body;

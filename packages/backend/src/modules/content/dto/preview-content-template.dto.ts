@@ -1,4 +1,4 @@
-import { IsOptional, IsUUID } from 'class-validator';
+import { Allow, IsOptional, IsUUID } from 'class-validator';
 import { SocialPlatform } from '../../../../generated/prisma/client';
 import { IsExactlyOneChannelTarget } from './exactly-one-channel-target.decorator';
 
@@ -21,5 +21,7 @@ export class PreviewContentTemplateDto {
   @IsExactlyOneChannelTarget()
   connectionId?: string;
 
+  // Só para o `whitelist` do ValidationPipe aceitar o campo; quem valida é o decorator acima.
+  @Allow()
   platform?: SocialPlatform;
 }

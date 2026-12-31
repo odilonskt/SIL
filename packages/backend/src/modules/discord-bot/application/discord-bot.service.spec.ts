@@ -1,5 +1,8 @@
+import { ForbiddenException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DiscordBotService } from './discord-bot.service';
 import { SalesPostsService } from '../../automation/sales-posts.service';
+import { SocialConnectionsService } from '../../automation/social-connections.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { RedisService } from '../../shared/redis/redis.service';
 import { DiscordRestClient } from '../infrastructure/discord-rest.client';
@@ -24,8 +27,14 @@ describe('DiscordBotService', () => {
   let discordRest: { registerCommands: jest.Mock };
   let store: Map<string, string>;
   let redisFail: boolean;
+  let socialConnections: { connectViaPlatformBot: jest.Mock };
+  let env: Record<string, string | undefined>;
 
   beforeEach(() => {
+    socialConnections = {
+      connectViaPlatformBot: jest.fn().mockResolvedValue({ id: 'c1', alreadyConnected: false }),
+    };
+    env = { DISCORD_BOT_TOKEN: 'token', DISCORD_APPLICATION_ID: '999' };
     prisma = {
       discordLinkCode: {
         deleteMany: jest.fn(),
@@ -64,7 +73,85 @@ describe('DiscordBotService', () => {
       salesPosts as unknown as SalesPostsService,
       discordRest as unknown as DiscordRestClient,
       redis as unknown as RedisService,
+      socialConnections as unknown as SocialConnectionsService,
+      { get: (key: string) => env[key] } as unknown as ConfigService,
     );
+  });
+
+  describe('/conectar (bot do SIL no canal)', () => {
+    // Gerencia o servidor (32) e o bot vê, envia e insere links (1024 + 2048 + 16384).
+    const conectar = (over: Record<string, unknown> = {}, codigo = 'x') =>
+      service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'conectar', options: [{ name: 'codigo', value: codigo }] },
+        guild_id: '1',
+        channel_id: '222',
+        channel: { name: 'ofertas' },
+        member: { user: { id: 'discord-user-1' }, permissions: '32' },
+        app_permissions: '19456',
+        ...over,
+      });
+    const newCode = async (userId = 'user-1') => (await service.createConnectCode(userId)).code;
+
+    beforeEach(() => prisma.user.findUnique.mockResolvedValue({ id: 'user-1' }));
+
+    it('conecta o canal do dono do código e gasta o código', async () => {
+      const code = await newCode();
+
+      const result = await conectar({}, code);
+
+      expect(socialConnections.connectViaPlatformBot).toHaveBeenCalledWith(
+        'user-1',
+        'DISCORD',
+        '222',
+        'ofertas',
+      );
+      expect(result.data).toEqual({ content: expect.stringMatching(/Pronto/), flags: 64 });
+      expect((await conectar({}, code)).data.content).toMatch(/inválido ou expirado/);
+      expect(socialConnections.connectViaPlatformBot).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['sem gerenciar o servidor', { member: { user: { id: 'd' }, permissions: '0' } }, /gerencia/],
+      ['bot sem enviar mensagem', { app_permissions: '1024' }, /não pode publicar/],
+      ['fora de um servidor', { guild_id: undefined }, /canal do seu servidor/],
+    ])('recusa %s', async (_caso, over, mensagem) => {
+      const code = await newCode();
+
+      expect((await conectar(over, code)).data.content).toMatch(mensagem);
+      expect(socialConnections.connectViaPlatformBot).not.toHaveBeenCalled();
+    });
+
+    it('aceita bot com permissão de administrador', async () => {
+      const code = await newCode();
+
+      expect((await conectar({ app_permissions: '8' }, code)).data.content).toMatch(/Pronto/);
+    });
+
+    it('código de outra conta responde como inválido', async () => {
+      const code = await newCode('outra-conta');
+
+      expect((await conectar({}, code)).data.content).toMatch(/inválido ou expirado/);
+      expect(socialConnections.connectViaPlatformBot).not.toHaveBeenCalled();
+    });
+
+    it('repassa a mensagem do plano', async () => {
+      socialConnections.connectViaPlatformBot.mockRejectedValue(
+        new ForbiddenException('Seu plano não permite mais conexões'),
+      );
+
+      const result = await conectar({}, await newCode());
+
+      expect(result.data.content).toBe('Seu plano não permite mais conexões');
+    });
+
+    it('sem o bot configurado não gera código', async () => {
+      delete env.DISCORD_BOT_TOKEN;
+
+      await expect(service.createConnectCode('user-1')).rejects.toThrow(ForbiddenException);
+      expect(store.size).toBe(0);
+    });
   });
 
   describe('/vincular', () => {
@@ -174,6 +261,22 @@ describe('DiscordBotService', () => {
   });
 
   describe('/logs', () => {
+    it('só enxerga conta ativa (BR-USER-004)', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'logs' },
+        user: { id: 'discord-user-1' },
+      });
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { discordUserId: 'discord-user-1', isActive: true },
+        select: { role: true },
+      });
+    });
+
     it('nega quando o Discord não está vinculado a nenhuma conta', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 

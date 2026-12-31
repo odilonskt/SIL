@@ -153,7 +153,7 @@ describe("AppSidebar agrupado", () => {
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(17);
+    expect(within(nav).getAllByRole("link")).toHaveLength(18);
   });
 
   it("o botão Ir para pede a abertura da busca rápida", () => {
