@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { BillingPage } from "./billing-page";
 import type { MySubscriptionResponse } from "./types";
@@ -8,6 +10,7 @@ const mockPost = jest.fn();
 // Referência estável: o efeito de carga depende de `user`.
 const mockAuth = { user: { id: "u1" }, isLoading: false };
 let mockStatus: string | null = "success";
+let mockPlan: string | null = null;
 
 jest.mock("@/lib/api", () => ({
   __esModule: true,
@@ -16,9 +19,10 @@ jest.mock("@/lib/api", () => ({
     post: (...args: unknown[]) => mockPost(...args) as unknown,
   },
 }));
-jest.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 jest.mock("next/navigation", () => ({
-  useSearchParams: () => ({ get: (key: string) => (key === "status" ? mockStatus : null) }),
+  useSearchParams: () => ({
+    get: (key: string) => ({ status: mockStatus, plan: mockPlan })[key] ?? null,
+  }),
 }));
 jest.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => mockAuth,
@@ -28,7 +32,7 @@ jest.mock("@/components/referrals/referral-card", () => ({ ReferralCard: () => n
 const pending = {
   subscription: null,
   payments: [
-    { id: "p1", provider: "stripe", amount: 19.9, status: "PENDING", createdAt: "2026-12-01" },
+    { id: "p1", provider: "mercadopago", amount: 19.9, status: "PENDING", createdAt: "2026-12-01" },
   ],
 } as MySubscriptionResponse;
 const confirmed = {
@@ -67,7 +71,7 @@ describe("BillingPage ?status=success", () => {
   it("mostra a mensagem pendente em região aria-live e confirma quando o plano ativa", async () => {
     let calls = 0;
     mockApi(() => (++calls >= 3 ? confirmed : pending));
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
     await flush();
 
     expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
@@ -84,7 +88,7 @@ describe("BillingPage ?status=success", () => {
 
   it("sem confirmação em 30 s: para e pede para atualizar", async () => {
     mockApi(() => pending);
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
     await flush();
 
     await flush(30000);
@@ -97,7 +101,7 @@ describe("BillingPage ?status=success", () => {
 
   it("para de consultar ao desmontar", async () => {
     mockApi(() => pending);
-    const { unmount } = render(<BillingPage />);
+    const { unmount } = renderWithIntl(<BillingPage />);
     await flush();
     await flush(2000);
     const before = meCalls();
@@ -110,7 +114,7 @@ describe("BillingPage ?status=success", () => {
 
   it("plano já ativo no carregamento: confirma sem consultar de novo", async () => {
     mockApi(() => confirmed);
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
     await flush();
     await flush(10000);
 
@@ -121,11 +125,11 @@ describe("BillingPage ?status=success", () => {
   it("outros status não disparam consulta", async () => {
     mockStatus = "failure";
     mockApi(() => pending);
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
     await flush();
     await flush(10000);
 
-    expect(screen.getByText(/saiu do checkout sem concluir/)).toBeInTheDocument();
+    expect(screen.getByText(/pagamento não foi concluído/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tentar de novo" })).toHaveAttribute("href", "#planos");
     expect(meCalls()).toBe(1);
   });
@@ -152,7 +156,7 @@ describe("BillingPage planos", () => {
         data: url === "/payments/plans" ? [free, pro] : { subscription: expired, payments: [] },
       })
     );
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
 
     expect(await screen.findByRole("button", { name: "Renovar" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Assinar" })).toBeNull();
@@ -181,7 +185,7 @@ describe("BillingPage: cancelar assinatura (BR-PAY-019)", () => {
     mockPost.mockImplementation((url: string) =>
       Promise.resolve({ data: { cancelAtPeriodEnd: url.endsWith("/cancel"), canceledAt: null } })
     );
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar assinatura" }));
     expect(mockPost).not.toHaveBeenCalled();
@@ -200,7 +204,7 @@ describe("BillingPage: cancelar assinatura (BR-PAY-019)", () => {
   it("com o envio em andamento, o diálogo não fecha", async () => {
     mockApi(() => paid);
     mockPost.mockReturnValue(new Promise(() => {}));
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar assinatura" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancelar assinatura" }));
@@ -215,7 +219,7 @@ describe("BillingPage: cancelar assinatura (BR-PAY-019)", () => {
       subscription: { ...paid.subscription, plan: { id: "f", name: "Grátis", tier: "FREE" } },
     } as unknown as MySubscriptionResponse;
     mockApi(() => free);
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
 
     expect(await screen.findByText("Grátis")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
@@ -227,9 +231,90 @@ describe("BillingPage: cancelar assinatura (BR-PAY-019)", () => {
       subscription: { ...paid.subscription, trial: true },
     } as unknown as MySubscriptionResponse;
     mockApi(() => trial);
-    render(<BillingPage />);
+    renderWithIntl(<BillingPage />);
 
     expect(await screen.findByText(/Teste grátis até/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancelar assinatura" })).not.toBeInTheDocument();
+  });
+});
+
+describe("BillingPage: poucas etapas e volta do checkout", () => {
+  const pro = {
+    id: "plan-1",
+    name: "Profissional",
+    tier: "PRO",
+    billingCycle: "MONTHLY",
+    priceInCents: 5990,
+    apiEnabled: true,
+    maxPublicationsPerMonth: null,
+    maxTeamMembers: 3,
+  };
+  const api = (me: unknown) =>
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === "/payments/plans" ? [pro] : me })
+    );
+
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockPost.mockReset();
+    mockStatus = null;
+    mockPlan = null;
+  });
+  afterAll(() => {
+    mockPlan = null;
+  });
+
+  it("plano escolhido: um botão vai ao checkout; destino fora do Mercado Pago é recusado", async () => {
+    mockPlan = "PRO";
+    api({ subscription: null, payments: [] });
+    mockPost.mockResolvedValue({ data: { checkoutUrl: "https://evil.test/pay" } });
+    renderWithIntl(<BillingPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Pagar com Mercado Pago" }));
+
+    expect(mockPost).toHaveBeenCalledWith("/payments/checkout", { planId: "plan-1" });
+    expect(await screen.findByText(/Não foi possível abrir o pagamento/)).toBeInTheDocument();
+  });
+
+  it("vencendo: oferece renovar agora", async () => {
+    api({
+      subscription: {
+        ...confirmed.subscription,
+        expiresAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        plan: pro,
+      },
+      payments: [],
+    });
+    renderWithIntl(<BillingPage />);
+
+    expect(await screen.findByRole("button", { name: "Renovar agora" })).toBeEnabled();
+  });
+
+  it("Pix/boleto pendente: avisa e deixa atualizar", async () => {
+    mockStatus = "pending";
+    api(pending);
+    renderWithIntl(<BillingPage />);
+
+    expect(await screen.findByRole("button", { name: "Atualizar status" })).toBeInTheDocument();
+    expect(screen.getByText(/Pix ou boleto/, { selector: "div" })).toBeInTheDocument();
+    // Andamento: parado em "aguardando", sem dar a etapa seguinte como feita.
+    expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
+      "Aguardando pagamento"
+    );
+  });
+
+  it.each([
+    ["FAILED", "Pagamento não aprovado"],
+    ["EXPIRED", "Pedido expirado sem pagamento"],
+    ["REFUNDED", "Pagamento reembolsado"],
+  ])("andamento %s: diz o que aconteceu e não promete ativação", async (status, label) => {
+    api({
+      subscription: null,
+      payments: [{ ...pending.payments[0], status, createdAt: new Date().toISOString() }],
+    });
+    renderWithIntl(<BillingPage />);
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.queryByText("Plano ativo")).not.toBeInTheDocument();
   });
 });

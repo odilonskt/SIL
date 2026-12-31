@@ -30,7 +30,7 @@ flowchart LR
     bud[Budgets +<br/>Cost Anomaly]
   end
 
-  ext["Serviços externos<br/>Stripe · SMTP · marketplaces<br/>Telegram · Discord · WhatsApp"]
+  ext["Serviços externos<br/>Mercado Pago · SMTP · marketplaces<br/>Telegram · Discord · WhatsApp"]
 
   user -->|"HTTPS (páginas e /api/v1)"| worker
   worker -->|"proxy /api/v1 e /uploads"| r53
@@ -41,7 +41,7 @@ flowchart LR
   sm -.->|secrets na task| api
   ecr -.->|imagem| api
   api -->|saída| ext
-  ext -->|"webhooks (Stripe, Telegram, Discord)"| r53
+  ext -->|"webhooks (Mercado Pago, Telegram, Discord)"| r53
   api -.-> cw
   alb -.-> cw
   rds -.-> cw

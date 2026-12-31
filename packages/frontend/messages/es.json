@@ -27,7 +27,12 @@
   },
   "Monitor": {
     "emptyBlocked": "Ahora no es posible crear un monitor.",
-    "done": { "created": "Monitor creado.", "paused": "Monitor en pausa.", "resumed": "Monitor reanudado.", "deleted": "Monitor eliminado." },
+    "done": {
+      "created": "Monitor creado.",
+      "paused": "Monitor en pausa.",
+      "resumed": "Monitor reanudado.",
+      "deleted": "Monitor eliminado."
+    },
     "emptyHint": "Crea un monitor para seguir fuentes de ofertas y publicar en tus canales.",
     "intro": "El monitor lee las fuentes que elijas y publica en tu canal, dentro de los límites de envío. No hay garantía de ventas.",
     "usage": "{used} de {max} monitores en uso",
@@ -36,8 +41,16 @@
     "loadError": "Error al cargar el monitor",
     "actionError": "No se pudo completar la acción",
     "lockedOut": "Demasiados intentos por encima de los límites. El monitor está bloqueado por un tiempo.",
-    "plan": { "title": "Monitor de ofertas no disponible", "rule": "Tu plan actual no incluye el monitor de ofertas.", "action": "Ver mi plan" },
-    "status": { "ACTIVE": "Activo", "PAUSED": "En pausa", "PAUSED_BY_GUARD": "Pausado por protección" },
+    "plan": {
+      "title": "Monitor de ofertas no disponible",
+      "rule": "Tu plan actual no incluye el monitor de ofertas.",
+      "action": "Ver mi plan"
+    },
+    "status": {
+      "ACTIVE": "Activo",
+      "PAUSED": "En pausa",
+      "PAUSED_BY_GUARD": "Pausado por protección"
+    },
     "every": "Cada {minutes} min",
     "pause": "Pausar",
     "resume": "Reanudar",
@@ -49,16 +62,48 @@
     "deleteDescription": "Se eliminarán {name} y su cola.",
     "deleteConfirm": "Eliminar monitor",
     "whatsappGroup": "Grupo de WhatsApp",
-    "sourceStatus": { "BLOCKED_BY_SITE": "Bloqueada por el sitio", "DISABLED": "Desactivada" },
-    "hold": { "OUTSIDE_WINDOW": "Esperando el horario elegido.", "QUIET_HOURS": "Horario de silencio: ahora no se envía nada a WhatsApp." },
+    "sourceStatus": {
+      "BLOCKED_BY_SITE": "Bloqueada por el sitio",
+      "DISABLED": "Desactivada"
+    },
+    "hold": {
+      "OUTSIDE_WINDOW": "Esperando el horario elegido.",
+      "QUIET_HOURS": "Horario de silencio: ahora no se envía nada a WhatsApp."
+    },
     "last24h": "Últimas 24 horas",
-    "counts": { "found": "Encontradas", "published": "Publicadas", "discarded": "Descartadas" },
+    "counts": {
+      "found": "Encontradas",
+      "published": "Publicadas",
+      "discarded": "Descartadas"
+    },
     "noOffers": "Todavía no se encontraron ofertas.",
     "recentOffers": "Ofertas recientes ({count})",
-    "offerStatus": { "QUEUED": "En cola", "PUBLISHED": "Publicada", "DISCARDED": "Descartada" },
-    "reason": { "EXPIRED": "venció en la cola", "QUEUE_FULL": "cola llena", "INVALID_URL": "dirección no válida", "UNSUPPORTED_STORE": "tienda sin integración", "STORE_NOT_ACCEPTED": "tienda fuera del filtro", "NO_KEYWORD_MATCH": "sin la palabra clave", "BELOW_MIN_DISCOUNT": "descuento inferior al mínimo", "PRODUCT_UNAVAILABLE": "sin datos oficiales del producto", "NO_AFFILIATE_LINK": "no se pudo generar el enlace de afiliado", "PLAN_LIMIT": "límite del plan", "PLAN_DAILY_LIMIT": "límite diario del plan", "OTHER": "no publicada" },
+    "offerStatus": {
+      "QUEUED": "En cola",
+      "PUBLISHED": "Publicada",
+      "DISCARDED": "Descartada"
+    },
+    "reason": {
+      "EXPIRED": "venció en la cola",
+      "QUEUE_FULL": "cola llena",
+      "INVALID_URL": "dirección no válida",
+      "UNSUPPORTED_STORE": "tienda sin integración",
+      "STORE_NOT_ACCEPTED": "tienda fuera del filtro",
+      "NO_KEYWORD_MATCH": "sin la palabra clave",
+      "BELOW_MIN_DISCOUNT": "descuento inferior al mínimo",
+      "PRODUCT_UNAVAILABLE": "sin datos oficiales del producto",
+      "NO_AFFILIATE_LINK": "no se pudo generar el enlace de afiliado",
+      "PLAN_LIMIT": "límite del plan",
+      "PLAN_DAILY_LIMIT": "límite diario del plan",
+      "OTHER": "no publicada"
+    },
     "form": {
-      "steps": { "sources": "Fuentes", "destination": "Destino", "schedule": "Horario e intervalo", "filters": "Tiendas y filtros" },
+      "steps": {
+        "sources": "Fuentes",
+        "destination": "Destino",
+        "schedule": "Horario e intervalo",
+        "filters": "Tiendas y filtros"
+      },
       "step": "Paso {current} de {total}",
       "pages": "Páginas de ofertas (una por línea)",
       "pagesHint": "Listados, blogs o RSS, solo https. Hasta {max}.",
@@ -82,8 +127,26 @@
       "minDiscount": "Descuento mínimo (%)",
       "keywords": "Palabras clave (opcional)",
       "keywordsHint": "Separa con comas. Hasta 20.",
-      "risk": { "title": "Riesgos antes de activar", "terms": "Las tiendas, los sitios y los canales tienen sus propios términos. Usa solo fuentes que puedas leer y difundir.", "ban": "WhatsApp por código QR no es la API oficial: el número puede ser restringido o bloqueado.", "lgpd": "Los mensajes de los grupos son de otras personas (LGPD, ley brasileña de datos). Usamos el texto solo para encontrar enlaces; no guardamos texto, autor ni número.", "accept": "He leído y acepto los riesgos de este monitor." },
-      "errors": { "https": "Usa una dirección https por línea.", "tooManyPages": "Como máximo {max} páginas.", "tooManyGroups": "Como máximo {max} grupos.", "noSource": "Indica al menos una página o un grupo.", "tooManySources": "Tu plan permite hasta {max} fuentes por monitor.", "required": "Completa este campo.", "interval": "Usa un número entero entre {min} y 1440.", "hour": "Usa una hora de 0 a 23.", "discount": "Usa un número entero de 0 a 95.", "keywords": "Como máximo 20 palabras de hasta 60 caracteres.", "risk": "Marca la casilla para aceptar los riesgos." },
+      "risk": {
+        "title": "Riesgos antes de activar",
+        "terms": "Las tiendas, los sitios y los canales tienen sus propios términos. Usa solo fuentes que puedas leer y difundir.",
+        "ban": "WhatsApp por código QR no es la API oficial: el número puede ser restringido o bloqueado.",
+        "lgpd": "Los mensajes de los grupos son de otras personas (LGPD, ley brasileña de datos). Usamos el texto solo para encontrar enlaces; no guardamos texto, autor ni número.",
+        "accept": "He leído y acepto los riesgos de este monitor."
+      },
+      "errors": {
+        "https": "Usa una dirección https por línea.",
+        "tooManyPages": "Como máximo {max} páginas.",
+        "tooManyGroups": "Como máximo {max} grupos.",
+        "noSource": "Indica al menos una página o un grupo.",
+        "tooManySources": "Tu plan permite hasta {max} fuentes por monitor.",
+        "required": "Completa este campo.",
+        "interval": "Usa un número entero entre {min} y 1440.",
+        "hour": "Usa una hora de 0 a 23.",
+        "discount": "Usa un número entero de 0 a 95.",
+        "keywords": "Como máximo 20 palabras de hasta 60 caracteres.",
+        "risk": "Marca la casilla para aceptar los riesgos."
+      },
       "createError": "No se pudo crear el monitor",
       "create": "Crear monitor",
       "next": "Siguiente",
@@ -95,16 +158,34 @@
     "tab": "Cola de envíos",
     "description": "Lo que se creó para enviar y en qué estado está.",
     "emptyHint": "Los envíos que crees aparecen aquí.",
-    "columns": { "when": "Creado el", "message": "Publicación", "channel": "Canal", "state": "Estado" },
+    "columns": {
+      "when": "Creado el",
+      "message": "Publicación",
+      "channel": "Canal",
+      "state": "Estado"
+    },
     "filterLabel": "Filtrar por estado",
-    "status": { "ALL": "Todos", "DRAFT": "Borrador", "SCHEDULED": "Programado", "ASSISTED": "Esperándote", "SENT": "Enviado", "FAILED": "Falló", "CANCELED": "Cancelado" },
+    "status": {
+      "ALL": "Todos",
+      "DRAFT": "Borrador",
+      "SCHEDULED": "Programado",
+      "ASSISTED": "Esperándote",
+      "SENT": "Enviado",
+      "FAILED": "Falló",
+      "CANCELED": "Cancelado"
+    },
     "empty": "Todavía no hay nada en la cola.",
     "emptyFiltered": "No hay envíos con este estado.",
     "compose": "Componer publicación",
     "loadError": "Error al cargar la cola de envíos",
     "limit": "Mostrando los {count} envíos más recientes."
   },
-  "CommandMenu": { "open": "Buscar pantallas y acciones", "title": "Búsqueda rápida", "placeholder": "Escribe el nombre de una pantalla", "empty": "No se encontró nada." },
+  "CommandMenu": {
+    "open": "Buscar pantallas y acciones",
+    "title": "Búsqueda rápida",
+    "placeholder": "Escribe el nombre de una pantalla",
+    "empty": "No se encontró nada."
+  },
   "Nav": {
     "brand": "SIL",
     "features": "Recursos",
@@ -384,14 +465,38 @@
       "helpSupport": "Ayuda y soporte",
       "plans": "Ver planes",
       "products": "Mis productos",
-      "e400": { "title": "No entendimos la solicitud", "text": "Algún dato llegó incompleto. Vuelve, revisa los campos y envía de nuevo." },
-      "e401": { "title": "Entra para continuar", "text": "Tu sesión terminó." },
-      "e403": { "title": "Tu cuenta no tiene acceso", "text": "Esta área es de otro perfil o plan." },
-      "e408": { "title": "La solicitud tardó demasiado", "text": "La conexión se cayó o se volvió lenta. Revisa tu internet e inténtalo de nuevo." },
-      "e429": { "title": "Demasiados intentos seguidos", "text": "Espera un momento antes de intentarlo de nuevo." },
-      "e502": { "title": "Servicio sin respuesta", "text": "Un servicio que usa SIL respondió con error. Antes de reenviar una publicación, revisa la cola." },
-      "e503": { "title": "En mantenimiento", "text": "SIL está en mantenimiento. Inténtalo más tarde." },
-      "e504": { "title": "La respuesta no llegó a tiempo", "text": "Antes de repetir un envío, revisa la cola para no publicar dos veces." }
+      "e400": {
+        "title": "No entendimos la solicitud",
+        "text": "Algún dato llegó incompleto. Vuelve, revisa los campos y envía de nuevo."
+      },
+      "e401": {
+        "title": "Entra para continuar",
+        "text": "Tu sesión terminó."
+      },
+      "e403": {
+        "title": "Tu cuenta no tiene acceso",
+        "text": "Esta área es de otro perfil o plan."
+      },
+      "e408": {
+        "title": "La solicitud tardó demasiado",
+        "text": "La conexión se cayó o se volvió lenta. Revisa tu internet e inténtalo de nuevo."
+      },
+      "e429": {
+        "title": "Demasiados intentos seguidos",
+        "text": "Espera un momento antes de intentarlo de nuevo."
+      },
+      "e502": {
+        "title": "Servicio sin respuesta",
+        "text": "Un servicio que usa SIL respondió con error. Antes de reenviar una publicación, revisa la cola."
+      },
+      "e503": {
+        "title": "En mantenimiento",
+        "text": "SIL está en mantenimiento. Inténtalo más tarde."
+      },
+      "e504": {
+        "title": "La respuesta no llegó a tiempo",
+        "text": "Antes de repetir un envío, revisa la cola para no publicar dos veces."
+      }
     },
     "loading": "Cargando...",
     "loadingStep1": "Buscando las mejores ofertas…",
@@ -642,7 +747,7 @@
     },
     "pricing": {
       "question": "¿Cuánto cuesta? ¿Hay plan gratuito?",
-      "answer": "Hay un plan gratuito para generar tus primeros enlaces. Los precios y límites de cada plan están en la página de planes, siempre actualizados."
+      "answer": "Hay un plan gratuito para generar tus primeros enlaces. Los precios y límites de cada plan están en la página de planes, siempre actualizados. Los pagos se hacen a través de Mercado Pago (tarjeta, Pix o boleto), en reales brasileños."
     },
     "results": {
       "question": "¿En cuánto tiempo veo resultados?",
@@ -1227,7 +1332,9 @@
     "quickConnectBot": "Conectar un bot",
     "quickNewLink": "Crear enlace de afiliado",
     "quickCompose": "Crear publicación",
-    "quickPlans": "Planes y pagos"
+    "quickPlans": "Planes y pagos",
+    "planRenew": "Renovar plan",
+    "planSubscribe": "Suscribirse al plan"
   },
   "Auth": {
     "common": {
@@ -1932,7 +2039,16 @@
     "title": "Cookies de análisis de uso",
     "body": "Usamos cookies esenciales para que el inicio de sesión funcione. Con tu permiso, también usamos Microsoft Clarity para ver cómo se usan las pantallas (clics y desplazamiento, con textos y campos ocultos) y mejorar SIL. Puedes cambiarlo cuando quieras en Privacidad y cookies. Más información en la <link>Política de Privacidad</link>.",
     "accept": "Permitir análisis de uso",
-    "reject": "Solo las esenciales"
+    "reject": "Solo las esenciales",
+    "adsTitle": "Cookies de publicidad",
+    "adsBody": "Usamos cookies esenciales para que el inicio de sesión funcione. Con tu permiso, también usamos los píxeles de Meta y Google Ads para medir nuestros anuncios, sin enviar tu nombre ni tu correo. Puedes cambiarlo cuando quieras en Privacidad y cookies. Más información en la <link>Política de Privacidad</link>.",
+    "adsAccept": "Permitir publicidad",
+    "mixedTitle": "Cookies opcionales",
+    "mixedBody": "Usamos cookies esenciales para que el inicio de sesión funcione. Con tu permiso, también usamos Microsoft Clarity para ver cómo se usan las pantallas y los píxeles de Meta y Google Ads para medir anuncios. Elige cada uno; puedes cambiarlo en Privacidad y cookies. Más información en la <link>Política de Privacidad</link>.",
+    "analyticsLabel": "Análisis de uso de las pantallas",
+    "adsLabel": "Publicidad (medir anuncios)",
+    "save": "Guardar elección",
+    "acceptAll": "Permitir todo"
   },
   "AccountMenu": {
     "privacy": "Privacidad y cookies",
@@ -2117,5 +2233,62 @@
       "expired": "Esta imagen caducó. Toca Exportar PNG para generarla de nuevo.",
       "invalid_url": "El enlace de descarga no es válido. Toca Exportar PNG para intentarlo de nuevo."
     }
+  },
+  "Payments": {
+    "secure": "Pago a través de Mercado Pago: tarjeta, Pix o boleto. SIL nunca recibe los datos de tu tarjeta. Cobro en reales brasileños (BRL).",
+    "noAutoRenew": "Sin renovación automática; cancela cuando quieras y mantén el acceso hasta el fin del período pagado.",
+    "support": "Contactar con soporte",
+    "chosenTitle": "Plan elegido",
+    "pay": "Pagar con Mercado Pago",
+    "redirecting": "Abriendo Mercado Pago...",
+    "polling": "Estamos confirmando tu pago. Solo tarda unos segundos...",
+    "confirmed": "¡Pago confirmado! Tu plan se ha actualizado.",
+    "timeout": "Estamos confirmando tu pago, actualiza en unos instantes.",
+    "pending": "Esperando la confirmación del pago (Pix o boleto). El plan se activa cuando Mercado Pago lo confirme.",
+    "refresh": "Actualizar estado",
+    "failure": "El pago no se completó y tu plan no ha cambiado.",
+    "retry": "Intentar de nuevo",
+    "endsOn": "Tu acceso a {plan} dura hasta el {date}.",
+    "ended": "Tu acceso a {plan} terminó el {date}.",
+    "renewNow": "Renovar ahora",
+    "subscribeNow": "Suscribirse ahora",
+    "lapsed": "Tu período pagado terminó y la cuenta está en el plan Gratis.",
+    "seePlans": "Ver planes",
+    "badCheckoutUrl": "No pudimos abrir el pago. Inténtalo de nuevo o contacta con soporte.",
+    "packSuccess": "Has vuelto de Mercado Pago. Las publicaciones se suman al saldo cuando se confirme el pago.",
+    "packPending": "Esperando la confirmación del pago (Pix o boleto). Las publicaciones se suman cuando Mercado Pago lo confirme.",
+    "packFailure": "La compra del paquete no se completó. Puedes intentarlo de nuevo.",
+    "progress": {
+      "title": "Estado del pago",
+      "created": "Pedido creado",
+      "awaiting": "Esperando el pago",
+      "pastDue": "Venció el plazo del pedido; si ya pagaste, espera la confirmación",
+      "paid": "Pago recibido",
+      "approved": "Aprobado",
+      "active": "Plan activo",
+      "credited": "Publicaciones en tu saldo",
+      "failed": "Pago no aprobado",
+      "expired": "Pedido vencido sin pago",
+      "refunded": "Pago reembolsado",
+      "done": "completado"
+    }
+  },
+  "AdminFunnel": {
+    "title": "Embudo de ventas",
+    "description": "Últimos 30 días.",
+    "loadError": "No se pudo cargar el embudo.",
+    "retry": "Intentar de nuevo",
+    "empty": "Sin visitas ni pedidos en los últimos 30 días.",
+    "stagesTitle": "Del precio al pago",
+    "pricingViews": "Visitas a la página de precios",
+    "subscribeClicks": "Clics en suscribirse en la tabla de precios",
+    "checkoutsCreated": "Pedidos creados",
+    "paid": "Pedidos pagados",
+    "hitsNote": "Las visitas y los clics cuentan veces, no personas: la misma persona puede contar varias veces.",
+    "outcomesTitle": "Pedidos sin pagar",
+    "pending": "Esperando el pago",
+    "failed": "Rechazados",
+    "expired": "Vencidos",
+    "refundedNote": "Los pedidos creados también incluyen los reembolsados."
   }
 }

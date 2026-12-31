@@ -106,9 +106,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>): R
     if (!userId) {
       return;
     }
-    const tier = takePlanChoice();
-    if (tier) {
-      router.replace(`/settings/billing?plan=${tier}`);
+    const billing = takePlanChoice();
+    if (billing) {
+      router.replace(billing);
     }
   }, [userId, router]);
 

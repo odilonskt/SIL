@@ -75,6 +75,7 @@ export const OFFICIAL_API_HOSTS: ReadonlySet<string> = new Set([
   'api.jd.com',
   'api.line.me',
   'api.mercadolibre.com',
+  'api.mercadopago.com',
   'api.notion.com',
   'api.postiz.com',
   'api.telegram.org',

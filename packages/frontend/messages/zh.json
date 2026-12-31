@@ -27,7 +27,12 @@
   },
   "Monitor": {
     "emptyBlocked": "目前无法创建监控。",
-    "done": { "created": "已创建监控。", "paused": "已暂停监控。", "resumed": "已恢复监控。", "deleted": "已删除监控。" },
+    "done": {
+      "created": "已创建监控。",
+      "paused": "已暂停监控。",
+      "resumed": "已恢复监控。",
+      "deleted": "已删除监控。"
+    },
     "emptyHint": "创建监控，即可跟踪优惠来源并发布到您的渠道。",
     "intro": "监控会读取您选择的来源，并在发送限制内发布到您的渠道。不保证产生销售。",
     "usage": "已使用 {used}/{max} 个监控",
@@ -36,8 +41,16 @@
     "loadError": "无法加载监控",
     "actionError": "操作未能完成",
     "lockedOut": "超出限制的尝试过多，监控已暂时锁定。",
-    "plan": { "title": "优惠监控不可用", "rule": "您当前的套餐不包含优惠监控。", "action": "查看我的套餐" },
-    "status": { "ACTIVE": "运行中", "PAUSED": "已暂停", "PAUSED_BY_GUARD": "已被保护机制暂停" },
+    "plan": {
+      "title": "优惠监控不可用",
+      "rule": "您当前的套餐不包含优惠监控。",
+      "action": "查看我的套餐"
+    },
+    "status": {
+      "ACTIVE": "运行中",
+      "PAUSED": "已暂停",
+      "PAUSED_BY_GUARD": "已被保护机制暂停"
+    },
     "every": "每 {minutes} 分钟",
     "pause": "暂停",
     "resume": "恢复",
@@ -49,16 +62,48 @@
     "deleteDescription": "{name} 及其队列将被删除。",
     "deleteConfirm": "删除监控",
     "whatsappGroup": "WhatsApp 群组",
-    "sourceStatus": { "BLOCKED_BY_SITE": "被网站阻止", "DISABLED": "已停用" },
-    "hold": { "OUTSIDE_WINDOW": "正在等待您设定的时段。", "QUIET_HOURS": "静默时段：现在不向 WhatsApp 发送。" },
+    "sourceStatus": {
+      "BLOCKED_BY_SITE": "被网站阻止",
+      "DISABLED": "已停用"
+    },
+    "hold": {
+      "OUTSIDE_WINDOW": "正在等待您设定的时段。",
+      "QUIET_HOURS": "静默时段：现在不向 WhatsApp 发送。"
+    },
     "last24h": "最近 24 小时",
-    "counts": { "found": "发现", "published": "已发布", "discarded": "已丢弃" },
+    "counts": {
+      "found": "发现",
+      "published": "已发布",
+      "discarded": "已丢弃"
+    },
     "noOffers": "尚未发现任何优惠。",
     "recentOffers": "最近的优惠（{count}）",
-    "offerStatus": { "QUEUED": "排队中", "PUBLISHED": "已发布", "DISCARDED": "已丢弃" },
-    "reason": { "EXPIRED": "在队列中过期", "QUEUE_FULL": "队列已满", "INVALID_URL": "网址无效", "UNSUPPORTED_STORE": "商店未接入", "STORE_NOT_ACCEPTED": "商店不在筛选范围", "NO_KEYWORD_MATCH": "不含关键词", "BELOW_MIN_DISCOUNT": "折扣低于最低值", "PRODUCT_UNAVAILABLE": "没有官方商品数据", "NO_AFFILIATE_LINK": "无法生成联盟链接", "PLAN_LIMIT": "套餐上限", "PLAN_DAILY_LIMIT": "套餐每日上限", "OTHER": "未发布" },
+    "offerStatus": {
+      "QUEUED": "排队中",
+      "PUBLISHED": "已发布",
+      "DISCARDED": "已丢弃"
+    },
+    "reason": {
+      "EXPIRED": "在队列中过期",
+      "QUEUE_FULL": "队列已满",
+      "INVALID_URL": "网址无效",
+      "UNSUPPORTED_STORE": "商店未接入",
+      "STORE_NOT_ACCEPTED": "商店不在筛选范围",
+      "NO_KEYWORD_MATCH": "不含关键词",
+      "BELOW_MIN_DISCOUNT": "折扣低于最低值",
+      "PRODUCT_UNAVAILABLE": "没有官方商品数据",
+      "NO_AFFILIATE_LINK": "无法生成联盟链接",
+      "PLAN_LIMIT": "套餐上限",
+      "PLAN_DAILY_LIMIT": "套餐每日上限",
+      "OTHER": "未发布"
+    },
     "form": {
-      "steps": { "sources": "来源", "destination": "目标渠道", "schedule": "时段与间隔", "filters": "商店与筛选" },
+      "steps": {
+        "sources": "来源",
+        "destination": "目标渠道",
+        "schedule": "时段与间隔",
+        "filters": "商店与筛选"
+      },
       "step": "第 {current} 步，共 {total} 步",
       "pages": "优惠页面（每行一个）",
       "pagesHint": "列表页、博客或 RSS，仅限 https。最多 {max} 个。",
@@ -82,8 +127,26 @@
       "minDiscount": "最低折扣（%）",
       "keywords": "关键词（可选）",
       "keywordsHint": "用英文逗号分隔，最多 20 个。",
-      "risk": { "title": "启用前请了解风险", "terms": "商店、网站和渠道各有条款。请只使用您有权读取和分享的来源。", "ban": "通过二维码连接 WhatsApp 并非官方 API：号码可能被限制或封禁。", "lgpd": "群消息属于他人（巴西数据保护法 LGPD）。我们仅用文本查找链接，不保存文本、作者或号码。", "accept": "我已阅读并接受此监控的风险。" },
-      "errors": { "https": "每行请填写一个 https 网址。", "tooManyPages": "最多 {max} 个页面。", "tooManyGroups": "最多 {max} 个群组。", "noSource": "请至少添加一个页面或群组。", "tooManySources": "您的套餐每个监控最多 {max} 个来源。", "required": "请填写此项。", "interval": "请输入 {min} 到 1440 之间的整数。", "hour": "请输入 0 到 23 的小时。", "discount": "请输入 0 到 95 的整数。", "keywords": "最多 20 个关键词，每个不超过 60 个字符。", "risk": "请勾选方框以接受风险。" },
+      "risk": {
+        "title": "启用前请了解风险",
+        "terms": "商店、网站和渠道各有条款。请只使用您有权读取和分享的来源。",
+        "ban": "通过二维码连接 WhatsApp 并非官方 API：号码可能被限制或封禁。",
+        "lgpd": "群消息属于他人（巴西数据保护法 LGPD）。我们仅用文本查找链接，不保存文本、作者或号码。",
+        "accept": "我已阅读并接受此监控的风险。"
+      },
+      "errors": {
+        "https": "每行请填写一个 https 网址。",
+        "tooManyPages": "最多 {max} 个页面。",
+        "tooManyGroups": "最多 {max} 个群组。",
+        "noSource": "请至少添加一个页面或群组。",
+        "tooManySources": "您的套餐每个监控最多 {max} 个来源。",
+        "required": "请填写此项。",
+        "interval": "请输入 {min} 到 1440 之间的整数。",
+        "hour": "请输入 0 到 23 的小时。",
+        "discount": "请输入 0 到 95 的整数。",
+        "keywords": "最多 20 个关键词，每个不超过 60 个字符。",
+        "risk": "请勾选方框以接受风险。"
+      },
       "createError": "无法创建监控",
       "create": "创建监控",
       "next": "下一步",
@@ -95,16 +158,34 @@
     "tab": "发送队列",
     "description": "为发送而创建的内容及其状态。",
     "emptyHint": "您创建的发送记录会显示在这里。",
-    "columns": { "when": "创建时间", "message": "帖子", "channel": "渠道", "state": "状态" },
+    "columns": {
+      "when": "创建时间",
+      "message": "帖子",
+      "channel": "渠道",
+      "state": "状态"
+    },
     "filterLabel": "按状态筛选",
-    "status": { "ALL": "全部", "DRAFT": "草稿", "SCHEDULED": "已排期", "ASSISTED": "等待您发送", "SENT": "已发送", "FAILED": "发送失败", "CANCELED": "已取消" },
+    "status": {
+      "ALL": "全部",
+      "DRAFT": "草稿",
+      "SCHEDULED": "已排期",
+      "ASSISTED": "等待您发送",
+      "SENT": "已发送",
+      "FAILED": "发送失败",
+      "CANCELED": "已取消"
+    },
     "empty": "队列中还没有内容。",
     "emptyFiltered": "没有该状态的发送记录。",
     "compose": "撰写帖子",
     "loadError": "无法加载发送队列",
     "limit": "显示最近的 {count} 条发送记录。"
   },
-  "CommandMenu": { "open": "搜索页面和操作", "title": "快速搜索", "placeholder": "输入页面名称", "empty": "未找到任何结果。" },
+  "CommandMenu": {
+    "open": "搜索页面和操作",
+    "title": "快速搜索",
+    "placeholder": "输入页面名称",
+    "empty": "未找到任何结果。"
+  },
   "Nav": {
     "brand": "SIL",
     "features": "功能",
@@ -384,14 +465,38 @@
       "helpSupport": "帮助与支持",
       "plans": "查看套餐",
       "products": "我的商品",
-      "e400": { "title": "无法理解该请求", "text": "部分数据不完整。请返回检查各项内容后重新发送。" },
-      "e401": { "title": "请登录后继续", "text": "你的会话已结束。" },
-      "e403": { "title": "你的账户无权访问", "text": "此区域属于其他身份或套餐。" },
-      "e408": { "title": "请求耗时过长", "text": "网络中断或变慢。请检查网络后重试。" },
-      "e429": { "title": "连续尝试次数过多", "text": "请稍等片刻再试。" },
-      "e502": { "title": "服务无响应", "text": "SIL 使用的某项服务返回了错误。重新发布前，请先查看队列。" },
-      "e503": { "title": "维护中", "text": "SIL 正在维护。请稍后再试。" },
-      "e504": { "title": "未能及时收到响应", "text": "重复发送前，请先查看队列，以免发布两次。" }
+      "e400": {
+        "title": "无法理解该请求",
+        "text": "部分数据不完整。请返回检查各项内容后重新发送。"
+      },
+      "e401": {
+        "title": "请登录后继续",
+        "text": "你的会话已结束。"
+      },
+      "e403": {
+        "title": "你的账户无权访问",
+        "text": "此区域属于其他身份或套餐。"
+      },
+      "e408": {
+        "title": "请求耗时过长",
+        "text": "网络中断或变慢。请检查网络后重试。"
+      },
+      "e429": {
+        "title": "连续尝试次数过多",
+        "text": "请稍等片刻再试。"
+      },
+      "e502": {
+        "title": "服务无响应",
+        "text": "SIL 使用的某项服务返回了错误。重新发布前，请先查看队列。"
+      },
+      "e503": {
+        "title": "维护中",
+        "text": "SIL 正在维护。请稍后再试。"
+      },
+      "e504": {
+        "title": "未能及时收到响应",
+        "text": "重复发送前，请先查看队列，以免发布两次。"
+      }
     },
     "loading": "加载中...",
     "loadingStep1": "正在寻找最优惠的商品…",
@@ -642,7 +747,7 @@
     },
     "pricing": {
       "question": "费用是多少？有免费方案吗？",
-      "answer": "有免费方案，可用来生成你的第一批链接。各方案的价格和额度显示在方案页面，始终保持最新。"
+      "answer": "有免费方案，可用来生成你的第一批链接。各方案的价格和额度显示在方案页面，始终保持最新。付款通过 Mercado Pago（银行卡、Pix 或 boleto），以巴西雷亚尔结算。"
     },
     "results": {
       "question": "多久能看到结果？",
@@ -1227,7 +1332,9 @@
     "quickConnectBot": "连接机器人",
     "quickNewLink": "生成联盟链接",
     "quickCompose": "创建发布内容",
-    "quickPlans": "套餐与支付"
+    "quickPlans": "套餐与支付",
+    "planRenew": "续费套餐",
+    "planSubscribe": "订阅套餐"
   },
   "Auth": {
     "common": {
@@ -1932,7 +2039,16 @@
     "title": "使用分析 Cookie",
     "body": "我们使用必要的 Cookie 来保证登录正常。经您允许，我们还会使用 Microsoft Clarity 了解页面的使用方式（点击和滚动，文字和输入框会被遮盖），以改进 SIL。您可以随时在“隐私与 Cookie”中更改。详情见<link>隐私政策</link>。",
     "accept": "允许使用分析",
-    "reject": "仅必要"
+    "reject": "仅必要",
+    "adsTitle": "广告 Cookie",
+    "adsBody": "我们使用必要的 Cookie 来保证登录正常。经您允许，我们还会使用 Meta 和 Google Ads 像素来衡量广告效果，不会发送您的姓名或邮箱。您可以随时在“隐私与 Cookie”中更改。详情见<link>隐私政策</link>。",
+    "adsAccept": "允许广告",
+    "mixedTitle": "可选 Cookie",
+    "mixedBody": "我们使用必要的 Cookie 来保证登录正常。经您允许，我们还会使用 Microsoft Clarity 了解页面的使用方式，并使用 Meta 和 Google Ads 像素衡量广告。可分别选择，之后可在“隐私与 Cookie”中更改。详情见<link>隐私政策</link>。",
+    "analyticsLabel": "页面使用分析",
+    "adsLabel": "广告（衡量广告效果）",
+    "save": "保存选择",
+    "acceptAll": "全部允许"
   },
   "AccountMenu": {
     "privacy": "隐私与 Cookie",
@@ -2117,5 +2233,62 @@
       "expired": "这张图片已过期。点击“导出 PNG”重新生成。",
       "invalid_url": "下载链接无效。点击“导出 PNG”重试。"
     }
+  },
+  "Payments": {
+    "secure": "通过 Mercado Pago 付款：银行卡、Pix 或 boleto。SIL 不会接收您的银行卡数据。以巴西雷亚尔（BRL）计费。",
+    "noAutoRenew": "不自动续费；可随时取消，访问权限保留到已付费周期结束。",
+    "support": "联系客服",
+    "chosenTitle": "已选套餐",
+    "pay": "使用 Mercado Pago 付款",
+    "redirecting": "正在打开 Mercado Pago…",
+    "polling": "正在确认您的付款，只需几秒钟…",
+    "confirmed": "付款已确认！您的套餐已更新。",
+    "timeout": "正在确认您的付款，请稍后刷新。",
+    "pending": "正在等待付款确认（Pix 或 boleto）。Mercado Pago 确认后套餐即生效。",
+    "refresh": "刷新状态",
+    "failure": "付款未完成，您的套餐没有变化。",
+    "retry": "重试",
+    "endsOn": "您的 {plan} 使用期限至 {date}。",
+    "ended": "您的 {plan} 已于 {date} 到期。",
+    "renewNow": "立即续费",
+    "subscribeNow": "立即订阅",
+    "lapsed": "您的付费周期已结束，账户现为免费套餐。",
+    "seePlans": "查看套餐",
+    "badCheckoutUrl": "无法打开付款页面。请重试或联系客服。",
+    "packSuccess": "您已从 Mercado Pago 返回。付款确认后，帖子额度将计入余额。",
+    "packPending": "正在等待付款确认（Pix 或 boleto）。Mercado Pago 确认后帖子额度将计入。",
+    "packFailure": "加量包购买未完成。您可以重试。",
+    "progress": {
+      "title": "付款进度",
+      "created": "订单已创建",
+      "awaiting": "等待付款",
+      "pastDue": "订单期限已过；如您已付款，请等待确认",
+      "paid": "已收到付款",
+      "approved": "已批准",
+      "active": "套餐已生效",
+      "credited": "发布额度已到账",
+      "failed": "付款未获批准",
+      "expired": "订单未付款已过期",
+      "refunded": "已退款",
+      "done": "已完成"
+    }
+  },
+  "AdminFunnel": {
+    "title": "销售漏斗",
+    "description": "最近 30 天。",
+    "loadError": "无法加载漏斗。",
+    "retry": "重试",
+    "empty": "最近 30 天没有访问或订单。",
+    "stagesTitle": "从价格到付款",
+    "pricingViews": "价格页访问次数",
+    "subscribeClicks": "价格表中的订阅点击次数",
+    "checkoutsCreated": "已创建订单",
+    "paid": "已付款订单",
+    "hitsNote": "访问和点击按次数统计，不代表人数：同一个人可能被多次计数。",
+    "outcomesTitle": "未付款订单",
+    "pending": "等待付款",
+    "failed": "被拒绝",
+    "expired": "已过期",
+    "refundedNote": "已创建订单也包含已退款订单。"
   }
 }

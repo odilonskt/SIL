@@ -12,6 +12,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMySubscription, getPlans } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
+import { billingPath, isExpiringSoon } from "@/lib/plan-tier";
 
 import { CARD, CARD_CONTENT, CARD_HEADER } from "./card-styles";
 import { useLoad } from "./use-load";
@@ -50,6 +51,8 @@ export function PlanCard() {
     const lowest = plansState.status === "ready" ? lowestPaidMonthly(plansState.data) : null;
     // O contrato de Plan diz number, mas um plano sob consulta pode vir sem preço.
     const cents: number | null = plan?.priceInCents ?? null;
+    const renew =
+      !!plan && !subscription?.cancelAtPeriodEnd && isExpiringSoon(subscription?.expiresAt);
     body = (
       <>
         <div className="flex flex-wrap items-center gap-2">
@@ -87,12 +90,21 @@ export function PlanCard() {
             {t("planStartingAt", { price: formatPlanPrice(locale, lowest.priceInCents) })}
           </p>
         )}
-        <Link
-          href={plan ? "/settings/billing" : "/precos"}
-          className={`${buttonVariants({ variant: "outline" })} w-full sm:w-auto`}
-        >
-          {plan ? t("planManage") : t("planSeePlans")}
-        </Link>
+        {renew ? (
+          <Link
+            href={billingPath(plan.tier, plan.billingCycle)}
+            className={`${buttonVariants()} w-full sm:w-auto`}
+          >
+            {t(subscription?.trial ? "planSubscribe" : "planRenew")}
+          </Link>
+        ) : (
+          <Link
+            href={plan ? "/settings/billing" : "/precos"}
+            className={`${buttonVariants({ variant: "outline" })} w-full sm:w-auto`}
+          >
+            {plan ? t("planManage") : t("planSeePlans")}
+          </Link>
+        )}
       </>
     );
   }
