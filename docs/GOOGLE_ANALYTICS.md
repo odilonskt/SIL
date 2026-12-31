@@ -25,6 +25,8 @@ outras ferramentas) sem mudar o aviso e a política. HTML personalizado é bloqu
 - Fluxo de dados → **Medição otimizada: desligar**. Ligada, ela envia sozinha cliques de saída (com o link completo) e
   trocas de página, além dos eventos abaixo.
 - Coleta de dados → **Google Signals: desligado**.
+- Coleta de dados (e na etiqueta do Google) → **dados fornecidos pelo usuário: desligado**. Com a coleta automática
+  ligada, a etiqueta lê e-mail, telefone e endereço das telas, o que o aviso de cookies diz que não acontece.
 - Retenção de dados → **2 meses** (ou até 14, se precisar de comparação anual).
 - Administrador → aceitar os **Termos de Processamento de Dados**.
 
