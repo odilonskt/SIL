@@ -772,3 +772,32 @@ export function SupportSkeleton({ label }: PageSkeletonProps) {
     </SkeletonRegion>
   );
 }
+
+/** Conexões do MCP: descrição, busca com filtros e a grade de cartões de integração. */
+export function McpSkeleton({ label }: PageSkeletonProps) {
+  return (
+    <SkeletonRegion label={label} className="space-y-6">
+      <Skeleton aria-hidden="true" className="h-5 w-96 max-w-full" />
+      <div aria-hidden="true" className="flex flex-wrap gap-4">
+        <Skeleton className="h-10 w-full sm:w-64" />
+        <Skeleton className="h-10 w-72 max-w-full" />
+      </div>
+      <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 7 }, (_, i) => (
+          <Card key={i}>
+            <CardContent className="space-y-4 p-4">
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-10 shrink-0" />
+                <Skeleton className="h-5 w-32 max-w-full" />
+              </div>
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-9 w-24" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </SkeletonRegion>
+  );
+}

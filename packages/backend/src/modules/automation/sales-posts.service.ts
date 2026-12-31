@@ -282,7 +282,7 @@ export class SalesPostsService {
    * sempre, sem nenhum job para enviá-lo (#60). Fecha como FAILED, com o motivo, e devolve um erro claro: o
    * usuário vê que não saiu e pode tentar de novo. O erro original só vai para o log.
    */
-  private async enqueueOrFail(salesPostId: string, runAt?: Date): Promise<void> {
+  async enqueueOrFail(salesPostId: string, runAt?: Date): Promise<void> {
     try {
       await (runAt
         ? this.dispatchQueue.enqueue(salesPostId, runAt)
@@ -486,7 +486,7 @@ export class SalesPostsService {
         userId,
         isActive: true,
       },
-      select: { id: true },
+      select: { id: true, label: true },
     });
 
     if (usableConnections.length !== salesPost.targets.length) {
@@ -499,7 +499,13 @@ export class SalesPostsService {
 
     assertValidSalesPostTransition(salesPost.status, 'SCHEDULED');
 
-    await this.leaveDraft(userId, id, 'SCHEDULED');
+    // Rascunho criado por chave de API (MCP): aprovar em lote não pode furar o intervalo nem o teto do canal.
+    await this.leaveDraft(
+      userId,
+      id,
+      'SCHEDULED',
+      salesPost.apiKeyId ? usableConnections : undefined,
+    );
 
     await this.enqueueOrFail(id);
 
@@ -738,6 +744,7 @@ export class SalesPostsService {
         imageUrl: true,
         status: true,
         affiliateLinkId: true,
+        apiKeyId: true,
         targets: { select: { connectionId: true, message: true } },
       },
     });
@@ -761,16 +768,36 @@ export class SalesPostsService {
     userId: string,
     id: string,
     next: 'SCHEDULED' | 'CANCELED',
+    pacedTargets?: { id: string; label: string }[],
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // Só no rascunho de IA: o horário do envio, e não o da criação, é o que ocupa o canal nas próximas checagens.
+      let sendAt: Date | undefined;
       if (next === 'SCHEDULED') {
         // A cota é consumida ao sair de DRAFT (#63): contada sob a trava do usuário, na transação da transição.
         await lockUserPublishing(tx, userId);
         await this.planAccess.assertCanPublish(userId, tx);
+        if (pacedTargets) {
+          const when = new Date();
+          sendAt = when;
+          const pacing = await this.planAccess.getChannelPacing(userId);
+          await this.publishGuard.assertCadence(tx, {
+            userId,
+            targets: pacedTargets,
+            when,
+            minIntervalMinutes: pacing.minIntervalMinutes ?? undefined,
+          });
+          await this.publishGuard.assertDailyCap(tx, {
+            userId,
+            targets: pacedTargets,
+            when,
+            maxPostsPerDay: pacing.maxPostsPerDay,
+          });
+        }
       }
       const { count } = await tx.salesPost.updateMany({
         where: { id, userId, status: 'DRAFT' },
-        data: { status: next },
+        data: { status: next, ...(sendAt && { scheduledAt: sendAt }) },
       });
       if (count !== 1) {
         throw new NotFoundException(POST_ALREADY_HANDLED_MESSAGE);

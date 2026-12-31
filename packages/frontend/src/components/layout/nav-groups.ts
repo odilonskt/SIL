@@ -10,6 +10,7 @@ import {
   Package,
   Palette,
   PenSquare,
+  Plug,
   Radar,
   Settings,
   Star,
@@ -76,6 +77,7 @@ export const navGroups: readonly NavGroup[] = [
     key: "more",
     items: [
       { key: "settings", href: "/settings", icon: Settings },
+      { key: "mcp", href: "/settings/mcp", icon: Plug },
       { key: "users", href: "/users", icon: Users, roles: ["ADMIN"] },
       { key: "tutorial", href: "/docs/tutorial", icon: GraduationCap },
       { key: "docs", href: "/docs", icon: BookOpen },

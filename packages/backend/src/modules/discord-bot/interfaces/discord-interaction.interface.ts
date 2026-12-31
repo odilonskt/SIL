@@ -24,8 +24,13 @@ export interface DiscordInteraction {
     options?: DiscordCommandOption[];
   };
   // Em servidor: vem em `member.user`. Em DM: vem em `user`.
-  member?: { user: { id: string } };
+  // `permissions` e `app_permissions` são bitfields (texto) já calculados pelo Discord para o canal do comando.
+  member?: { user: { id: string }; permissions?: string };
   user?: { id: string };
+  guild_id?: string;
+  channel_id?: string;
+  channel?: { name?: string };
+  app_permissions?: string;
 }
 
 export function getDiscordUserId(interaction: DiscordInteraction): string | undefined {

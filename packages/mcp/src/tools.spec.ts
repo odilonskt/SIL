@@ -15,15 +15,18 @@ function fakeClient(response: unknown) {
 }
 
 describe('tools', () => {
-  it('exposes exactly the seven read tools', () => {
+  it('exposes the seven read tools and the three post tools', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'create_post_draft',
       'get_clicks_by_marketplace',
       'get_link_performance',
       'get_metrics_overview',
       'get_product',
       'get_top_products',
       'list_affiliate_links',
+      'list_channels',
       'list_products',
+      'publish_post',
     ]);
   });
 

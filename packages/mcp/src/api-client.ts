@@ -39,6 +39,10 @@ async function readApiMessage(response: Response): Promise<string | undefined> {
   }
 }
 
+// Em escrita, uma falha sem resposta não diz se o post foi criado.
+const UNKNOWN_WRITE_RESULT =
+  'Não dá para saber se o post foi criado. Não repita: peça para a pessoa conferir em Automações, no painel.';
+
 // Cliente fino da API pública. Não repete requisições: um 429 ou uma falha volta como erro para o assistente,
 // para que um agente em loop não consuma a cota sozinho. Nenhuma mensagem inclui a chave.
 export class ApiClient {
@@ -57,14 +61,28 @@ export class ApiClient {
       }
     }
 
+    return this.send<T>(url, { method: 'GET' });
+  }
+
+  async post<T>(path: string, body: unknown): Promise<T> {
+    const url = new URL(`${this.baseUrl}/${path.replace(/^\/+/, '')}`);
+    return this.send<T>(url, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  private async send<T>(url: URL, init: { method: 'GET' | 'POST'; body?: string }): Promise<T> {
+    const writing = init.method === 'POST';
+    const contentType: Record<string, string> = writing ? { 'Content-Type': 'application/json' } : {};
     let response: Response;
     try {
       response = await this.fetchFn(url, {
-        method: 'GET',
-        headers: { 'X-API-Key': this.apiKey, Accept: 'application/json' },
+        ...init,
+        headers: { 'X-API-Key': this.apiKey, Accept: 'application/json', ...contentType },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {
+      if (writing) {
+        throw new ApiError(UNKNOWN_WRITE_RESULT);
+      }
       const name = (error as { name?: string } | null)?.name;
       if (name === 'TimeoutError' || name === 'AbortError') {
         throw new ApiError(`A API não respondeu em ${Math.round(this.timeoutMs / 1000)}s. Tente novamente mais tarde.`);
@@ -73,16 +91,20 @@ export class ApiClient {
     }
 
     if (!response.ok) {
+      if (writing && response.status >= 500) {
+        throw new ApiError(UNKNOWN_WRITE_RESULT, response.status);
+      }
       const generic = messageForStatus(response.status);
-      // No 403 a API diz qual limite barrou (plano sem API ou cota mensal); o texto vem do backend, não da chave.
-      const detail = response.status === 403 ? await readApiMessage(response) : undefined;
+      // No 403 a API diz qual limite barrou (plano sem API ou cota mensal), e na escrita diz o motivo da recusa
+      // (texto, canal, intervalo); o texto vem do backend, não da chave.
+      const detail = writing || response.status === 403 ? await readApiMessage(response) : undefined;
       throw new ApiError(detail ? `${detail}. ${generic}` : generic, response.status);
     }
 
     try {
       return (await response.json()) as T;
     } catch {
-      throw new ApiError('A API respondeu em um formato inesperado.', response.status);
+      throw new ApiError(writing ? UNKNOWN_WRITE_RESULT : 'A API respondeu em um formato inesperado.', response.status);
     }
   }
 }

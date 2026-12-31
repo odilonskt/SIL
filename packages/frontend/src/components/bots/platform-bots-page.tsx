@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ArrowLeft, Bot, Plus } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { BotLogsSection } from "@/components/automations/bot-logs-section";
@@ -20,11 +19,7 @@ import api from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
 import { findBotChannel, type BotChannel } from "./bot-channels";
-
-// O formulário só pesa quando o usuário abre "Conectar".
-const ConnectionFormDialog = dynamic(() =>
-  import("@/components/automations/connection-form-dialog").then((m) => m.ConnectionFormDialog)
-);
+import { SilBotConnectDialog } from "./sil-bot-connect-dialog";
 
 type ChannelPlatform = "TELEGRAM" | "DISCORD";
 
@@ -47,6 +42,12 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>(
     {}
   );
+
+  const opener = useRef<HTMLElement | null>(null);
+  const openForm = (event: React.MouseEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+    setIsFormOpen(true);
+  };
 
   const load = useCallback(async () => {
     setError("");
@@ -143,10 +144,8 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
             <p className="text-sm text-muted-foreground">{channel.description}</p>
           </div>
         </div>
-        <HoverHint
-          text={`Abre o formulário para conectar um bot de ${channel.title} com as credenciais dele.`}
-        >
-          <Button className="min-h-11" onClick={() => setIsFormOpen(true)}>
+        <HoverHint text={`Conecta um canal do ${channel.title} pelo bot do SIL.`}>
+          <Button className="min-h-11" onClick={openForm}>
             <Plus aria-hidden="true" className="mr-2 size-4" />
             Conectar {channel.title}
           </Button>
@@ -170,9 +169,9 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
           <EmptyState
             icon={Bot}
             title={`Nenhum bot de ${channel.title} conectado ainda.`}
-            description="Conecte um bot com as credenciais dele para publicar."
+            description="Conecte um canal pelo bot do SIL para publicar."
             action={
-              <Button variant="outline" className="min-h-11" onClick={() => setIsFormOpen(true)}>
+              <Button variant="outline" className="min-h-11" onClick={openForm}>
                 Conectar agora
               </Button>
             }
@@ -258,11 +257,13 @@ export function PlatformBotsPage({ platform }: Readonly<PlatformBotsPageProps>):
       {connections && connections.length > 0 && <BotLogsSection connections={connections} />}
 
       {isFormOpen && (
-        <ConnectionFormDialog
-          open={isFormOpen}
-          onOpenChange={setIsFormOpen}
-          defaultPlatform={platform}
-          onCreated={() => void load()}
+        <SilBotConnectDialog
+          platform={platform}
+          returnFocusTo={opener}
+          onClose={() => {
+            setIsFormOpen(false);
+            void load();
+          }}
         />
       )}
 

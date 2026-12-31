@@ -24,6 +24,22 @@ const COMMANDS = [
       },
     ],
   },
+  {
+    name: 'conectar',
+    description: 'Conecta este canal para o bot do SIL publicar nele',
+    type: 1,
+    // Só em servidor, e por padrão só aparece para quem o gerencia (Manage Server = 32). O serviço confere de novo.
+    contexts: [0],
+    default_member_permissions: '32',
+    options: [
+      {
+        name: 'codigo',
+        description: 'Código gerado em Bots > Discord no painel',
+        type: 3,
+        required: true,
+      },
+    ],
+  },
 ] as const;
 
 /**
@@ -71,6 +87,6 @@ export class DiscordRestClient {
       return;
     }
 
-    this.logger.log('Slash commands do Discord registrados: /logs, /vincular');
+    this.logger.log('Slash commands do Discord registrados: /logs, /vincular, /conectar');
   }
 }

@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsDateString, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateApiKeyDto {
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
@@ -11,4 +11,9 @@ export class CreateApiKeyDto {
   @IsOptional()
   @IsDateString()
   expiresAt?: string;
+
+  // Só na criação: para mudar o nível, a pessoa cria outra chave.
+  @IsOptional()
+  @IsIn(['NONE', 'DRAFT', 'PUBLISH'])
+  writeAccess?: 'NONE' | 'DRAFT' | 'PUBLISH';
 }

@@ -1,7 +1,10 @@
+export type ApiKeyWriteAccess = "NONE" | "DRAFT" | "PUBLISH";
+
 export interface ApiKey {
   id: string;
   name: string;
   keyPrefix: string;
+  writeAccess?: ApiKeyWriteAccess;
   lastUsedAt: string | null;
   requestsCount: number;
   expiresAt: string | null;

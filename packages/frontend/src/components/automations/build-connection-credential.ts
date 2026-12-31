@@ -12,12 +12,6 @@ export type ConnectionCredentialResult = { credential: CredentialFields } | { er
  * campos obrigatórios. NOTION é o ramo final: só vale para ela.
  */
 export function buildConnectionCredential(data: ConnectionFormData): ConnectionCredentialResult {
-  if (data.platform === "TELEGRAM") {
-    if (!data.botToken || !data.chatId) {
-      return { error: "Informe o token do bot e o chat ID" };
-    }
-    return { credential: { botToken: data.botToken, chatId: data.chatId } };
-  }
   if (data.platform === "WHATSAPP") {
     if (!data.phoneNumberId || !data.accessToken || !data.to) {
       return { error: "Informe o Phone Number ID, o Access Token e o número de destino" };
@@ -33,12 +27,6 @@ export function buildConnectionCredential(data: ConnectionFormData): ConnectionC
   // Envio assistido não tem credencial: o backend ignora o campo para essa plataforma.
   if (data.platform === "WHATSAPP_ASSISTED") {
     return { credential: {} };
-  }
-  if (data.platform === "DISCORD") {
-    if (!data.webhookUrl) {
-      return { error: "Informe a URL do webhook do Discord" };
-    }
-    return { credential: { webhookUrl: data.webhookUrl } };
   }
   if (data.platform === "INSTAGRAM") {
     if (!data.igUserId || !data.igAccessToken) {

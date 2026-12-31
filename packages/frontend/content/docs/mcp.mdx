@@ -1,12 +1,18 @@
 ---
 title: Assistente de IA (MCP)
-description: Consulte produtos, links e métricas pelo seu assistente de IA, em modo somente leitura
+description: Consulte produtos, links e métricas pelo seu assistente de IA e, se você permitir, divulgue nos seus canais
 ---
 
 O servidor MCP deixa um assistente de IA compatível (Claude Desktop, Claude Code ou outro cliente MCP) consultar o
 catálogo de produtos, os seus links de afiliado e as suas métricas, usando a sua chave de API.
 
-Ele é **somente leitura**: não cria links, não gera nem publica posts e não altera nada na sua conta.
+Por padrão ele **só lê**. Ao criar a chave, você pode permitir que o assistente **crie rascunhos** (você aprova em
+Automações) ou que **publique sem aprovação**.
+
+<Callout type="warn" title="Publicar sem aprovação">
+  As mensagens saem para os seus canais sem você conferir e não dá para desfazer. Um texto escondido na descrição de um
+  produto pode tentar induzir o assistente a publicar. Na dúvida, use rascunhos.
+</Callout>
 
 <Callout title="Para quem tem o código do projeto">
   O servidor roda no seu computador e é compilado a partir do código-fonte. Ainda não há pacote para baixar.
@@ -29,12 +35,19 @@ Ele é **somente leitura**: não cria links, não gera nem publica posts e não 
 | `get_clicks_by_marketplace` | Cliques por loja |
 | `get_top_products` | Produtos mais clicados nos seus links |
 | `get_link_performance` | Cliques por link, do mais ao menos clicado |
+| `list_channels` | Canais para onde dá para divulgar |
+| `create_post_draft` | Cria um rascunho para você aprovar |
+| `publish_post` | Publica na hora, sem aprovação |
+
+Os posts levam um link de afiliado seu; qualquer outro endereço no texto é recusado. WhatsApp em grupos e o feed do
+SIL aceitam apenas rascunho. O plano precisa incluir automação, e cota, intervalo e teto diário dos canais valem.
 
 As listas devolvem 25 itens por padrão (até 100 com `limit`) e informam `total` e `truncated`.
 
 ## 1. Gere uma chave só para o MCP
 
-Em **Configurações → Credenciais**, crie uma chave de API, por exemplo "MCP". Ela aparece uma única vez.
+Em **Configurações → Credenciais**, crie uma chave de API, por exemplo "MCP", e escolha o que ela pode fazer. Ela
+aparece uma única vez.
 Veja [Chaves de API](/docs/chaves-de-api).
 
 A chave não expira sozinha pelo painel: revogue-a quando parar de usar o MCP.

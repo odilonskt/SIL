@@ -16,10 +16,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorStatus } from "@/lib/errors";
 import {
   once,
+  readApiKeys,
   readMarketplaceTags,
   readSalesPosts,
   readSocialConnections,
   readStats,
+  readSubscription,
   readZapiConnections,
 } from "@/lib/shared-reads";
 import { cn } from "@/lib/utils";
@@ -29,7 +31,9 @@ import { useLoad } from "./use-load";
 
 const STEPS = [
   { key: "affiliate", href: "/affiliate-links" },
-  { key: "channel", href: "/automations?tab=campaigns#connections" },
+  { key: "plan", href: "/settings/billing" },
+  { key: "ai", href: "/settings/mcp" },
+  { key: "channel", href: "/bots" },
   { key: "promotion", href: "/compose" },
 ] as const;
 
@@ -38,7 +42,7 @@ const PLANS_HREF = "/settings/billing";
 /** Cada passo vem de dados reais da conta; o que não puder ser lido conta como "pendente", nunca como feito. */
 const loadGuide = once(async () => {
   let channelLocked = false;
-  const [tags, auto, stats, posts, zapi] = await Promise.all([
+  const [tags, auto, stats, posts, zapi, account, keys] = await Promise.all([
     readMarketplaceTags(),
     // 403 = plano sem automação: o guia continua e o passo do canal aponta para os planos.
     readSocialConnections().catch((error: unknown) => {
@@ -52,10 +56,17 @@ const loadGuide = once(async () => {
     readSalesPosts().catch(() => []),
     // 403 = plano sem WhatsApp em grupos: não impede os outros canais.
     readZapiConnections().catch(() => []),
+    // Sem resposta, o passo fica pendente; o resto do guia continua.
+    readSubscription().catch(() => null),
+    readApiKeys().catch(() => []),
   ]);
+  const tier = account?.subscription?.plan.tier;
   return {
     done: [
       tags.length > 0,
+      Boolean(tier) && tier !== "FREE",
+      // "IA conectada" = uma chave ativa que já foi usada.
+      keys.some((key) => !key.revokedAt && key.lastUsedAt),
       auto.some((c) => c.isActive) || zapi.some((c) => c.isActive),
       stats.totalLinks > 0 || posts.length > 0,
     ],
@@ -125,7 +136,7 @@ function markDismissed(userId: string): void {
   listeners.forEach((l) => l());
 }
 
-/** Guia de início: some quando dispensado (por usuário, no navegador) ou com os 3 passos feitos. */
+/** Guia de início: some quando dispensado (por usuário, no navegador) ou com todos os passos feitos. */
 export function GettingStarted({ guide: { state, retry } }: { readonly guide: Guide }) {
   const t = useTranslations("GettingStarted");
   const tPlan = useTranslations("Dashboard");

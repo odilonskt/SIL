@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Request } from 'express';
+import { ApiKeyWriteAccess } from '../../../../generated/prisma/client';
 import { PlanAccessService } from '../../shared/plan-access/plan-access.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { ApiKeyUsageLogService } from '../services/api-key-usage-log.service';
@@ -15,6 +16,7 @@ import { hashApiKey } from '../utils/hash-api-key';
 export interface ApiKeyRequest extends Request {
   apiKeyId?: string;
   apiKeyUserId?: string;
+  apiKeyWriteAccess?: ApiKeyWriteAccess;
 }
 
 @Injectable()
@@ -48,6 +50,7 @@ export class ApiKeyGuard implements CanActivate {
         userId: true,
         revokedAt: true,
         expiresAt: true,
+        writeAccess: true,
       },
     });
 
@@ -96,6 +99,7 @@ export class ApiKeyGuard implements CanActivate {
 
     request.apiKeyId = apiKey.id;
     request.apiKeyUserId = apiKey.userId;
+    request.apiKeyWriteAccess = apiKey.writeAccess;
 
     return true;
   }

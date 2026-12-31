@@ -70,6 +70,14 @@ export class DiscordBotController {
     };
   }
 
+  // Conexão de canal pelo bot da plataforma (BR-CHAN-019): o usuário gera o código aqui, adiciona o bot ao servidor e
+  // usa `/conectar` no canal. Uso único, 15 minutos, amarrado a quem o gerou.
+  @Post('connect-code')
+  async createConnectCode(@CurrentUser() user: AuthenticatedUser) {
+    const { code, inviteUrl } = await this.service.createConnectCode(user.userId);
+    return { command: `/conectar codigo:${code}`, inviteUrl, expiresInMinutes: 15 };
+  }
+
   @Post('unlink')
   async unlink(@CurrentUser() user: AuthenticatedUser) {
     await this.service.unlink(user.userId);

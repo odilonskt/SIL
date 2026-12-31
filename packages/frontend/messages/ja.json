@@ -225,6 +225,7 @@
       "more": "アカウントとヘルプ"
     },
     "navItems": {
+      "mcp": "MCP",
       "monitor": "お得情報モニター",
       "dashboard": "概要",
       "products": "商品",
@@ -1179,6 +1180,7 @@
     "description": "主要マーケットプレイスの公式アフィリエイトリンクを生成し、実際のオファーフィルターでキャンペーンを作成、チャンネルへ自動投稿し、クリック指標を確認できます。"
   },
   "PageTitles": {
+    "mcp": "MCP接続",
     "monitor": "お得情報モニター",
     "dashboard": "概要",
     "products": "商品",
@@ -1200,6 +1202,7 @@
     "canvas": "Canvas"
   },
   "PageDescriptions": {
+    "mcp": "AIアシスタントを商品、リンク、指標に接続します",
     "monitor": "お得情報の情報源を追跡してチャンネルに投稿します",
     "analytics": "リンクのクリック元をチャンネル、読者、時間帯別に確認",
     "automations": "TelegramとDiscordでのアフィリエイトリンク自動投稿を設定",
@@ -1219,7 +1222,7 @@
   },
   "GettingStarted": {
     "title": "はじめの一歩",
-    "subtitle": "最初のプロモーションまで、3つの短いステップです。",
+    "subtitle": "最初のプロモーションまで短い5ステップ。",
     "dismiss": "閉じる",
     "progress": "{total}ステップ中{done}ステップ完了",
     "done": "完了",
@@ -1230,10 +1233,20 @@
       "hint": "少なくとも1つのストアにIDを登録すると、リンクがあなたのものになります。",
       "cta": "IDを設定"
     },
+    "plan": {
+      "title": "プランを選ぶ",
+      "hint": "接続チャンネルと AI はプランによります。",
+      "cta": "プランを見る"
+    },
+    "ai": {
+      "title": "AI を接続",
+      "hint": "MCP でアシスタントをつなぎ、検索と宣伝を行います。",
+      "cta": "AI を接続"
+    },
     "channel": {
-      "title": "チャンネルを接続",
-      "hint": "Telegram、Discord、WhatsAppを接続して投稿します。",
-      "cta": "チャンネルを接続"
+      "title": "ボットを接続",
+      "hint": "Telegram と Discord は SIL のボット、WhatsApp はご自身の番号を使います。",
+      "cta": "ボットを接続"
     },
     "promotion": {
       "title": "リンクを貼って最初のプロモーションを作成",
@@ -2290,5 +2303,66 @@
     "failed": "拒否",
     "expired": "期限切れ",
     "refundedNote": "作成された注文には返金された注文も含まれます。"
+    },
+  "Mcp": {
+    "description": "AI アシスタントが商品・リンク・指標を参照できます。許可すれば投稿の下書きや公開もできます。",
+    "search": "連携を検索",
+    "filtersLabel": "連携を絞り込む",
+    "filters": {
+      "all": "すべて",
+      "assistant": "AIアシスタント",
+      "channel": "チャンネル",
+      "connected": "接続済み"
+    },
+    "count": "{count, plural, other {#件の連携}}",
+    "empty": "見つかりません。検索や絞り込みを変えてください。",
+    "clear": "検索と絞り込みを解除",
+    "channel": "チャンネル",
+    "connected": "接続済み",
+    "available": "利用可能",
+    "connect": "接続",
+    "manage": "管理",
+    "details": "表示",
+    "otherClient": "その他のMCPクライアント",
+    "signIn": "接続を表示するにはログインしてください。",
+    "loadError": "APIキーを読み込めませんでした。",
+    "retry": "再試行",
+    "close": "閉じる",
+    "assistantHint": "「接続済み」は、このクライアント名のキーが使用されたことを意味します。",
+    "channelHint": "{name}は投稿チャンネルです。MCPでは接続しません。",
+    "openChannel": "{name}を開く",
+    "requirements": "Node 18以降、APIを利用できるプラン、お使いのコンピューター上のプロジェクトのコードが必要です。",
+    "stepKey": "この接続専用のキーを作成",
+    "stepKeyBody": "「{name}」という名前の API キーを作成し、できることを選びます：読み取りのみ、下書き作成、公開。表示は一度だけです。",
+    "openCredentials": "認証情報を開く",
+    "stepBuild": "サーバーをビルド",
+    "atRoot": "プロジェクトのルートでターミナル",
+    "stepRegister": "クライアントに登録",
+    "plainTextWarning": "キーはこのファイルに平文で保存されます。ファイルを共有した場合は失効させてください。",
+    "stepTest": "接続をテスト",
+    "stepTestBody": "クライアントを再起動し、「私のアフィリエイトリンクは？」と質問してから、ここで確認します。",
+    "test": "接続をテスト",
+    "testing": "確認中…",
+    "testNoKey": "「{name}」という有効なキーはありません。認証情報で作成してください。",
+    "testUnused": "キー「{name}」はまだ使用されていません。クライアントを再起動して質問し、もう一度テストしてください。",
+    "testUsed": "キー「{name}」の最終使用は{date}です。",
+    "testError": "接続を確認できませんでした。",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピーできませんでした。テキストを選択してください。",
+    "toolsTitle": "アシスタントにできること",
+    "tools": {
+      "products": "承認済みのカタログ商品",
+      "product": "商品の詳細",
+      "links": "あなたのアフィリエイトリンク",
+      "overview": "リンク、クリック、キャンペーンの合計",
+      "marketplaces": "ストア別クリック数",
+      "topProducts": "クリックの多い商品",
+      "linkPerformance": "リンク別クリック数",
+      "channels": "チャンネルを見る",
+      "draft": "承認待ちの下書きを作成",
+      "publish": "承認なしで公開（キーが許可する場合のみ）"
+    },
+    "fullDocs": "詳しいドキュメントを見る"
   }
 }
