@@ -63,6 +63,9 @@ responde com o seu bloco (`READY FOR QA`, `QA VERDICT`, `DEVOPS VERDICT`, `REVIE
 | `verifier` | Roda e reporta: build, testes, compose, curl, E2E | Corrigir qualquer coisa |
 | `reviewer` | Revisa o diff contra a spec e as regras do repo; devolve achados ordenados por gravidade | Corrigir qualquer coisa; abrir issue; commit |
 | `security` | Auditoria defensiva somente leitura de um módulo ou fluxo (authz, throttling, segredos, SSRF, sessões); `SECURITY VERDICT` | Corrigir qualquer coisa; testar contra hosts que não sejam `localhost` |
+| `appsec` | Varre o repositório inteiro atrás de falhas e entrega achados numerados por gravidade; `APPSEC VERDICT` | Corrigir qualquer coisa; testar o app rodando (é do `pentest`) |
+| `devsecops` | Corrige os achados do `appsec` e a segurança da entrega (workflows, imagem, segredos, IAM, alertas), com teste | Alterar nuvem, segredos ou configuração do GitHub sem aval; commit sem pedido |
+| `mercado-pago` | Pagamentos no Mercado Pago (provedor, checkout, webhook) e o que resta da saída da Stripe | Mudar preço; usar credencial de produção; criar objeto no Mercado Pago sem aval |
 | `migrations` | `schema.prisma` e migrations: ordem expand/contract, perda de dados, reverso; `MIGRATION VERDICT` | Editar migration já criada; `migrate reset`/`deploy`; tocar fora de `prisma/` |
 | `canais` | Módulos de canal do backend: `zapi` (Baileys), `offer-monitor`, `telegram-bot`, `discord-bot`, publishers, `bot-templates` | Frontend; remover a API oficial do WhatsApp; desligar limite anti-banimento; commit |
 | `nextjs` | `packages/frontend` em nível de framework: Server/Client Components, cache, `proxy.ts`, Server Actions, metadata, v16 | Estilo ou copy só (é do `frontend`); mexer em `.claude/skills/`; `next build`/`yarn test` |
