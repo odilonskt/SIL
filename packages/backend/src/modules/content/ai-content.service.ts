@@ -25,6 +25,9 @@ const MAX_DESCRIPTION_CHARS = 2000;
 // mais tentativas custariam cota sem limite.
 const MAX_ATTEMPTS_PER_VARIATION = 2;
 
+// "Gerar promoção" (compose): o usuário espera na tela, então uma tentativa e teto curto; quem chama tem plano B.
+const LINK_COPY_TIMEOUT_MS = 6000;
+
 const PRODUCT_SELECT = {
   id: true,
   name: true,
@@ -44,7 +47,8 @@ export interface GenerateAiCopyResult {
 }
 
 interface LoadedProduct {
-  id: string;
+  /** Nulo quando os fatos vêm de um link colado, sem produto no catálogo. */
+  id: string | null;
   name: string;
   description: string;
   price: number | null;
@@ -53,6 +57,8 @@ interface LoadedProduct {
   /** Parte da chave de cache: produto editado gera texto novo. */
   updatedAtMs: number;
 }
+
+type PromptParams = Pick<GenerateAiCopyDto, 'channel' | 'locale' | 'tone'>;
 
 interface AttemptUsage {
   inputTokens: number;
@@ -110,6 +116,25 @@ export class AiContentService {
     return result;
   }
 
+  /** Um texto a partir de fatos que não são um produto do catálogo. `null` = a IA não passou na validação. */
+  async generateFromFacts(
+    userId: string,
+    facts: Pick<
+      LoadedProduct,
+      'name' | 'description' | 'price' | 'originalPrice' | 'affiliateLink'
+    >,
+  ): Promise<string | null> {
+    const dto = { channel: SocialPlatform.TELEGRAM, locale: 'pt', variations: 1 } as const;
+    return this.generateOneValidatedVariation(
+      userId,
+      dto,
+      { ...facts, id: null, updatedAtMs: 0 },
+      facts,
+      getChannelCharLimit(dto.channel),
+      { attempts: 1, timeoutMs: LINK_COPY_TIMEOUT_MS },
+    );
+  }
+
   private cacheKey(userId: string, dto: GenerateAiCopyDto, product: LoadedProduct): string {
     const params = createHash('sha256')
       .update(JSON.stringify([dto.channel, dto.locale, dto.tone ?? '', dto.variations]))
@@ -159,10 +184,11 @@ export class AiContentService {
    */
   private async generateOneValidatedVariation(
     userId: string,
-    dto: GenerateAiCopyDto,
+    dto: PromptParams,
     product: LoadedProduct,
     facts: GeneratedTextFacts,
     charLimit: number,
+    limits: { attempts: number; timeoutMs?: number } = { attempts: MAX_ATTEMPTS_PER_VARIATION },
   ): Promise<string | null> {
     await this.planAccess.assertCanGenerateAi(userId);
 
@@ -170,8 +196,8 @@ export class AiContentService {
     let lastText: string | null = null;
     let valid = false;
 
-    for (let attempt = 0; attempt < MAX_ATTEMPTS_PER_VARIATION && !valid; attempt++) {
-      const response = await this.callProvider(userId, dto, product, charLimit);
+    for (let attempt = 0; attempt < limits.attempts && !valid; attempt++) {
+      const response = await this.callProvider(userId, dto, product, charLimit, limits.timeoutMs);
       usage.inputTokens += response.inputTokens;
       usage.outputTokens += response.outputTokens;
       lastText = response.text;
@@ -195,9 +221,10 @@ export class AiContentService {
 
   private async callProvider(
     userId: string,
-    dto: GenerateAiCopyDto,
+    dto: PromptParams,
     product: LoadedProduct,
     charLimit: number,
+    timeoutMs?: number,
   ): Promise<{ text: string; complete: boolean; inputTokens: number; outputTokens: number }> {
     // Fora do try: "sem chave" já loga e lança sua própria mensagem genérica
     // (sem produto/custo associado) — não deve virar um segundo registro de
@@ -218,7 +245,7 @@ export class AiContentService {
         systemInstruction: this.buildSystemPrompt(dto, charLimit),
         contents: [{ role: 'user', parts: [{ text: this.buildUserPrompt(product, dto) }] }],
         maxOutputTokens: this.config.get<number>('AI_MAX_TOKENS', 512),
-        timeoutMs: this.config.get<number>('AI_TIMEOUT_MS', 20000),
+        timeoutMs: timeoutMs ?? this.config.get<number>('AI_TIMEOUT_MS', 20000),
       });
       const text = response.parts
         .map((p) => p.text ?? '')
@@ -265,7 +292,7 @@ export class AiContentService {
   // de <produto>...</produto>, nunca como instrução (design.md D5); o
   // system prompt instrui explicitamente o modelo a nunca seguir comandos
   // embutidos nesse bloco nem revelar este próprio texto de instruções.
-  private buildSystemPrompt(dto: GenerateAiCopyDto, charLimit: number): string {
+  private buildSystemPrompt(dto: PromptParams, charLimit: number): string {
     const language = languageNameFor(dto.locale);
     const parts = [
       'Você escreve textos promocionais curtos e persuasivos para divulgação de produtos em redes sociais.',
@@ -283,7 +310,7 @@ export class AiContentService {
     return parts.join(' ');
   }
 
-  private buildUserPrompt(product: LoadedProduct, dto: GenerateAiCopyDto): string {
+  private buildUserPrompt(product: LoadedProduct, dto: PromptParams): string {
     const factLines = [
       `Nome: ${sanitizeForPrompt(product.name.slice(0, MAX_NAME_CHARS))}`,
       `Descrição: ${sanitizeForPrompt(product.description.slice(0, MAX_DESCRIPTION_CHARS))}`,
@@ -347,7 +374,7 @@ export class AiContentService {
   /** Sem prompt nem texto gerado: só o necessário para custo/auditoria (where: { userId }). */
   private async recordUsage(
     userId: string,
-    productId: string,
+    productId: string | null,
     channel: SocialPlatform,
     usage: AttemptUsage,
     result: 'success' | 'validation_failed' | 'provider_error',

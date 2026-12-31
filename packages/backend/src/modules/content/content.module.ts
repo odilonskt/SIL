@@ -27,6 +27,11 @@ import { PublicationMessageService } from './publication-message.service';
     DeterministicCopyService,
     PublicationMessageService,
   ],
-  exports: [ContentTemplatesService, ChannelSignatureService, PublicationMessageService],
+  exports: [
+    AiContentService,
+    ContentTemplatesService,
+    ChannelSignatureService,
+    PublicationMessageService,
+  ],
 })
 export class ContentModule {}
