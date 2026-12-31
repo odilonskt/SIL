@@ -123,6 +123,31 @@ describe('PaymentsService', () => {
   });
 
   describe('listPlans', () => {
+    it('entrega recomendado, economia do anual e nº de grupos já calculados', async () => {
+      const plan = (tier: string, billingCycle: string, priceInCents: number) => ({
+        tier,
+        billingCycle,
+        priceInCents,
+        maxSocialConnections: 3,
+      });
+      prisma.plan.findMany.mockResolvedValue([
+        plan('PRO', 'MONTHLY', 4321),
+        plan('PRO', 'YEARLY', 43210),
+        plan('GRUPOS_PLUS', 'MONTHLY', 6990),
+        plan('BUSINESS', 'YEARLY', 100),
+      ]);
+
+      const listed = await service.listPlans();
+
+      expect(listed.map((p) => [p.recommended, p.yearlySavingsPercent, p.activeGroups])).toEqual([
+        [true, null, null],
+        [true, 16, null],
+        [false, null, 3],
+        [false, null, null],
+      ]);
+      expect(listed[0]).not.toHaveProperty('maxSocialConnections');
+    });
+
     it('seleciona os limites e canais do plano, pelo cache global de 5 minutos', async () => {
       prisma.plan.findMany.mockResolvedValue([]);
 

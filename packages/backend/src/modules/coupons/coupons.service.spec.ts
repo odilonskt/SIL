@@ -50,7 +50,6 @@ function setup() {
   };
   const affiliateLinks = {
     create: jest.fn().mockResolvedValue({ id: 'l1', shortUrl: 'x' }),
-    shortUrlFor: (id: string) => `short/${id}`,
   };
   const svc = new CouponsService(prisma as never, registry as never, affiliateLinks as never);
   return { svc, prisma, affiliateLinks };
@@ -123,7 +122,7 @@ describe('CouponsService.share idempotente', () => {
   it('devolve o link existente do proprio usuario (where userId + couponId) sem criar', async () => {
     const { svc, prisma, affiliateLinks } = setup();
     prisma.coupon.findFirst.mockResolvedValue({ ...base, id: 'c1' });
-    prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'lA' });
+    prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'lA', generatedUrl: 'short/lA' });
     const r = await svc.share('userA', 'c1');
     expect(r).toMatchObject({ id: 'lA', shortUrl: 'short/lA' });
     expect(prisma.affiliateLink.findFirst.mock.calls[0][0].where).toEqual({
@@ -151,7 +150,9 @@ describe('CouponsService.share idempotente', () => {
   it('corrida (P2002 no unique): re-busca e devolve o existente, sem apagar nada', async () => {
     const { svc, prisma, affiliateLinks } = setup();
     prisma.coupon.findFirst.mockResolvedValue({ ...base, id: 'c1' });
-    prisma.affiliateLink.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'l1' });
+    prisma.affiliateLink.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'l1', generatedUrl: 'short/l1' });
     affiliateLinks.create.mockRejectedValue(Object.assign(new Error('dup'), { code: 'P2002' }));
     const r = await svc.share('userA', 'c1');
     expect(r).toMatchObject({ id: 'l1', shortUrl: 'short/l1' });

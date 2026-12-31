@@ -712,8 +712,9 @@ export function PricingSkeleton({ label }: PageSkeletonProps) {
         <Skeleton className="h-9 w-72 max-w-full" />
         <Skeleton className="h-5 w-96 max-w-full" />
       </div>
-      <div className="mt-10 grid gap-6 md:grid-cols-3">
-        {Array.from({ length: 3 }, (_, i) => (
+      <Skeleton aria-hidden="true" className="mx-auto mt-8 h-12 w-48" />
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
           <SkeletonCard key={i} lines={5} />
         ))}
       </div>

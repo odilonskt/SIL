@@ -45,7 +45,7 @@ Object.assign(process.env, {
   DATABASE_URL: 'postgresql://e2e:e2e_local_only@127.0.0.1:55432/sil_e2e',
   REDIS_URL: 'redis://127.0.0.1:56379',
   JWT_SECRET,
-  CREDENTIAL_ENCRYPTION_KEY: 'e2e-credential-key-not-a-secret',
+  CREDENTIAL_ENCRYPTION_KEY: 'e2e-credential-key-not-a-secret-00',
   MERCADOPAGO_ACCESS_TOKEN: 'TEST-e2e-local-only',
   MERCADOPAGO_WEBHOOK_SECRET: WEBHOOK_SECRET,
   SHOPEE_AFFILIATE_APP_ID: SHOPEE_APP_ID,
@@ -248,7 +248,8 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
 
   async function prepareUser(label: string) {
     const user = await createUser(label);
-    await tags.upsert(user.id, { marketplace: 'SHOPEE', affiliateTag: 'e2e-afiliado' });
+    const affiliateTag = JSON.stringify({ appId: SHOPEE_APP_ID, secret: SHOPEE_SECRET });
+    await tags.upsert(user.id, { marketplace: 'SHOPEE', affiliateTag });
     const template = await templates.create(user.id, {
       name: 'Template e2e',
       body: '🔥 {nome} por R$ {preco}\n👉 {link}',
@@ -546,9 +547,9 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       });
       expect(res.body.salesPost.status).toBe('DRAFT');
       linkId = res.body.affiliateLink.id;
-      expect(res.body.affiliateLink.shortUrl).toContain(`/api/v1/r/${linkId}`);
+      expect(res.body.affiliateLink.shortUrl).toBe('https://s.shopee.com.br/e2eLink');
       // Duas chamadas à API de afiliados: ler o produto e gerar o link.
-      expect(shopeeCalls().map((c) => String(c.body.query).split('{')[0])).toEqual([
+      expect(shopeeCalls().map((c) => String(c.body.query).split(/[({]/)[0])).toEqual([
         'query',
         'mutation',
       ]);
@@ -561,7 +562,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       expect(shopeeCalls()[0].rawBody).not.toContain(SHOPEE_SECRET);
     });
 
-    it('publicar: cria o post SCHEDULED com o texto final, o link rastreável e o aviso de afiliado', async () => {
+    it('publicar: cria o post SCHEDULED com o texto final, o link da loja e o aviso de afiliado', async () => {
       const res = await compose(user, { mode: 'publish', productUrl: url, key });
 
       expect(res.status).toBe(201);
@@ -574,7 +575,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       expect(stored.targets).toHaveLength(1);
       expect(stored.targets[0].status).toBe('SCHEDULED');
       expect(stored.targets[0].message).toContain('Fone Bluetooth E2E');
-      expect(stored.targets[0].message).toContain(`/api/v1/r/${linkId}?t=`);
+      expect(stored.targets[0].message).toContain('https://s.shopee.com.br/e2eLink');
       expect(stored.targets[0].message).toMatch(/afiliad/i);
       expect(enqueue).toHaveBeenCalledTimes(1);
       expect(enqueue.mock.calls[0][0]).toBe(postId);
@@ -601,7 +602,7 @@ const shopeeCalls = () => callsTo('open-api.affiliate.shopee.com.br');
       expect(sent.body.photo).toBe('https://cf.shopee.com.br/file/e2e-imagem');
       expect(String(sent.body.chat_id)).toMatch(/^-100123456/);
       expect(sent.body.parse_mode).toBe('HTML');
-      expect(String(sent.body.caption)).toContain(`/api/v1/r/${linkId}?t=`);
+      expect(String(sent.body.caption)).toContain('https://s.shopee.com.br/e2eLink');
       expect(String(sent.body.caption).length).toBeLessThanOrEqual(1024);
       const stored = await postWithTargets(postId);
       expect(stored.status).toBe('SENT');
