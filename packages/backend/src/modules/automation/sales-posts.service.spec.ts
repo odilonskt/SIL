@@ -963,6 +963,7 @@ describe('SalesPostsService', () => {
       message: 'oferta',
       imageUrl: null,
       affiliateLinkId: null,
+      user: { isActive: true },
       targets,
       ...extra,
     });
@@ -983,6 +984,33 @@ describe('SalesPostsService', () => {
       // Claim atômico (#67): por padrão todo alvo consegue ser reivindicado (count: 1); os testes de corrida
       // sobrescrevem isso por alvo.
       prisma.salesPostTarget.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('dono desativado (BR-USER-004): nada sai, nem no feed público, e os alvos fecham FAILED', async () => {
+      prisma.salesPost.findUnique.mockResolvedValue({
+        ...post([target('c-tg', 'TELEGRAM'), target('c-feed', 'SAAS_FEED')]),
+        user: { isActive: false },
+      });
+      const telegram = jest.fn().mockResolvedValue({ success: true });
+      const feed = jest.fn().mockResolvedValue({ success: true });
+      publishers({ TELEGRAM: telegram, SAAS_FEED: feed });
+      prisma.salesPostTarget.findMany.mockResolvedValue([
+        { status: 'FAILED' },
+        { status: 'FAILED' },
+      ]);
+
+      await service.dispatch('post-1', 'job-1');
+
+      expect(prisma.salesPost.findUnique.mock.calls[0][0].select.user).toEqual({
+        select: { isActive: true },
+      });
+      expect(telegram).not.toHaveBeenCalled();
+      expect(feed).not.toHaveBeenCalled();
+      for (const connectionId of ['c-tg', 'c-feed']) {
+        expect(writtenFor(connectionId).data).toEqual(
+          expect.objectContaining({ status: 'FAILED', errorMessage: 'Conta desativada' }),
+        );
+      }
     });
 
     it('plataforma fora do plano (#307, Fase 2): o alvo falha sem publicar e os demais seguem', async () => {

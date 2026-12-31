@@ -14,12 +14,6 @@ const CASES: {
   error: string;
 }[] = [
   {
-    platform: "WHATSAPP",
-    fields: { phoneNumberId: "111", accessToken: "wa-token", to: "5511999999999" },
-    credential: { phoneNumberId: "111", accessToken: "wa-token", to: "5511999999999" },
-    error: "Informe o Phone Number ID, o Access Token e o número de destino",
-  },
-  {
     platform: "INSTAGRAM",
     fields: { igUserId: "ig-1", igAccessToken: "ig-token" },
     credential: { igUserId: "ig-1", accessToken: "ig-token" },
@@ -92,14 +86,14 @@ describe("buildConnectionCredential", () => {
 
   it("NOTION é o ramo final: campos de outra plataforma não a satisfazem", () => {
     expect(
-      buildConnectionCredential(data("NOTION", { accessToken: "a", igAccessToken: "b" }))
+      buildConnectionCredential(data("NOTION", { xAccessToken: "a", igAccessToken: "b" }))
     ).toEqual({ error: "Informe o token de integração e o ID da página-pai do Notion" });
   });
 
   it("ignora campos de outras plataformas", () => {
     expect(
       buildConnectionCredential(
-        data("WEIBO", { weiboAccessToken: "wb", accessToken: "ignorado", notionToken: "x" })
+        data("WEIBO", { weiboAccessToken: "wb", xAccessToken: "ignorado", notionToken: "x" })
       )
     ).toEqual({ credential: { accessToken: "wb" } });
   });
@@ -157,10 +151,7 @@ describe("buildConnectionCredential", () => {
     });
   });
 
-  it("WHATSAPP_ASSISTED não exige credencial e a oficial continua exigindo", () => {
+  it("WHATSAPP_ASSISTED não exige credencial", () => {
     expect(buildConnectionCredential(data("WHATSAPP_ASSISTED", {}))).toEqual({ credential: {} });
-    expect(buildConnectionCredential(data("WHATSAPP", {}))).toEqual({
-      error: "Informe o Phone Number ID, o Access Token e o número de destino",
-    });
   });
 });

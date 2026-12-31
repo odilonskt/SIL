@@ -31,6 +31,9 @@ export type ConnectionQuotaClient = Pick<
   PrismaService,
   'subscription' | 'socialConnection' | '$executeRaw'
 >;
+/** Motivo do alvo recusado quando `getEnabledPlatforms` não inclui a plataforma do canal. */
+export const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
+
 /** Transação que `assertCanActivateBot` precisa: assinatura, contagem de campanhas de bot e a trava por usuário. */
 export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '$executeRaw'>;
 /** Transação que `assertCanCreateCanvasDesign` precisa: assinatura, contagem de artes e a trava por usuário. */
@@ -719,8 +722,14 @@ export class PlanAccessService {
    * Teto de bots prontos ativos (`Plan.maxActiveBots`, 0 = nenhum; #578, design D5). Conta campanhas com
    * `botTemplateId` em ACTIVE ou DRAFT; PAUSED e COMPLETED liberam a vaga. Chamado DENTRO da transação da ativação,
    * com a trava por usuário, para duas ativações simultâneas com uma vaga só não passarem as duas.
+   * Ativar um rascunho passa `['ACTIVE']`: ele próprio e os outros rascunhos já contam como DRAFT, e depois de um
+   * downgrade podem ser mais que o teto.
    */
-  async assertCanActivateBot(userId: string, db: BotQuotaClient): Promise<void> {
+  async assertCanActivateBot(
+    userId: string,
+    db: BotQuotaClient,
+    statuses: ('ACTIVE' | 'DRAFT')[] = ['ACTIVE', 'DRAFT'],
+  ): Promise<void> {
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`bot-activation:${userId}`}::text, 0))`;
 
     const subscription = await db.subscription.findUnique({
@@ -736,7 +745,7 @@ export class PlanAccessService {
       throw new ForbiddenException('Seu plano não inclui bots prontos');
     }
     const used = await db.campaign.count({
-      where: { userId, botTemplateId: { not: null }, status: { in: ['ACTIVE', 'DRAFT'] } },
+      where: { userId, botTemplateId: { not: null }, status: { in: statuses } },
     });
     if (used >= limit) {
       throw new ForbiddenException(`Limite de ${limit} bots ativos do seu plano atingido`);

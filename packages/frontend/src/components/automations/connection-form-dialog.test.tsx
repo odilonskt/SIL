@@ -11,6 +11,18 @@ jest.mock("@/lib/api", () => ({
   default: { post: jest.fn() },
 }));
 
+// As etapas têm testes próprios; aqui só importa que o diálogo abre a certa.
+jest.mock("@/components/zapi/zapi-whatsapp-page", () => ({
+  ZapiWhatsappPage: () => <p>etapa do QR Code</p>,
+}));
+jest.mock("@/components/bots/sil-bot-connect-dialog", () => ({
+  SilBotConnectDialog: ({ platform, onClose }: { platform: string; onClose: () => void }) => (
+    <button type="button" onClick={onClose}>
+      etapa do bot {platform}
+    </button>
+  ),
+}));
+
 // jsdom não tem estes recursos, usados pelo Select do Radix.
 global.ResizeObserver ??= class {
   observe(): void {}
@@ -25,6 +37,7 @@ elementProto.scrollIntoView ??= () => undefined;
 const mockedPost = (api as unknown as { post: jest.Mock }).post;
 const onCreated = jest.fn();
 const onOpenChange = jest.fn();
+const onStepClosed = jest.fn();
 
 interface PlatformCase {
   platform: SocialPlatform;
@@ -36,16 +49,6 @@ interface PlatformCase {
 }
 
 const CASES: PlatformCase[] = [
-  {
-    platform: "WHATSAPP",
-    required: {
-      "Phone Number ID": "111",
-      "Access Token": "wa-token",
-      "Número de destino (com DDI)": "5511999999999",
-    },
-    credential: { phoneNumberId: "111", accessToken: "wa-token", to: "5511999999999" },
-    error: "Informe o Phone Number ID, o Access Token e o número de destino",
-  },
   {
     platform: "INSTAGRAM",
     required: { "ID da conta do Instagram": "ig-1", "Access Token": "ig-token" },
@@ -119,10 +122,6 @@ function fill(label: string, value: string): void {
 }
 
 async function choosePlatform(platform: SocialPlatform): Promise<void> {
-  // WhatsApp já vem escolhido.
-  if (platform === "WHATSAPP") {
-    return;
-  }
   fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
   fireEvent.keyDown(await screen.findByRole("option", { name: PLATFORM_LABEL[platform] }), {
     key: "Enter",
@@ -149,19 +148,26 @@ function postedBody(): { platform: string; label: string; credential: string } {
 describe("ConnectionFormDialog", () => {
   beforeEach(() => {
     mockedPost.mockResolvedValue({ data: { id: "conn-1" } });
-    renderWithIntl(<ConnectionFormDialog open onOpenChange={onOpenChange} onCreated={onCreated} />);
+    renderWithIntl(
+      <ConnectionFormDialog
+        open
+        onOpenChange={onOpenChange}
+        onCreated={onCreated}
+        onStepClosed={onStepClosed}
+      />
+    );
   });
 
   afterEach(() => {
     jest.resetAllMocks();
   });
 
-  it("abre com WhatsApp e com os controles localizáveis por nome acessível", () => {
+  it("abre no envio assistido e com os controles localizáveis por nome acessível", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Conectar canal" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox")).toHaveTextContent("WhatsApp");
+    expect(screen.getByRole("combobox")).toHaveTextContent(PLATFORM_LABEL.WHATSAPP_ASSISTED);
     expect(screen.getByLabelText("Nome da conexão")).toBeInTheDocument();
-    expect(screen.getByLabelText("Phone Number ID")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Phone Number ID")).toBeNull();
     // Nada preenchido: o botão fica desabilitado e o motivo está ligado a ele.
     expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
   });
@@ -170,23 +176,31 @@ describe("ConnectionFormDialog", () => {
     expect(screen.getByRole("combobox", { name: "Plataforma" })).toHaveTextContent("WhatsApp");
   });
 
-  it("Telegram e Discord não pedem token aqui: levam ao bot do SIL", async () => {
-    expect(screen.getByRole("link", { name: "conectar Telegram" })).toHaveAttribute(
-      "href",
-      "/bots/telegram"
-    );
-    expect(screen.getByRole("link", { name: "conectar Discord" })).toHaveAttribute(
-      "href",
-      "/bots/discord"
-    );
+  it("não oferece a API oficial do WhatsApp: abre a etapa do número por QR Code", async () => {
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     await screen.findByRole("option", { name: PLATFORM_LABEL.NOTION });
-    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.TELEGRAM })).toBeNull();
-    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.DISCORD })).toBeNull();
+    expect(screen.queryByRole("option", { name: PLATFORM_LABEL.WHATSAPP })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Conectar WhatsApp (QR Code)" }));
+    expect(screen.getByText("etapa do QR Code")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByText("etapa do QR Code")).toBeNull();
+    expect(onStepClosed).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it.each(["TELEGRAM", "DISCORD"] as const)(
+    "%s não pede token: abre a etapa do bot do SIL",
+    (platform) => {
+      fireEvent.click(screen.getByRole("button", { name: `Conectar ${PLATFORM_LABEL[platform]}` }));
+      fireEvent.click(screen.getByRole("button", { name: `etapa do bot ${platform}` }));
+      expect(onStepClosed).toHaveBeenCalledTimes(1);
+      expect(mockedPost).not.toHaveBeenCalled();
+    }
+  );
+
   it("exige o nome da conexão: botão desabilitado com o motivo escrito", () => {
-    fillFields(CASES[0].required);
     submit();
 
     const button = screen.getByRole("button", { name: "Conectar" });
@@ -195,7 +209,8 @@ describe("ConnectionFormDialog", () => {
     expect(mockedPost).not.toHaveBeenCalled();
   });
 
-  it("campos de chave são de senha, sem preenchimento automático, e o botão alterna a visibilidade", () => {
+  it("campos de chave são de senha, sem preenchimento automático, e o botão alterna a visibilidade", async () => {
+    await choosePlatform("INSTAGRAM");
     const token = screen.getByLabelText("Access Token");
     expect(token).toHaveAttribute("type", "password");
     expect(token).toHaveAttribute("autocomplete", "new-password");
@@ -322,7 +337,6 @@ describe("ConnectionFormDialog", () => {
   it("mostra o erro e não fecha o diálogo quando o POST falha", async () => {
     mockedPost.mockRejectedValue(new Error("falhou"));
     fill("Nome da conexão", "Canal");
-    fillFields(CASES[0].required);
     submit();
 
     expect(await screen.findByText("Erro ao conectar o canal")).toBeInTheDocument();

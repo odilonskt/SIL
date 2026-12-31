@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common';
 import { SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import { activeCouponWhere } from '../coupons/coupon-validity';
-import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  PlanAccessService,
+  PLATFORM_NOT_IN_PLAN_MESSAGE,
+} from '../shared/plan-access/plan-access.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
@@ -133,9 +136,6 @@ const CLAIM_TTL_MS = 5 * 60 * 1000;
 const DISPATCH_BATCH_SIZE = 5;
 
 const ENQUEUE_FAILED_MESSAGE = 'Falha ao enfileirar o envio';
-
-// Motivo gravado no alvo quando o plano do dono não inclui a plataforma da conexão (mensagem fixa).
-const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
 
 // Motivo gravado no alvo quando link, aviso e assinatura sozinhos já passam do limite do canal (nada é enviado cortado).
 const TEXT_TOO_LONG_FOR_CHANNEL_MESSAGE = 'Texto acima do limite de caracteres do canal';
@@ -882,6 +882,7 @@ export class SalesPostsService {
         message: true,
         imageUrl: true,
         affiliateLinkId: true,
+        user: { select: { isActive: true } },
         targets: {
           where: { status: 'SCHEDULED' },
           select: {
@@ -958,6 +959,14 @@ export class SalesPostsService {
       const batchResults = await Promise.all(
         batch.map(async ({ connectionId, message, connection }) => {
           try {
+            // Desativar não cancela o que já estava agendado: a conta é conferida na hora de enviar (BR-USER-004).
+            if (!salesPost.user.isActive) {
+              return {
+                connectionId,
+                result: { success: false, errorMessage: 'Conta desativada' },
+              };
+            }
+
             if (!connection.isActive) {
               return {
                 connectionId,

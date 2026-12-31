@@ -2,10 +2,22 @@
 
 Descreve o que o código faz hoje. Regras completas: [`docs/business-rules/SECURITY_AND_COMPLIANCE.md`](docs/business-rules/SECURITY_AND_COMPLIANCE.md).
 
+## Versões que recebem correções
+
+O SIL é um serviço publicado a partir da `main`. Não há releases numeradas nem tags, então não mantemos versões antigas.
+
+| Versão | Recebe correções de segurança |
+| --- | --- |
+| `main` (a que está em produção) | Sim |
+| `develop` (próxima publicação) | Sim: a correção entra aqui e depois vai para a `main` |
+| Commits anteriores, outras branches e forks | Não |
+
+Quem roda uma cópia própria precisa atualizar para a `main` mais recente.
+
 ## Reportar uma vulnerabilidade
 
-Não abra issue pública. Use a aba **Security → Report a vulnerability** do repositório (relato privado do GitHub), com
-passos para reproduzir e o impacto.
+Não abra issue pública com detalhes da falha. Use a aba **Security → Report a vulnerability** do repositório (relato
+privado do GitHub), com a versão (hash do commit), os passos para reproduzir e o impacto.
 
 ## Controles em vigor
 

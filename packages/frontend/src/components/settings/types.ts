@@ -72,6 +72,8 @@ export const PAYMENT_BADGE = {
 } as const;
 
 export interface Plan {
+  maxActiveBots?: number;
+  maxMonitors?: number;
   id: string;
   tier: PlanTier;
   billingCycle: BillingCycle;

@@ -340,9 +340,10 @@ export class TelegramBotService {
     }
   }
 
+  // Conta desativada conta como não vinculada: o bot não passa pela sessão (BR-USER-004).
   private async findLinkedUserId(userTelegramId: string): Promise<string | null> {
     const user = await this.prisma.user.findUnique({
-      where: { telegramChatId: userTelegramId },
+      where: { telegramChatId: userTelegramId, isActive: true },
       select: { id: true },
     });
     return user?.id ?? null;
@@ -366,14 +367,11 @@ export class TelegramBotService {
     const marketplace = detectMarketplace(url);
     if (!marketplace) return;
 
-    const user = await this.prisma.user.findUnique({
-      where: { telegramChatId: userTelegramId },
-      select: { id: true },
-    });
-    if (!user) return;
+    const userId = await this.findLinkedUserId(userTelegramId);
+    if (!userId) return;
 
     try {
-      const link = await this.affiliateLinks.create(user.id, {
+      const link = await this.affiliateLinks.create(userId, {
         marketplace,
         productUrl: url.toString(),
       });
@@ -640,18 +638,14 @@ export class TelegramBotService {
     userTelegramId: string,
     replyChatId: string,
   ): Promise<string | null> {
-    const user = await this.prisma.user.findUnique({
-      where: { telegramChatId: userTelegramId },
-      select: { id: true },
-    });
-    if (!user) {
+    const userId = await this.findLinkedUserId(userTelegramId);
+    if (!userId) {
       await this.telegram.sendMessage(
         replyChatId,
         'Conecte sua conta primeiro com /vincular seu@email.com.',
       );
-      return null;
     }
-    return user.id;
+    return userId;
   }
 
   private async storeLinkCode(

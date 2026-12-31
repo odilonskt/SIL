@@ -73,19 +73,20 @@ Código: `auth/guards/roles.guard.ts`, `shared/prisma/owned-write.ts`, `modules/
 
 ### BR-USER-004 — Conta desativada perde todo acesso
 
-- **Domínio:** Usuários · **Tipo:** técnica (segurança) · **Status:** parcial · **Prioridade:** P0 ·
-  **Candidata a OpenSpec** (change `enforce-account-deactivation`, não implementada)
+- **Domínio:** Usuários · **Tipo:** técnica (segurança) · **Status:** implementada · **Prioridade:** P0 ·
+  change `enforce-account-deactivation`
 - **Descrição:** `isActive = false` impede login (senha, 2FA, OAuth, reset), invalida sessões e chaves de API.
-- **Comportamento atual:** desativar só apaga as sessões. Login, 2FA, OAuth, reset de senha, `JwtStrategy` e
-  `ApiKeyGuard` **não leem `isActive`**: o usuário entra de novo e as chaves de API continuam valendo. Só esqueci a
-  senha, publicação e IA checam.
+- **Comportamento atual:** login, 2FA e OAuth respondem 401 `Credenciais inválidas`; o reset responde como token
+  inválido; a sessão só vale com a conta ativa; a chave de API responde como revogada. Desativar revoga sessões e
+  chaves numa transação; reativar **não** devolve as chaves. Nos bots do Telegram e do Discord a conta desativada
+  conta como não vinculada e não conecta canal.
 - **Ator:** ADMIN desativa; usuário desativado tenta acessar.
 - **Impacto no banco:** nenhum novo campo.
-- **Impacto na API:** login, callbacks OAuth, `2fa/login`, `reset-password`, toda rota JWT, `public-api/*`.
-- **Evidência:** `users/users.service.ts:63-71`; `auth/auth.service.ts:53-119,217-283,427-457`;
-  `auth/strategies/jwt.strategy.ts:31-44` (conferido); `api-keys/guards/api-key.guard.ts:42-100`.
-- **Cenários de teste (faltam):** desativado faz login → 403; chave de API de desativado → 401/403; OAuth de
-  desativado → recusado.
+- **Impacto na API:** login, callbacks OAuth, `2fa/login`, `reset-password`, toda rota JWT, `public-api/*`, bots.
+- **Evidência:** `auth/auth.service.ts`; `api-keys/guards/api-key.guard.ts`; `users/users.service.ts`;
+  `automation/social-connections.service.ts` (`connectViaPlatformBot`).
+- **Cenários de teste:** `auth/auth.service.deactivated.spec.ts`, `api-keys/guards/api-key.guard.deactivated.spec.ts`,
+  `users/users.service.spec.ts`. Falta a verificação contra o backend rodando (tarefa 3.1 da change).
 
 ### BR-USER-005 — Chave de API é segredo mostrado uma vez
 
@@ -93,9 +94,9 @@ Código: `auth/guards/roles.guard.ts`, `shared/prisma/owned-write.ts`, `modules/
 - **Descrição:** chave `ak_live_` + 24 bytes aleatórios, gravada só como SHA-256 (busca por hash único), exibida uma
   vez; aceita só no cabeçalho `X-API-Key`; mesma 401 para inexistente, revogada ou vencida; criar e revogar geram
   auditoria; 60/min por chave.
-- **Lacunas:** sem limite de chaves por usuário (N chaves = N vezes a cota mensal); aceita `expiresAt` no passado;
+- **Lacunas:** sem limite de chaves por usuário (a cota mensal é da conta); aceita `expiresAt` no passado;
   sem escopos; requisições recusadas também contam na cota; log de uso escrito sem esperar (rajadas passam da cota);
-  ignora vencimento da assinatura (BR-PAY-015) e conta desativada (BR-USER-004). Change
+  ignora vencimento da assinatura (BR-PAY-015). Change
   `harden-api-keys-and-pii-retention` não implementada.
 - **Impacto no banco:** `ApiKey(keyHash @unique)`, `ApiKeyRequestLog` (IP guardado sem prazo).
 - **Impacto na API:** `POST/GET/DELETE /api-keys`, `public-api/*`.

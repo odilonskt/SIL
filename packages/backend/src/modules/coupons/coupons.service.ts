@@ -47,8 +47,8 @@ export class CouponsService {
     if (c.kind === 'FIXED' && !(v != null && v > 0)) {
       throw new BadRequestException('FIXED exige value maior que 0');
     }
-    if (c.kind === 'FREE_SHIPPING' && v != null) {
-      throw new BadRequestException('FREE_SHIPPING não aceita value');
+    if ((c.kind === 'FREE_SHIPPING' || c.kind === 'OTHER') && v != null) {
+      throw new BadRequestException(`${c.kind} não aceita value`);
     }
 
     let url: URL;
@@ -111,7 +111,12 @@ export class CouponsService {
   }
 
   async findAllAdmin() {
-    return await this.prisma.coupon.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
+    // Só o catálogo curado à mão: os importados são geridos pelo provedor.
+    return await this.prisma.coupon.findMany({
+      where: { providerId: null },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
   }
 
   async listActive({ marketplace, limit = 20 }: ListCouponsQueryDto) {
@@ -122,6 +127,9 @@ export class CouponsService {
         marketplace: true,
         code: true,
         title: true,
+        description: true,
+        storeName: true,
+        lastValidatedAt: true,
         kind: true,
         value: true,
         minOrderValue: true,

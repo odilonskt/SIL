@@ -51,13 +51,15 @@ export class ApiKeyGuard implements CanActivate {
         revokedAt: true,
         expiresAt: true,
         writeAccess: true,
+        user: { select: { isActive: true } },
       },
     });
 
     // Mesma mensagem para "não existe" e "revogada/expirada": não vazar qual caso é.
     const invalidKeyError = new UnauthorizedException('Chave de API inválida');
 
-    if (!apiKey || apiKey.revokedAt) {
+    // Conta desativada responde como chave revogada (BR-USER-004).
+    if (!apiKey || apiKey.revokedAt || !apiKey.user.isActive) {
       throw invalidKeyError;
     }
     if (apiKey.expiresAt && apiKey.expiresAt.getTime() < Date.now()) {
@@ -80,8 +82,10 @@ export class ApiKeyGuard implements CanActivate {
       startOfMonth.setDate(1);
       startOfMonth.setHours(0, 0, 0, 0);
 
+      // Cota é da conta: soma todas as chaves, revogadas inclusive.
+      // shortcut: conta linhas de log, então uma rajada passa do limite; contador atômico na change harden-api-keys-and-pii-retention.
       const usedThisMonth = await this.prisma.apiKeyRequestLog.count({
-        where: { apiKeyId: apiKey.id, createdAt: { gte: startOfMonth } },
+        where: { apiKey: { userId: apiKey.userId }, createdAt: { gte: startOfMonth } },
       });
 
       if (usedThisMonth >= monthlyLimit) {

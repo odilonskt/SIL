@@ -64,6 +64,12 @@ export class SocialConnectionsService {
         'WhatsApp pela Z-API é conectado em POST /zapi/connections, não em /automation/connections',
       );
     }
+    // API oficial do WhatsApp fora por enquanto (BR-CHAN-021): conexão nova não entra; as já existentes publicam.
+    if (dto.platform === 'WHATSAPP') {
+      throw new BadRequestException(
+        'A API oficial do WhatsApp ainda não está disponível. Conecte seu número em WhatsApp em grupos ou use o envio assistido',
+      );
+    }
     // Plataforma fora do plano (#307, Fase 2): 403 antes de validar a credencial e de criar qualquer coisa.
     await this.planAccess.assertCanUsePlatform(userId, dto.platform);
     if (OWN_BOT_PLATFORMS.has(dto.platform)) {
@@ -111,6 +117,8 @@ export class SocialConnectionsService {
     chatId: string,
     label: string,
   ): Promise<{ id: string; alreadyConnected: boolean }> {
+    // O bot não passa pela sessão: conta desativada é barrada aqui (BR-USER-004).
+    await this.planAccess.assertUserActive(userId);
     await this.planAccess.assertCanUsePlatform(userId, platform);
     const credential = this.credentialCrypto.encrypt(
       JSON.stringify({ viaPlatformBot: true, chatId }),

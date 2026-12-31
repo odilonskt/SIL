@@ -51,7 +51,12 @@ export class MarketplacePreviewService {
       const official = await this.registry
         .resolve(marketplace)
         .validateProductUrl(productUrl, credential ?? undefined);
-      const { data, cacheable } = await this.completeFromPage(marketplace, productUrl, official);
+      const completed = await this.completeFromPage(marketplace, productUrl, official);
+      const { cacheable } = completed;
+      // Algumas lojas devolvem a imagem em `http:` ou `//`, e o produto e o post só aceitam https.
+      const imageUrl = completed.data.imageUrl?.replace(/^(http:)?\/\//i, 'https://');
+      const data =
+        imageUrl === completed.data.imageUrl ? completed.data : { ...completed.data, imageUrl };
       if (cacheable) {
         this.cache.set(key, data);
       }
