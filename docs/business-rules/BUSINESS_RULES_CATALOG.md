@@ -10,13 +10,13 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 84 |
+| implementada | 85 |
 | parcial | 49 |
 | ausente | 29 |
 | contraditória | 16 |
-| **Total** | **178** |
+| **Total** | **179** |
 
-Por prioridade: P0 51, P1 58, P2 42, P3 26. Candidatas a OpenSpec: 43 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 59, P2 42, P3 26. Candidatas a OpenSpec: 43 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -275,6 +275,7 @@ Por prioridade: P0 51, P1 58, P2 42, P3 26. Candidatas a OpenSpec: 43 regras (ve
 | BR-SEC-016 | Timeout em toda chamada externa | ausente | `automation/publishers/publisher-errors.ts:40-46` | P1 | |
 | BR-SEC-017 | Monitoramento de IP e risco | ausente | `prisma/schema.prisma:836-907` | P3 | |
 | BR-SEC-018 | Análise de usabilidade (Clarity) só com consentimento | implementada | `components/analytics/clarity-analytics.tsx` | P1 | |
+| BR-SEC-019 | Google Analytics só com consentimento, sem dado pessoal | implementada | `lib/ga.ts` | P1 | |
 
 ## Candidatas a OpenSpec
 
