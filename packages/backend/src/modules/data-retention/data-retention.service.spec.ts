@@ -9,6 +9,7 @@ describe('DataRetentionService', () => {
     affiliateLinkClick: { updateMany: jest.Mock; deleteMany: jest.Mock };
     statusSubscriber: { deleteMany: jest.Mock };
     session: { deleteMany: jest.Mock };
+    productPriceSnapshot: { deleteMany: jest.Mock };
     chatConversation: { findMany: jest.Mock; deleteMany: jest.Mock };
     chatPendingAction: { findMany: jest.Mock; deleteMany: jest.Mock };
     chatUsage: { deleteMany: jest.Mock };
@@ -36,6 +37,7 @@ describe('DataRetentionService', () => {
       },
       statusSubscriber: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
       session: { deleteMany: jest.fn().mockResolvedValue({ count: 4 }) },
+      productPriceSnapshot: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       chatConversation: {
         findMany: jest.fn().mockResolvedValue([]),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),

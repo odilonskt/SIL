@@ -17,9 +17,8 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
   desconto, estoque, nota ou link; presets não fazem afirmação sem dado.
 - **Objetivo de negócio:** evitar propaganda enganosa e manter a regra "não prometer resultado".
 - **Ator:** usuário (template, IA), sistema (render).
-- **O que existe:** `{desconto}` nunca é preenchido (aguarda histórico de preço verificado, #184); linha com variável
-  vazia é removida; o prompt da IA proíbe inventar preço, desconto, estoque, nota e links. `{preco_original}` só é
-  preenchido quando `originalPrice > price`. Os 9 presets pedem apelo emocional sem afirmação factual (urgência só pelo
+- **O que existe:** `{preco_original}` e `{desconto}` só com desconto verificado (BR-CONT-013); linha com variável
+  vazia é removida; o prompt da IA proíbe inventar preço, desconto, estoque, nota e links. Nos dados do catálogo nunca há "de". Os 9 presets pedem apelo emocional sem afirmação factual (urgência só pelo
   prazo real do cupom, sem depoimento) e cada fato fica na mesma linha da sua variável, então some junto com o dado.
 - **Lacunas:** a saída da IA não é validada (só o prompt protege); nome e descrição do produto entram crus no prompt
   (injeção). Resolvidos em 2026-11-13: o "De R$ 50 por R$ 80" (`{preco_original}` só com `originalPrice > price`) e os
@@ -67,6 +66,16 @@ Modelos: `ContentTemplate`, `ChannelSignature`, `AiGeneration` (`prisma/schema.p
 | BR-CONT-010 | Prévia | implementada | P2 | `POST /content/preview` devolve o texto final com a marca do canal (mesmo `PublicationMessageService` do envio); template, conexão e link escopados por `userId`; sem link usa produto de exemplo (99,90/149,90); avisa limite, não corta | `content-preview.service.ts:57-155` | `content-preview.service.spec.ts:35-166` |
 | BR-CONT-011 | Presets e migração de sintaxe | implementada | P3 | 11 presets na sintaxe nova, um ou mais por estilo (relâmpago, cupom, achadinho, premium, novidade; #488), com variante curta para o X e prévia com oferta de exemplo em `GET /content-templates/presets`, com apelo emocional sem afirmação factual (BR-CONT-001); `{{productName}}` → `{nome}` etc.; `productDescription`/`couponDiscount` sem conversão (vão para relatório) | `content-template-presets.ts:25-75`; `utils/template-syntax-migration.ts:11-39` | `content-template-presets.spec.ts:38-113`; `template-syntax-migration.spec.ts:16-69` (testa presets antigos) |
 | BR-CONT-012 | Histórico de gerações de IA | ausente | P3 | `GET /content/generations` da spec `adopt-reference-product-structure` não existe | — | — |
+
+### BR-CONT-013 — Desconto só com queda observada no histórico próprio de preço
+
+- **Tipo:** comercial (honestidade, CDC) · **Status:** implementada · **Prioridade:** P0 (#184, #679)
+- **Regra:** "de/por" e percentual só quando o preço atual está pelo menos 5% abaixo da mediana (ponderada pelo tempo)
+  dos últimos 30 dias, com 7 dias ou mais observados, E abaixo do preço anterior informado pela loja. O "de" é o menor
+  entre a mediana e o da loja. Números ajustáveis por `PRICE_HISTORY_*` e `PRICE_DISCOUNT_MIN_MARGIN_PERCENT`.
+- **Fonte do histórico:** só a API oficial (`validateProductUrl`). Página lida, catálogo e valor digitado não contam.
+- **Limite conhecido:** a Shopee não informa preço anterior na consulta de produto, então não recebe selo.
+- **Evidência:** `marketplace/price-history.service.ts`, `marketplace/verified-discount.ts` e os specs.
 
 ## Inconsistências
 

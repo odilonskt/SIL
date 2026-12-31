@@ -15,6 +15,7 @@ import { ContentTemplatesService } from '../content/content-templates.service';
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
 import { ProductData } from '../marketplace/interfaces/marketplace-provider.interface';
 import { MarketplaceProviderRegistry } from '../marketplace/marketplace-provider.registry';
+import { PriceHistoryService } from '../marketplace/price-history.service';
 import { MarketplaceTagsService } from '../marketplace/marketplace-tags.service';
 import { AmazonProvider } from '../marketplace/providers/amazon.provider';
 import { MercadoLivreProvider } from '../marketplace/providers/mercado-livre.provider';
@@ -171,6 +172,10 @@ function build(
     dispatchQueue as unknown as SalesPostDispatchQueueService,
     marketplaceTags as unknown as MarketplaceTagsService,
     aiContent as unknown as AiContentService,
+    // A regra do desconto tem spec própria; aqui o produto passa como veio.
+    {
+      verify: (_: unknown, data: unknown) => Promise.resolve(data),
+    } as unknown as PriceHistoryService,
   );
   const connections = (...ids: string[]) =>
     prisma.socialConnection.findMany.mockResolvedValue(

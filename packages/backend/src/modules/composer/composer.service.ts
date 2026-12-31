@@ -37,6 +37,7 @@ import {
   MarketplaceTagsService,
   missingAffiliateTagMessage,
 } from '../marketplace/marketplace-tags.service';
+import { PriceHistoryService } from '../marketplace/price-history.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ComposeMode, ComposeSalesPostDto } from './dto/compose-sales-post.dto';
@@ -113,6 +114,7 @@ export class ComposerService {
     private readonly dispatchQueue: SalesPostDispatchQueueService,
     private readonly tags: MarketplaceTagsService,
     private readonly aiContent: AiContentService,
+    private readonly priceHistory: PriceHistoryService,
   ) {}
 
   /** "Gerar promoção": o anúncio pronto para revisar, sem criar post. Loja que não dá os dados não é erro. */
@@ -226,7 +228,7 @@ export class ComposerService {
       const product = await this.productCache.get(ProductLookupCache.keyFor(marketplace, url), () =>
         provider.validateProductUrl(url.toString(), credential ?? undefined),
       );
-      return { product };
+      return { product: await this.priceHistory.verify(marketplace, product) };
     } catch (error) {
       if (!(error instanceof HttpException)) {
         throw error;
@@ -652,7 +654,7 @@ export class ComposerService {
 
   /**
    * Preço e preço original só quando o provider informa em BRL (o texto formata em reais): sem preço
-   * oficial, ou em outra moeda, o anúncio sai sem preço. Nunca há desconto calculado.
+   * oficial, ou em outra moeda, o anúncio sai sem preço. `originalPrice` já chega conferido no histórico.
    */
   private productFacts(product: ProductData) {
     const warnings: string[] = [];

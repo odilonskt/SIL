@@ -57,6 +57,8 @@ export interface AffiliateLinkResult {
 
 export interface ProductData {
   title: string;
+  /** ID do item na loja, para o histórico de preço. Sem ele não há desconto verificado. */
+  externalId?: string;
   price?: number;
   originalPrice?: number;
   currency?: string;

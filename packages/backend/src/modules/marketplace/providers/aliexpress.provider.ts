@@ -112,6 +112,7 @@ export class AliExpressProvider implements MarketplaceProvider {
 
     return {
       title: product.product_title,
+      externalId: productId,
       price: product.target_sale_price ? Number(product.target_sale_price) : undefined,
       originalPrice: product.target_original_price
         ? Number(product.target_original_price)

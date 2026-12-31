@@ -377,7 +377,13 @@ export class FakeFacts extends OfferFactsGateway {
   next: (url: string) => FactsLookup = (url) => ({
     ok: true,
     productUrl: url,
-    facts: { marketplace: 'SHOPEE', title: 'Fone Bluetooth', price: 70, originalPrice: 100 },
+    facts: {
+      marketplace: 'SHOPEE',
+      title: 'Fone Bluetooth',
+      price: 70,
+      originalPrice: 100,
+      verifiedOriginalPrice: 100,
+    },
   });
   async lookup(url: string) {
     this.lookups.push(url);
