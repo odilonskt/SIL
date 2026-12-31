@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { SessionRequired } from "@/components/auth/session-required";
+import type { SocialConnection } from "@/components/automations/types";
 import { McpSkeleton } from "@/components/skeletons/page-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,8 @@ export function McpPage() {
   // null = ainda não se sabe: nunca mostrar "Disponível" sem ter lido as chaves.
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
   const [keysError, setKeysError] = useState(false);
+  // Canais ("whatsapp", "telegram", "discord") com conexão ativa na conta.
+  const [channels, setChannels] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<Integration | null>(null);
@@ -55,11 +58,22 @@ export function McpPage() {
     }
   }, []);
 
+  const loadChannels = useCallback(async () => {
+    try {
+      const { data } = await api.get<SocialConnection[]>("/automation/connections");
+      const active = data.filter((connection) => connection.isActive);
+      setChannels(new Set(active.map(({ platform }) => platform.split("_")[0].toLowerCase())));
+    } catch {
+      // Sem a lista (plano sem automação, rede) o cartão segue como "Canal", sem afirmar o estado.
+    }
+  }, []);
+
   useEffect(() => {
     if (user) {
       void loadKeys();
+      void loadChannels();
     }
-  }, [user, loadKeys]);
+  }, [user, loadKeys, loadChannels]);
 
   if (isAuthLoading) {
     return <McpSkeleton />;
@@ -70,7 +84,9 @@ export function McpPage() {
   }
 
   const isConnected = (item: Integration) =>
-    item.kind === "assistant" && Boolean(activeKeys(keys ?? [], item.keyName)[0]?.lastUsedAt);
+    item.kind === "channel"
+      ? channels.has(item.id)
+      : Boolean(activeKeys(keys ?? [], item.keyName)[0]?.lastUsedAt);
   const nameOf = (item: Integration) => (item.id === "other" ? t("otherClient") : item.name);
 
   const visible = INTEGRATIONS.filter(
@@ -80,10 +96,10 @@ export function McpPage() {
   );
 
   const status = (item: Integration) => {
-    if (item.kind === "channel") {
+    if (item.kind === "channel" && !isConnected(item)) {
       return <Badge variant="outline">{t("channel")}</Badge>;
     }
-    if (keys === null) {
+    if (item.kind === "assistant" && keys === null) {
       return keysError ? <span /> : <Skeleton aria-hidden="true" className="h-5 w-20" />;
     }
     return isConnected(item) ? (

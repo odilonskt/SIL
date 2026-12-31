@@ -236,7 +236,11 @@ export class DiscordBotService implements OnModuleInit {
     if (!hasAll(member?.permissions, MANAGE_GUILD) && !hasAll(member?.permissions, ADMINISTRATOR)) {
       return answer('Só quem gerencia o servidor pode conectar um canal.');
     }
-    if (!hasAll(interaction.app_permissions, PUBLISH_PERMISSIONS)) {
+    // Administrador inclui as demais permissões.
+    if (
+      !hasAll(interaction.app_permissions, ADMINISTRATOR) &&
+      !hasAll(interaction.app_permissions, PUBLISH_PERMISSIONS)
+    ) {
       return answer(
         'O bot do SIL não pode publicar neste canal. Libere para ele: Ver canal, Enviar mensagens e Inserir links.',
       );

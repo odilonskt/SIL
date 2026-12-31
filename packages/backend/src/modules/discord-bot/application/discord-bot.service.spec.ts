@@ -123,6 +123,12 @@ describe('DiscordBotService', () => {
       expect(socialConnections.connectViaPlatformBot).not.toHaveBeenCalled();
     });
 
+    it('aceita bot com permissão de administrador', async () => {
+      const code = await newCode();
+
+      expect((await conectar({ app_permissions: '8' }, code)).data.content).toMatch(/Pronto/);
+    });
+
     it('código de outra conta responde como inválido', async () => {
       const code = await newCode('outra-conta');
 

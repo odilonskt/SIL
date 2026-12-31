@@ -46,7 +46,17 @@ describe("activeKeys", () => {
 describe("McpPage", () => {
   beforeEach(() => {
     (useAuth as jest.Mock).mockReturnValue({ user: { id: "u1" }, isLoading: false });
-    mockGet.mockResolvedValue({ data: [key({}), key({ name: "Cursor", lastUsedAt: null })] });
+    mockGet.mockImplementation((url) =>
+      Promise.resolve({
+        data:
+          url === "/automation/connections"
+            ? [
+                { platform: "DISCORD", isActive: true },
+                { platform: "WHATSAPP_ZAPI", isActive: false },
+              ]
+            : [key({}), key({ name: "Cursor", lastUsedAt: null })],
+      })
+    );
   });
   afterEach(() => jest.resetAllMocks());
 
@@ -57,6 +67,8 @@ describe("McpPage", () => {
     );
     expect(within(card("Cursor")).getByText("Disponível")).toBeInTheDocument();
     expect(within(card("Telegram")).getByText("Canal")).toBeInTheDocument();
+    expect(within(card("WhatsApp")).getByText("Canal")).toBeInTheDocument();
+    expect(within(card("Discord")).getByText("Conectado")).toBeInTheDocument();
   });
 
   it("sem ler as chaves não afirma que está disponível", async () => {
@@ -68,7 +80,7 @@ describe("McpPage", () => {
 
   it("busca e filtra", async () => {
     renderWithIntl(<McpPage />);
-    await screen.findByText("Conectado");
+    await screen.findAllByText("Conectado");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "claude" } });
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Conectados" }));
@@ -80,7 +92,7 @@ describe("McpPage", () => {
 
   it("o teste relê as chaves e diz que a chave ainda não foi usada", async () => {
     renderWithIntl(<McpPage />);
-    await screen.findByText("Conectado");
+    await screen.findAllByText("Conectado");
     fireEvent.click(screen.getByRole("button", { name: "Conectar Cursor" }));
     const panel = screen.getByRole("dialog", { name: "Cursor" });
     expect(panel).toHaveTextContent("http://127.0.0.1:3001/api/v1");
@@ -92,7 +104,7 @@ describe("McpPage", () => {
 
   it("canal não tem passos de MCP, só o caminho para a própria tela", async () => {
     renderWithIntl(<McpPage />);
-    await screen.findByText("Conectado");
+    await screen.findAllByText("Conectado");
     fireEvent.click(screen.getByRole("button", { name: "Ver Telegram" }));
     const panel = screen.getByRole("dialog", { name: "Telegram" });
     expect(within(panel).getByRole("link", { name: "Abrir Telegram" })).toHaveAttribute(
