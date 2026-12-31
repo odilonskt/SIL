@@ -28,4 +28,17 @@ describe('AwinLinkBuilderService.generateLink', () => {
       new AwinLinkBuilderService().generateLink('https://loja.com.br/p/1', credential),
     ).resolves.toEqual({ generatedUrl: 'https://awin1.com/x' });
   });
+
+  it('oferta importada: o anunciante dela substitui o da credencial', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ url: 'https://awin1.com/x' }), { status: 200 }),
+    );
+    await new AwinLinkBuilderService().generateLink(
+      'https://loja.com.br/p/1',
+      credential,
+      undefined,
+      '789',
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).advertiserId).toBe(789);
+  });
 });

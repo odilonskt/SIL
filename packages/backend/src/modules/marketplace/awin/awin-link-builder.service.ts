@@ -38,6 +38,7 @@ export class AwinLinkBuilderService {
     productUrl: string,
     credentialJson: string,
     hostPattern?: RegExp,
+    advertiserId?: string,
   ): Promise<AffiliateLinkResult> {
     const url = this.parseUrl(productUrl, hostPattern);
     const credential = this.parseCredential(credentialJson);
@@ -51,7 +52,7 @@ export class AwinLinkBuilderService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          advertiserId: Number(credential.advertiserId),
+          advertiserId: Number(advertiserId ?? credential.advertiserId),
           destinationUrl: url.toString(),
         }),
       },

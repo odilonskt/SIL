@@ -10,6 +10,7 @@ describe('ContentPreviewService', () => {
   let prisma: {
     socialConnection: { findFirst: jest.Mock };
     affiliateLink: { findFirst: jest.Mock };
+    coupon: { findFirst: jest.Mock };
   };
   let templates: { getOwnedForUse: jest.Mock };
   let signatures: { resolveForTarget: jest.Mock };
@@ -18,6 +19,7 @@ describe('ContentPreviewService', () => {
     prisma = {
       socialConnection: { findFirst: jest.fn() },
       affiliateLink: { findFirst: jest.fn() },
+      coupon: { findFirst: jest.fn() },
     };
     templates = { getOwnedForUse: jest.fn() };
     signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
@@ -125,6 +127,25 @@ describe('ContentPreviewService', () => {
     expect(prisma.affiliateLink.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'link-de-outro-usuario', userId: 'user-1' } }),
     );
+  });
+
+  it('cupom do link só entra se ainda for vendável (removido ou despublicado fica fora)', async () => {
+    templates.getOwnedForUse.mockResolvedValue({ id: 't1', body: '{nome} {link}\n{cupom}' });
+    prisma.affiliateLink.findFirst.mockResolvedValue({
+      couponId: 'c1',
+      generatedUrl: 'https://awin1.com/x',
+      marketplace: 'AWIN_OUTRAS',
+      product: { name: 'Produto', description: '', price: 10 },
+    });
+    prisma.coupon.findFirst.mockResolvedValue(null);
+
+    const facts = await service.resolveFacts('user-1', 'link-1');
+
+    expect(facts.coupon).toBeNull();
+    expect(prisma.coupon.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'c1',
+      removedAt: null,
+    });
   });
 
   it('conexão informada escopada por userId: 404 se não pertence a ele', async () => {

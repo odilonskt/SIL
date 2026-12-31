@@ -1,6 +1,8 @@
 export interface AffiliateLinkInput {
   productUrl: string;
   affiliateTag: string;
+  /** Anunciante da oferta importada; só a Awin genérica usa, no lugar do anunciante da credencial. */
+  advertiserId?: string;
   /** Sub-IDs de atribuição (ex.: o id do SalesPostTarget, #479). Só providers com suporte os usam. */
   subIds?: string[];
 }

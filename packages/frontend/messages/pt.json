@@ -1020,7 +1020,12 @@
         "PAUSED": "Pausado"
       },
       "editNamed": "Editar cupom {code}",
-      "deleteNamed": "Excluir cupom {code}"
+      "deleteNamed": "Excluir cupom {code}",
+      "pause": "Pausar",
+      "resume": "Reativar",
+      "pauseNamed": "Pausar oferta {title}",
+      "resumeNamed": "Reativar oferta {title}",
+      "statusError": "Erro ao alterar o status."
     },
     "form": {
       "newTitle": "Novo cupom",

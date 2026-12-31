@@ -34,16 +34,18 @@ import {
 } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/errors";
 
-const KINDS: CouponKind[] = ["PERCENT", "FIXED", "FREE_SHIPPING"];
+const KINDS: Exclude<CouponKind, "OTHER">[] = ["PERCENT", "FIXED", "FREE_SHIPPING"];
 const STATUSES: CouponStatus[] = ["ACTIVE", "PAUSED"];
 const FIELD_CLASS =
   "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11";
+
+type ManualKind = Exclude<CouponKind, "OTHER">;
 
 interface FormValues {
   marketplace: string;
   code: string;
   title: string;
-  kind: CouponKind;
+  kind: ManualKind;
   value: string;
   minOrderValue: string;
   terms: string;
@@ -160,9 +162,9 @@ export function CouponFormDialog({ open, onOpenChange, coupon, onSaved }: Coupon
       coupon
         ? {
             marketplace: coupon.marketplace,
-            code: coupon.code,
+            code: coupon.code ?? "",
             title: coupon.title,
-            kind: coupon.kind,
+            kind: coupon.kind as FormValues["kind"],
             value: coupon.value == null ? "" : String(coupon.value),
             minOrderValue: coupon.minOrderValue == null ? "" : String(coupon.minOrderValue),
             terms: coupon.terms ?? "",

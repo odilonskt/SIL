@@ -47,8 +47,11 @@ export class CouponsService {
     if (c.kind === 'FIXED' && !(v != null && v > 0)) {
       throw new BadRequestException('FIXED exige value maior que 0');
     }
-    if ((c.kind === 'FREE_SHIPPING' || c.kind === 'OTHER') && v != null) {
-      throw new BadRequestException(`${c.kind} não aceita value`);
+    if (c.kind === 'OTHER') {
+      throw new BadRequestException('OTHER é só para ofertas importadas');
+    }
+    if (c.kind === 'FREE_SHIPPING' && v != null) {
+      throw new BadRequestException('FREE_SHIPPING não aceita value');
     }
 
     let url: URL;
@@ -85,6 +88,7 @@ export class CouponsService {
   async update(adminId: string, id: string, dto: UpdateCouponDto) {
     const current = await this.prisma.coupon.findUnique({ where: { id } });
     if (!current) throw new NotFoundException('Cupom não encontrado');
+    if (current.providerId) return this.updateImported(adminId, id, dto);
     const merged = { ...current, ...dto };
     // Trocar o kind sem enviar value descarta o value antigo (ele não valeria para o novo kind).
     if (dto.kind && dto.kind !== current.kind && dto.value === undefined) merged.value = null;
@@ -97,9 +101,26 @@ export class CouponsService {
     return updated;
   }
 
+  // Os fatos da oferta são do provedor (a sincronização os sobrescreve): o admin só pausa ou reativa.
+  private async updateImported(adminId: string, id: string, { status, ...rest }: UpdateCouponDto) {
+    if (!status || Object.values(rest).some((value) => value !== undefined)) {
+      throw new BadRequestException('Oferta importada: só o status pode ser alterado');
+    }
+    const updated = await this.prisma.coupon.update({ where: { id }, data: { status } });
+    await this.audit('COUPON_UPDATED', id, adminId);
+    return updated;
+  }
+
   async remove(adminId: string, id: string) {
-    const current = await this.prisma.coupon.findUnique({ where: { id }, select: { id: true } });
+    const current = await this.prisma.coupon.findUnique({
+      where: { id },
+      select: { providerId: true },
+    });
     if (!current) throw new NotFoundException('Cupom não encontrado');
+    // A próxima sincronização recriaria a oferta como ativa.
+    if (current.providerId) {
+      throw new BadRequestException('Oferta importada não é excluída: pause');
+    }
     // Links já criados ficam: AffiliateLink.couponId é onDelete SetNull.
     await this.prisma.coupon.delete({ where: { id } });
     await this.audit('COUPON_DELETED', id, adminId);
@@ -111,10 +132,11 @@ export class CouponsService {
   }
 
   async findAllAdmin() {
-    // Só o catálogo curado à mão: os importados são geridos pelo provedor.
+    // Os curados à mão vêm primeiro, para o catálogo importado não os empurrar para fora da lista.
+    // shortcut: 200 linhas sem busca; paginar quando os importados passarem disso.
     return await this.prisma.coupon.findMany({
-      where: { providerId: null },
-      orderBy: { createdAt: 'desc' },
+      where: { removedAt: null },
+      orderBy: [{ providerId: { sort: 'asc', nulls: 'first' } }, { createdAt: 'desc' }],
       take: 200,
     });
   }
@@ -161,7 +183,7 @@ export class CouponsService {
       return await this.affiliateLinks.create(
         userId,
         { marketplace: coupon.marketplace, productUrl: coupon.targetUrl },
-        coupon.id,
+        coupon,
       );
     } catch (error) {
       // Corrida: unique (userId, couponId). create() pode já ter gasto a chamada ao provider oficial.

@@ -14,7 +14,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { deleteAdminCoupon, listAdminCoupons, type AdminCoupon } from "@/lib/api";
+import {
+  deleteAdminCoupon,
+  listAdminCoupons,
+  updateAdminCoupon,
+  type AdminCoupon,
+} from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
 
 import { CouponFormDialog } from "./coupon-form-dialog";
@@ -63,6 +68,18 @@ export function AdminCouponsPage() {
     }
   };
 
+  const toggle = async (coupon: AdminCoupon) => {
+    setActionError("");
+    try {
+      await updateAdminCoupon(coupon.id, {
+        status: coupon.status === "ACTIVE" ? "PAUSED" : "ACTIVE",
+      });
+      await load();
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, t("statusError")));
+    }
+  };
+
   const openForm = (coupon: AdminCoupon | null) => {
     setEditing(coupon);
     setIsFormOpen(true);
@@ -95,35 +112,56 @@ export function AdminCouponsPage() {
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{coupon.code}</span>
+                <span className="font-medium">{coupon.code ?? coupon.title}</span>
                 <Badge variant="outline">{MARKETPLACE_LABEL[coupon.marketplace]}</Badge>
                 <Badge variant={coupon.status === "ACTIVE" ? "default" : "secondary"}>
                   {t(`status.${coupon.status}`)}
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground">
-                {coupon.title} · {fmt.discount(coupon)} ·{" "}
-                {t("until", { date: fmt.date(coupon.expiresAt) })}
+                {[
+                  // Sem código o título já é o nome da linha.
+                  coupon.code && coupon.title,
+                  fmt.discount(coupon),
+                  t("until", { date: fmt.date(coupon.expiresAt) }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => openForm(coupon)}
-                aria-label={t("editNamed", { code: coupon.code })}
-              >
-                {t("edit")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-destructive hover:text-destructive"
-                onClick={() => setRemoving(coupon)}
-                aria-label={t("deleteNamed", { code: coupon.code })}
-              >
-                {t("delete")}
-              </Button>
+              {coupon.providerId ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void toggle(coupon)}
+                  aria-label={t(coupon.status === "ACTIVE" ? "pauseNamed" : "resumeNamed", {
+                    title: coupon.title,
+                  })}
+                >
+                  {t(coupon.status === "ACTIVE" ? "pause" : "resume")}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openForm(coupon)}
+                    aria-label={t("editNamed", { code: coupon.code ?? "" })}
+                  >
+                    {t("edit")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => setRemoving(coupon)}
+                    aria-label={t("deleteNamed", { code: coupon.code ?? "" })}
+                  >
+                    {t("delete")}
+                  </Button>
+                </>
+              )}
             </div>
           </li>
         ))}
@@ -157,7 +195,7 @@ export function AdminCouponsPage() {
       <ConfirmDialog
         open={removing !== null}
         title={t("delete")}
-        description={removing ? t("deleteConfirm", { code: removing.code }) : ""}
+        description={removing ? t("deleteConfirm", { code: removing.code ?? "" }) : ""}
         confirmLabel={t("delete")}
         destructive
         isPending={isRemoving}

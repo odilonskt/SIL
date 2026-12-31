@@ -41,7 +41,10 @@ export function CouponsPage() {
       // O backend já devolve só os ativos e válidos, filtrados por marketplace.
       const items = await listCoupons(marketplace ? { marketplace } : {});
       setCoupons(items);
-      setCodes((prev) => ({ ...prev, ...Object.fromEntries(items.map((c) => [c.id, c.code])) }));
+      setCodes((prev) => ({
+        ...prev,
+        ...Object.fromEntries(items.map((c) => [c.id, c.code ?? c.title])),
+      }));
     } catch (err) {
       setCoupons([]);
       if (getApiErrorStatus(err) === 403) {

@@ -114,15 +114,19 @@ export class AwinCouponAdapter implements CouponProviderAdapter {
     }
 
     const externalId = String(raw.promotionId ?? '');
+    // Sem o anunciante da oferta o link sairia com o de outra loja.
+    const advertiserId = String(advertiser.id ?? '');
     const title = text(raw.title, 120);
     const url = httpsUrl(raw.url);
     const startsAt = utcDate(raw.startDate);
     const expiresAt = utcDate(raw.endDate);
-    if (!/^\d{1,20}$/.test(externalId) || !title || !url) return null;
+    if (!/^\d{1,20}$/.test(externalId) || !/^\d{1,12}$/.test(advertiserId)) return null;
+    if (!title || !url) return null;
     if (!startsAt || !expiresAt || expiresAt <= startsAt) return null;
 
     return {
       externalId,
+      advertiserId,
       storeName: text(advertiser.name, 120),
       title,
       description: text(raw.description, 500),

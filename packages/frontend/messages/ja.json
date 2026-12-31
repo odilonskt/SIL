@@ -1020,7 +1020,12 @@
         "PAUSED": "一時停止"
       },
       "editNamed": "クーポン {code} を編集",
-      "deleteNamed": "クーポン {code} を削除"
+      "deleteNamed": "クーポン {code} を削除",
+      "pause": "一時停止",
+      "resume": "再開",
+      "pauseNamed": "オファー「{title}」を一時停止",
+      "resumeNamed": "オファー「{title}」を再開",
+      "statusError": "ステータスを変更できませんでした。"
     },
     "form": {
       "newTitle": "新規クーポン",

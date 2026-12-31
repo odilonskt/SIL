@@ -49,6 +49,7 @@ describe('AwinCouponAdapter', () => {
   it('normaliza sem inventar desconto e sem guardar o link rastreado da conta', () => {
     expect(adapter.normalizeCoupon(voucher)).toEqual({
       externalId: '2',
+      advertiserId: '9',
       storeName: 'Loja',
       title: 'Semana do consumidor',
       description: 'd',
@@ -67,6 +68,7 @@ describe('AwinCouponAdapter', () => {
     ['código oculto', { voucher: { code: null } }],
     ['código com endereço', { voucher: { code: 'site.com/x' } }],
     ['sem programa', { advertiser: { joined: false } }],
+    ['sem o anunciante', { advertiser: { name: 'Loja' } }],
     ['endereço http', { url: 'http://www.loja.com.br' }],
     ['sem validade', { endDate: undefined }],
     ['validade invertida', { endDate: '2026-04-01T00:00:00.000' }],

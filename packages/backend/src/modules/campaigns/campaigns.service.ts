@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, SalesPostStatus, SocialPlatform } from '../../../generated/prisma/client';
 import {
+  placeholdersIn,
   renderTemplate,
   templateHasLink,
   templateUsesCoupon,
@@ -409,9 +410,11 @@ export class CampaignsService {
 
     // Template com variáveis de cupom: oferta sem cupom válido é pulada (nunca "Cupom : em").
     if (templateUsesCoupon(campaign.template.body)) {
+      // Oferta importada sem código não serve a `{cupom}`: a linha inteira sumiria, muitas vezes com o link.
+      const needsCode = placeholdersIn(campaign.template.body).includes('cupom');
       ranked = ranked.filter((product) => {
-        const couponId = userLink(product)?.couponId;
-        return couponId != null && couponById.has(couponId);
+        const coupon = couponById.get(userLink(product)?.couponId ?? '');
+        return coupon != null && (!needsCode || coupon.code != null);
       });
       if (ranked.length === 0) return skip('NO_VALID_COUPON');
     }

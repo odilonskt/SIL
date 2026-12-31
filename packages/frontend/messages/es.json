@@ -1020,7 +1020,12 @@
         "PAUSED": "Pausado"
       },
       "editNamed": "Editar cupón {code}",
-      "deleteNamed": "Eliminar cupón {code}"
+      "deleteNamed": "Eliminar cupón {code}",
+      "pause": "Pausar",
+      "resume": "Reactivar",
+      "pauseNamed": "Pausar oferta {title}",
+      "resumeNamed": "Reactivar oferta {title}",
+      "statusError": "Error al cambiar el estado."
     },
     "form": {
       "newTitle": "Nuevo cupón",

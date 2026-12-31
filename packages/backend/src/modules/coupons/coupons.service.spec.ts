@@ -101,15 +101,17 @@ describe('CouponsService', () => {
     expect(args.select.createdByAdminId).toBeUndefined();
   });
 
-  it('a lista do admin traz só o catálogo manual', async () => {
+  it('a lista do admin traz os manuais primeiro e também os importados ainda presentes', async () => {
     const { svc, prisma } = setup();
     await svc.findAllAdmin();
-    expect(prisma.coupon.findMany.mock.calls[0][0].where).toEqual({ providerId: null });
+    const args = prisma.coupon.findMany.mock.calls[0][0];
+    expect(args.where).toEqual({ removedAt: null });
+    expect(args.orderBy[0]).toEqual({ providerId: { sort: 'asc', nulls: 'first' } });
   });
 
-  it('OTHER não aceita value', async () => {
+  it('OTHER não é aceito em cupom manual', async () => {
     const { svc, prisma } = setup();
-    await expect(svc.create('admin', { ...base, kind: 'OTHER' })).rejects.toThrow(
+    await expect(svc.create('admin', { ...base, kind: 'OTHER', value: undefined })).rejects.toThrow(
       BadRequestException,
     );
     expect(prisma.coupon.create).not.toHaveBeenCalled();
@@ -130,7 +132,7 @@ describe('CouponsService', () => {
     expect(affiliateLinks.create).toHaveBeenCalledWith(
       'userA',
       { marketplace: 'AMAZON', productUrl: base.targetUrl },
-      'c1',
+      expect.objectContaining({ id: 'c1' }),
     );
   });
 });
@@ -267,7 +269,7 @@ describe('CouponsService admin: update, remove e auditoria', () => {
 
   it('remove apaga o cupom, audita e nao mexe nos links (FK SetNull)', async () => {
     const { svc, prisma } = setup();
-    prisma.coupon.findUnique.mockResolvedValue({ id: 'c1' });
+    prisma.coupon.findUnique.mockResolvedValue({ providerId: null });
     await svc.remove('admin', 'c1');
     expect(prisma.coupon.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
     expect(prisma.affiliateLink.deleteMany).not.toHaveBeenCalled();
@@ -284,6 +286,37 @@ describe('CouponsService admin: update, remove e auditoria', () => {
     await expect(svc.remove('admin', 'x')).rejects.toThrow(NotFoundException);
     expect(prisma.coupon.delete).not.toHaveBeenCalled();
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('CouponsService admin: oferta importada', () => {
+  const imported = { ...base, id: 'c1', kind: 'OTHER', value: null, providerId: 'p1' };
+
+  it('pausa só com o status, sem revalidar os fatos do provedor', async () => {
+    const { svc, prisma } = setup();
+    prisma.coupon.findUnique.mockResolvedValue(imported);
+    await svc.update('admin', 'c1', { status: 'PAUSED', title: undefined });
+    expect(prisma.coupon.update).toHaveBeenCalledWith({
+      where: { id: 'c1' },
+      data: { status: 'PAUSED' },
+    });
+  });
+
+  it.each([
+    ['outro campo', { status: 'PAUSED' as const, title: 'x' }],
+    ['sem status', {}],
+  ])('recusa %s', async (_n, patch) => {
+    const { svc, prisma } = setup();
+    prisma.coupon.findUnique.mockResolvedValue(imported);
+    await expect(svc.update('admin', 'c1', patch)).rejects.toThrow(BadRequestException);
+    expect(prisma.coupon.update).not.toHaveBeenCalled();
+  });
+
+  it('não exclui: a sincronização recriaria', async () => {
+    const { svc, prisma } = setup();
+    prisma.coupon.findUnique.mockResolvedValue(imported);
+    await expect(svc.remove('admin', 'c1')).rejects.toThrow(BadRequestException);
+    expect(prisma.coupon.delete).not.toHaveBeenCalled();
   });
 });
 

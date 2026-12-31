@@ -42,8 +42,12 @@ export class AffiliateLinksService {
     private readonly redis: RedisService,
   ) {}
 
-  // couponId é parâmetro INTERNO (CouponsService.share); nunca vem do DTO HTTP.
-  async create(userId: string, dto: CreateAffiliateLinkDto, couponId?: string) {
+  // `coupon` é parâmetro INTERNO (CouponsService.share); nunca vem do DTO HTTP.
+  async create(
+    userId: string,
+    dto: CreateAffiliateLinkDto,
+    coupon?: { id: string; advertiserId: string | null },
+  ) {
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
     // Catálogo é compartilhado (Product não tem userId): checa só existência, antes da chamada externa (#927).
@@ -69,6 +73,7 @@ export class AffiliateLinksService {
     const { generatedUrl } = await provider.generateAffiliateLink({
       productUrl: dto.productUrl,
       affiliateTag,
+      ...(coupon?.advertiserId && { advertiserId: coupon.advertiserId }),
     });
 
     // Trava própria dos links (não a das publicações) e só depois da chamada de rede: recontagem e create na mesma
@@ -83,7 +88,7 @@ export class AffiliateLinksService {
           input: dto.productUrl,
           generatedUrl,
           productId: dto.productId,
-          couponId,
+          couponId: coupon?.id,
         },
         select: LINK_SELECT,
       });
