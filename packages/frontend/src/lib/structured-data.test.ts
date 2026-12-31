@@ -45,6 +45,13 @@ describe("blogPosting", () => {
     });
     expect(String(data.mainEntityOfPage)).toMatch(/^https?:\/\/.+\/blog\/t$/);
     expect(data.author).toBeUndefined();
-    expect(data).not.toHaveProperty("dateModified");
+    expect(data.dateModified).toBeUndefined();
+    const revised = blogPosting({
+      title: "T",
+      path: "/blog/t",
+      date: "2026-08-18",
+      updated: "2026-12-31",
+    });
+    expect(revised.dateModified).toBe("2026-12-31");
   });
 });

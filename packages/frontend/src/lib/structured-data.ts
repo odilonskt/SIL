@@ -47,20 +47,22 @@ export function softwareApplication({
 }
 
 /**
- * BlogPosting com o que o post mostra: título, resumo, data e assinatura. Sem `dateModified`: a página não mostra
- * data de revisão. A assinatura do blog é da equipe, não de uma pessoa.
+ * BlogPosting com o que o post mostra: título, resumo, datas e assinatura. `dateModified` só quando a página mostra
+ * a revisão. A assinatura do blog é da equipe, não de uma pessoa.
  */
 export function blogPosting({
   title,
   description,
   path,
   date,
+  updated,
   author,
 }: Readonly<{
   title: string;
   description?: string;
   path: string;
   date: string;
+  updated?: string;
   author?: string;
 }>): Record<string, unknown> {
   return {
@@ -69,8 +71,24 @@ export function blogPosting({
     headline: title,
     description,
     datePublished: date,
+    dateModified: updated,
     mainEntityOfPage: absoluteUrl(path),
     author: author ? { "@type": "Organization", name: author } : undefined,
     publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+  };
+}
+
+/** FAQPage com as mesmas perguntas e respostas visíveis na página. */
+export function faqPage(
+  items: readonly { pergunta: string; resposta: string }[]
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map(({ pergunta, resposta }) => ({
+      "@type": "Question",
+      name: pergunta,
+      acceptedAnswer: { "@type": "Answer", text: resposta },
+    })),
   };
 }

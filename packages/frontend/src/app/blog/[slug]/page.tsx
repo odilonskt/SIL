@@ -15,7 +15,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { blogSource, getBlogPosts } from "@/lib/source";
-import { blogPosting, breadcrumbList } from "@/lib/structured-data";
+import { blogPosting, breadcrumbList, faqPage } from "@/lib/structured-data";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -54,6 +54,15 @@ export default async function BlogPostPage({ params }: Readonly<BlogPostPageProp
   }
 
   const MDX = page.data.body;
+  const faq = page.data.faq ?? [];
+  const formatDate = (date: string) =>
+    // `timeZone: "UTC"`: a data do post não tem hora, e no fuso do Brasil ela voltaria um dia.
+    new Date(date).toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
 
   return (
     <div className="min-h-dvh bg-background">
@@ -76,8 +85,10 @@ export default async function BlogPostPage({ params }: Readonly<BlogPostPageProp
               description: page.data.description,
               path: page.url,
               date: page.data.date,
+              updated: page.data.updated,
               author: page.data.author,
             }),
+            ...(faq.length > 0 ? [faqPage(faq)] : []),
           ]}
         />
         <Breadcrumb>
@@ -104,19 +115,33 @@ export default async function BlogPostPage({ params }: Readonly<BlogPostPageProp
           {page.data.title}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          <time dateTime={page.data.date}>
-            {new Date(page.data.date).toLocaleDateString("pt-BR", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric",
-            })}
-          </time>
+          <time dateTime={page.data.date}>{formatDate(page.data.date)}</time>
+          {page.data.updated && (
+            <>
+              {" · Atualizado em "}
+              <time dateTime={page.data.updated}>{formatDate(page.data.updated)}</time>
+            </>
+          )}
           {page.data.author ? ` · ${page.data.author}` : ""}
         </p>
 
         <div className="prose prose-sm mt-8 max-w-none">
           <MDX components={defaultMdxComponents} />
         </div>
+
+        {faq.length > 0 && (
+          <section aria-labelledby="faq-heading" className="mt-10 space-y-4">
+            <h2 id="faq-heading" className="text-xl font-semibold tracking-tight">
+              Perguntas frequentes
+            </h2>
+            {faq.map(({ pergunta, resposta }) => (
+              <div key={pergunta} className="space-y-1">
+                <h3 className="font-medium">{pergunta}</h3>
+                <p className="text-sm text-muted-foreground">{resposta}</p>
+              </div>
+            ))}
+          </section>
+        )}
 
         <div className="mt-12 border-t border-border pt-6 text-sm">
           <Link
