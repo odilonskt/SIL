@@ -10,13 +10,13 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 82 |
+| implementada | 83 |
 | parcial | 49 |
 | ausente | 30 |
 | contraditória | 16 |
-| **Total** | **177** |
+| **Total** | **178** |
 
-Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 58, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -178,6 +178,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-PUB-012 | Preço e estoque antes de publicar | implementada | `automation/product-check.service.ts` | P2 | |
 | BR-PUB-012 | Feed público SAAS_FEED | implementada | `automation/sales-posts.service.ts:246-266` | P2 | |
 | BR-PUB-013 | Logs de posts para admin | implementada | `automation/sales-posts.service.ts:111-121` | P3 | |
+| BR-PUB-014 | "Gerar promoção": `POST /sales-posts/generate` devolve o anúncio para revisão, sem criar post. Texto por IA (cota do plano, 6 s) ou por regras; loja sem dados pede texto manual. No `compose`, `text` substitui o modelo (um dos dois), sempre com o link de afiliado, sem cupom automático | implementada | `composer/composer.service.ts` | P1 | |
 
 ## Cupons ([COUPONS.md](COUPONS.md))
 
