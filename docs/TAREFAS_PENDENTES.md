@@ -42,3 +42,17 @@ Levantadas em 30/12/2026, a partir de uma varredura de segurança por leitura de
 - [ ] Filtrar os planos por ciclo (mensal ou anual) no back-end.
 - [ ] Calcular no back-end o preço "a partir de" mostrado na página inicial.
 - [ ] Conferir a tela em árabe (RTL) e com leitor de tela.
+
+## Privacidade, Termos e FAQ (levantado em 31/12/2026)
+
+- [ ] **[HUMANO]** Preencher os campos `[a definir]` de `/privacy`
+      (`packages/frontend/src/app/privacy/page.tsx`): controlador, CNPJ ou CPF, endereço, encarregado, e-mail de
+      privacidade, provedor de e-mail, fundamento da transferência internacional e prazos de guarda. Repetir em
+      [LGPD.md](LGPD.md), que também não diz quem comunica incidentes. Os valores vêm do dono: não inventar.
+- [ ] **[HUMANO]** Preencher os `[a definir]` de `/terms` (`packages/frontend/src/app/terms/page.tsx`): identificação,
+      e-mail de contato e política de reembolso.
+- [ ] **[HUMANO]** Alinhar o que dizemos sobre grupos de WhatsApp. A FAQ da home (`packages/frontend/messages/*.json`,
+      pergunta "Posso publicar no Telegram e no WhatsApp?") diz que não oferecemos publicação nem monitoramento em
+      grupos. A página `content/docs/canais-sociais.mdx`, a tela do WhatsApp por QR Code e o `CLAUDE.md` tratam o
+      recurso como existente (não oficial, com aceite de risco). Confirmar com o dono e corrigir o lado errado; a FAQ
+      existe nos 7 idiomas e também alimenta os dados estruturados (`FAQPage`) da home.
