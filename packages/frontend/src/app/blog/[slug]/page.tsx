@@ -15,7 +15,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { blogSource, getBlogPosts } from "@/lib/source";
-import { breadcrumbList } from "@/lib/structured-data";
+import { blogPosting, breadcrumbList } from "@/lib/structured-data";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -65,11 +65,20 @@ export default async function BlogPostPage({ params }: Readonly<BlogPostPageProp
       >
         {/* Mesmos rótulos e ordem do breadcrumb visível logo abaixo. */}
         <JsonLdScript
-          data={breadcrumbList([
-            { name: "Início", path: "/" },
-            { name: "Blog", path: "/blog" },
-            { name: page.data.title, path: page.url },
-          ])}
+          data={[
+            breadcrumbList([
+              { name: "Início", path: "/" },
+              { name: "Blog", path: "/blog" },
+              { name: page.data.title, path: page.url },
+            ]),
+            blogPosting({
+              title: page.data.title,
+              description: page.data.description,
+              path: page.url,
+              date: page.data.date,
+              author: page.data.author,
+            }),
+          ]}
         />
         <Breadcrumb>
           <BreadcrumbList>

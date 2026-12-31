@@ -1,4 +1,4 @@
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 
 /**
  * Montadores de JSON-LD (schema.org). Só entram dados que a página mostra:
@@ -43,5 +43,34 @@ export function softwareApplication({
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     url: absoluteUrl("/"),
+  };
+}
+
+/**
+ * BlogPosting com o que o post mostra: título, resumo, data e assinatura. Sem `dateModified`: a página não mostra
+ * data de revisão. A assinatura do blog é da equipe, não de uma pessoa.
+ */
+export function blogPosting({
+  title,
+  description,
+  path,
+  date,
+  author,
+}: Readonly<{
+  title: string;
+  description?: string;
+  path: string;
+  date: string;
+  author?: string;
+}>): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: title,
+    description,
+    datePublished: date,
+    mainEntityOfPage: absoluteUrl(path),
+    author: author ? { "@type": "Organization", name: author } : undefined,
+    publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
   };
 }
