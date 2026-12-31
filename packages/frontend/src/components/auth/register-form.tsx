@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { AuthBrand } from "@/components/brand/auth-brand";
-import type { PlanTier } from "@/components/settings/types";
+import type { BillingCycle, PlanTier } from "@/components/settings/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { getApiErrorMessage } from "@/lib/errors";
-import { savePlanChoice } from "@/lib/plan-tier";
+import { billingPath, savePlanChoice } from "@/lib/plan-tier";
 import { useReferralRef } from "@/lib/referral";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +42,19 @@ import { PasswordToggle } from "./password-toggle";
 import { buildRegisterSchema, type RegisterFormData } from "./register-schema";
 
 /** `plan` já validado no servidor (parsePlanTier); leva o usuário à tela de assinatura, onde o preço vem do backend. */
-export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}) {
+export function RegisterForm({
+  plan,
+  cycle,
+}: Readonly<{ plan?: PlanTier | null; cycle?: BillingCycle }> = {}) {
+  const planPath = plan ? billingPath(plan, cycle) : undefined;
+
+  // Guardado já na chegada: quem troca para o login, entra com Google ou confirma o e-mail não perde o plano.
+  useEffect(() => {
+    if (plan) {
+      savePlanChoice(plan, cycle);
+    }
+  }, [plan, cycle]);
+
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -90,16 +102,10 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
     setError("");
-    savePlanChoice(plan);
+    savePlanChoice(plan, cycle);
 
     try {
-      await registerUser(
-        data.name,
-        data.email,
-        data.password,
-        plan ? `/settings/billing?plan=${plan}` : undefined,
-        ref ?? undefined
-      );
+      await registerUser(data.name, data.email, data.password, planPath, ref ?? undefined);
       clear();
     } catch (err) {
       setError(getApiErrorMessage(err, ta("register.failed")));
@@ -142,7 +148,7 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
             )}
 
             <OAuthButtons
-              onStart={() => savePlanChoice(plan)}
+              onStart={() => savePlanChoice(plan, cycle)}
               layout="stacked"
               disabled={isLoading}
             />
@@ -390,7 +396,7 @@ export function RegisterForm({ plan }: Readonly<{ plan?: PlanTier | null }> = {}
                   <p className="text-muted-foreground">
                     {ta("register.haveAccount")}{" "}
                     <Link
-                      href="/login"
+                      href={planPath ? `/login?next=${encodeURIComponent(planPath)}` : "/login"}
                       className="font-semibold text-foreground underline underline-offset-4 hover:no-underline"
                     >
                       {ta("register.signIn")}

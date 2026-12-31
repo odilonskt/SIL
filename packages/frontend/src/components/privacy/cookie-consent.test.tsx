@@ -60,6 +60,19 @@ describe("CookieConsent", () => {
     expect(readConsent()).toMatchObject({ analytics: false });
   });
 
+  it("com anúncios, a escolha antiga de análise não vale: pergunta de novo, cada finalidade à parte", () => {
+    process.env.NEXT_PUBLIC_META_PIXEL_ID = "123456789012345";
+    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: true, decidedAt: "x" }));
+    renderWithIntl(<CookieConsent />);
+    expect(screen.getByRole("checkbox", { name: "Análise de uso das telas" })).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Publicidade (medir anúncios)" })
+    ).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar escolha" }));
+    expect(readConsent()).toMatchObject({ analytics: true, ads: false });
+    delete process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  });
+
   it("em inglês os textos vêm do i18n", () => {
     renderWithIntl(<CookieConsent />, "en");
     expect(screen.getByRole("button", { name: "Essential only" })).toBeInTheDocument();

@@ -21,6 +21,7 @@ export type EmailType =
   | 'telegram.link-code'
   | 'billing.payment-approved'
   | 'billing.payment-failed'
+  | 'billing.payment-alert'
   | 'billing.plan-changed'
   | 'billing.subscription-expiring'
   | 'billing.subscription-expired'

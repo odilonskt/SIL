@@ -5,12 +5,12 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import type { Plan } from "@/components/settings/types";
-import { getPlans } from "@/lib/api";
+import { getPlans, trackFunnelStep } from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
 import { PricingMatrix, buildRows, plansForCycle, yearlySavingsPercent } from "./pricing-matrix";
 
-jest.mock("@/lib/api", () => ({ getPlans: jest.fn() }));
+jest.mock("@/lib/api", () => ({ getPlans: jest.fn(), trackFunnelStep: jest.fn() }));
 
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: jest.fn(() => ({ user: null })) }));
 
@@ -96,6 +96,17 @@ describe("PricingMatrix", () => {
       "href",
       "/settings/billing"
     );
+  });
+
+  it("funil: conta um acesso por tela e o clique em assinar, não o do plano grátis", async () => {
+    plansApi.mockResolvedValue([base, pro]);
+    renderWithIntl(<PricingMatrix />);
+    fireEvent.click(await screen.findByRole("link", { name: "Começar grátis" }));
+    fireEvent.click(screen.getByRole("link", { name: "Assinar" }));
+    expect(jest.mocked(trackFunnelStep).mock.calls).toEqual([
+      ["pricing_view"],
+      ["subscribe_click"],
+    ]);
   });
 
   it("sem automação não anuncia publicações ilimitadas nem membros de equipe", () => {

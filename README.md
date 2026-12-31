@@ -38,7 +38,7 @@ ações), **Canvas** (API de artes para anúncios, com upload e limite por plano
 
 ### O que é nosso (e não de terceiros)
 
-- **Pagamento próprio**: planos e assinatura pela Stripe (checkout, webhook assinado, reembolso), com limites aplicados no
+- **Pagamento próprio**: planos e assinatura pelo Mercado Pago (checkout, webhook assinado, reembolso), com limites aplicados no
   servidor pelo `PlanAccessService` ([`docs/PAYMENTS.md`](docs/PAYMENTS.md)).
 - **Bots próprios**: Telegram e Discord pelo **bot da plataforma** (`/conectar`, sem a pessoa criar bot), ou o bot da
   própria pessoa quando o plano permite; WhatsApp em grupos pelo número da pessoa via QR Code, com termo de risco e limites
@@ -54,7 +54,7 @@ flowchart LR
   W -->|"proxy /api/v1 e /uploads"| API["API NestJS 11<br/>AWS ECS Fargate"]
   API --> PG[(PostgreSQL<br/>Prisma 7)]
   API --> R[(Redis<br/>filas BullMQ, rate limit, cotas)]
-  API --> X["Externos<br/>lojas · Stripe · Telegram · Discord<br/>WhatsApp · Gemini · SMTP"]
+  API --> X["Externos<br/>lojas · Mercado Pago · Telegram · Discord<br/>WhatsApp · Gemini · SMTP"]
   X -->|webhooks assinados| API
 ```
 
@@ -107,7 +107,7 @@ Páginas públicas, em modo escuro:
 
 | Pessoa | Papel | Principais entregas |
 |---|---|---|
-| Odilon de Campos | Dono do produto, arquitetura, back e infra | Arquitetura e deploy (AWS + Cloudflare), pagamentos (Stripe), bots da plataforma, WhatsApp em grupos, composer que publica e agenda, janela do chat no painel (streaming, roteiros, desfazer), segurança, CI/CD |
+| Odilon de Campos | Dono do produto, arquitetura, back e infra | Arquitetura e deploy (AWS + Cloudflare), pagamentos (Mercado Pago), bots da plataforma, WhatsApp em grupos, composer que publica e agenda, janela do chat no painel (streaming, roteiros, desfazer), segurança, CI/CD |
 | Sérgio Santos | Back — chatbot | Núcleo do agente (loop de ferramentas, tetos), conversa com streaming e cota, pesquisa de produto com fonte, ações com confirmar e desfazer |
 | Stella Gonçalves | Front | Logos de canal nas listas de bots, automações e relatórios, gráfico do painel carregado sob demanda, escape do JSON-LD (XSS) |
 | Pedro Sousa Freitas | Back — Canvas | Contrato do documento, API de artes com limite por plano, upload com URL assinada |

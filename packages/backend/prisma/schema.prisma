@@ -575,14 +575,13 @@ model Payment {
   // Valor exato na menor unidade da moeda (centavos; JPY = ienes). `amount` (Float) fica por compatibilidade
   // com telas antigas e deixa de ser a fonte de verdade.
   amountInMinor           Int
-  // Fim do prazo do checkout (Stripe). Nulo só em linhas antigas (Mercado Pago, removido). PENDING vencido vira EXPIRED (job expire-pending).
+  // Fim do prazo do checkout. Nulo só em linhas antigas. PENDING vencido vira EXPIRED (job expire-pending).
   expiresAt               DateTime?
-  // payment_intent da Stripe, guardado na confirmação para casar charge.refunded e charge.dispute.* (que não
-  // trazem a Checkout Session).
+  // Id do pagamento no provedor, guardado na confirmação: casa reembolso e contestação e detecta cobrança em
+  // dobro no mesmo checkout. Linhas antigas (Stripe) guardam o payment_intent.
   providerPaymentIntentId String?
-  // Plano que o checkout vendeu. Estorno/disputa da Stripe (que não trazem a sessão) e a restauração após
-  // disputa ganha dependem dele. No Mercado Pago o webhook confere este plano com o 2º segmento do
-  // external_reference (sem FK de propósito). Nulo em pagamentos anteriores.
+  // Plano que o checkout vendeu (sem FK de propósito): a confirmação e a restauração após disputa ganha
+  // dependem dele. Nulo em pagamentos anteriores.
   planId                  String?
   // Período de acesso que este pagamento comprou (#101). Nulo em pagamento de pacote e em linhas anteriores.
   periodStart             DateTime?
@@ -592,7 +591,7 @@ model Payment {
   kind                    PaymentKind         @default(PLAN)
   // Posts do pacote, fixados pelo SERVIDOR no checkout (nunca vêm do cliente nem do webhook). Nulo em pagamento de plano.
   packQuantity            Int?
-  // Oferta de pacote escolhida na compra (id de `payments/utils/publication-pack-offer.ts`); define a validade do
+  // Oferta de pacote escolhida na compra (id de `payments/domain/publication-pack-offer.ts`); define a validade do
   // saldo no webhook. Gravada pelo servidor; nulo em pagamento de plano.
   packOfferId             String?
   user                    User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -603,7 +602,7 @@ model Payment {
   @@index([providerPaymentIntentId])
 }
 
-// Preço do plano por moeda (checkout Stripe). `Plan.priceInCents` segue sendo o preço BRL. Sem conversão
+// Preço do plano por moeda (o checkout usa só BRL). `Plan.priceInCents` segue sendo o preço BRL. Sem conversão
 // cambial em runtime: cada linha é um preço decidido pelo produto.
 model PlanPrice {
   id          String   @id @default(uuid())
@@ -691,8 +690,7 @@ model WebhookEvent {
   // (poderia trazer dado pessoal do pagamento). RECEIVED é gravado ANTES de
   // processar os efeitos (ver payments.service.ts), para que uma falha no meio
   // não perca rastro; PROCESSED/FAILED são o resultado; IGNORED é reservado
-  // para fluxos que recebem o evento mas não têm efeito a aplicar (ex.: Stripe
-  // "IGNORED"), sem necessidade de registrar linha hoje.
+  // para fluxos que recebem o evento mas não têm efeito a aplicar, sem necessidade de registrar linha hoje.
   status          WebhookEventStatus @default(RECEIVED)
   // Reprocessamento (manual, via admin, ou nova entrega do provedor) incrementa
   // em vez de duplicar a linha — a chave única continua sendo provider+externalEventId.
@@ -1260,7 +1258,7 @@ enum PaymentStatus {
   CONFIRMED
   FAILED
   REFUNDED
-  // Checkout vencido sem pagamento (Stripe). Pagamento confirmado depois ainda vira CONFIRMED.
+  // Checkout vencido sem pagamento. Pagamento confirmado depois ainda vira CONFIRMED.
   EXPIRED
 }
 

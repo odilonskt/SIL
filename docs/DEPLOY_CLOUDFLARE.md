@@ -38,6 +38,10 @@ O interruptor é a variável de repositório `DEPLOY_ENABLED` (`true` liga o aut
    ponha o modo de máscara em **Strict** (Settings → Masking) e grave o ID como variável do repositório:
    `gh variable set CLARITY_PROJECT_ID -R odilonskt/SIL --body "<id>"`. O próximo deploy do front liga o aviso de cookies e
    o Clarity (só com consentimento e fora do `/admin` e `/staff`). Sem a variável, nada muda.
+7. **Pixels de anúncio (opcional):** grave os IDs como variáveis do repositório:
+   `gh variable set META_PIXEL_ID -R odilonskt/SIL --body "<id>"`, e o mesmo para `GOOGLE_ADS_ID` (`AW-...`) e
+   `GOOGLE_ADS_CONVERSION_LABEL`. Só rodam com o consentimento de publicidade (separado do Clarity). Deixe as
+   conversões otimizadas do Google desligadas e revise o texto de privacidade com um advogado antes de ligar.
 
 ## Deploy manual da sua máquina (reserva)
 
@@ -55,7 +59,7 @@ instalação própria, ou o GitHub Actions.
 
 O `worker.js` (entrada do Worker, `main` do `wrangler.jsonc`) apaga todo `x-sil-*` vindo do navegador e, em `/api/v1/*` e `/uploads/*`,
 manda `x-sil-proxy-secret` (segredo) e `x-sil-client-ip` (`cf-connecting-ip`). O backend (`config/forwarded-client-ip.ts`) só adota esse
-IP quando o segredo bate; sem segredo válido (webhooks Stripe/Telegram, API key, MCP) segue o IP que o ALB vê. Vazio = desligado.
+IP quando o segredo bate; sem segredo válido (webhooks Mercado Pago/Telegram, API key, MCP) segue o IP que o ALB vê. Vazio = desligado.
 Passo único (o mesmo valor, 32+ caracteres aleatórios, nos dois lados; nunca no git):
 
 ```bash

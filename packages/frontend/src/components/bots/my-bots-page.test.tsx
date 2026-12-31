@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import { renderWithIntl } from "@/test-utils/intl";
 
 import { MyBotsPage } from "./my-bots-page";
 
@@ -47,7 +49,7 @@ describe("MyBotsPage", () => {
 
   it("mostra totais, números por bot e o último erro", async () => {
     mockApi();
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     expect(
       await screen.findByText(/3 enviados · 1 falhas · 2 pendentes · 7 cliques · 75% de sucesso/)
     ).toBeInTheDocument();
@@ -58,7 +60,7 @@ describe("MyBotsPage", () => {
 
   it("mostra o consumo do plano e o alerta de falhas seguidas", async () => {
     mockApi();
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     expect(await screen.findByText(/3 envios seguidos falharam/)).toBeInTheDocument();
     expect(screen.getByText("Publicações do plano neste mês")).toBeInTheDocument();
     expect(screen.getByText(/de 50/)).toBeInTheDocument();
@@ -71,7 +73,7 @@ describe("MyBotsPage", () => {
         data: url === "/automation/bots/summary" ? { ...summary, bots: [] } : [],
       })
     );
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     expect(await screen.findByRole("link", { name: "Automações" })).toHaveAttribute(
       "href",
       "/automations?tab=campaigns#connections"
@@ -81,7 +83,7 @@ describe("MyBotsPage", () => {
   it("o botão de comprar pacote manda só o id da oferta e mostra o erro da API", async () => {
     mockApi();
     post.mockRejectedValueOnce(new Error("falhou"));
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     fireEvent.click(await screen.findByRole("button", { name: /Comprar 250 posts/ }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/payments/publication-pack/checkout", {
@@ -93,14 +95,14 @@ describe("MyBotsPage", () => {
 
   it("mostra os bots do plano e avisa quando o teto foi usado", async () => {
     mockApi();
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     expect(await screen.findByText("Bots conectados (limite 1)")).toBeInTheDocument();
     expect(screen.getByText(/Você usou todos os bots do seu plano/)).toBeInTheDocument();
   });
 
   it("troca o período e pede à API com os dias escolhidos", async () => {
     mockApi();
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     await screen.findByText("Seus bots");
     fireEvent.change(screen.getByLabelText("Período"), { target: { value: "7" } });
     await waitFor(() =>
@@ -111,7 +113,7 @@ describe("MyBotsPage", () => {
   it("Testar chama o teste do bot e mostra a mensagem", async () => {
     mockApi();
     post.mockResolvedValue({ data: { ok: true, message: "Bot conectado" } });
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Testar" }));
     expect(await screen.findByText("Bot conectado")).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith("/automation/bots/c1/test");
@@ -119,7 +121,7 @@ describe("MyBotsPage", () => {
 
   it("mostra o erro da API (ex.: plano sem automação)", async () => {
     get.mockRejectedValue(new Error("x"));
-    render(<MyBotsPage />);
+    renderWithIntl(<MyBotsPage />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

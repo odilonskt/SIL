@@ -215,7 +215,7 @@ Só os limites: `ZAPI_QUIET_START_HOUR`, `ZAPI_QUIET_END_HOUR`, `ZAPI_MIN_GAP_SE
   grupos do número (com o veredito de cada um), grupos conectados (verificar / remover) e limites. Só em
   português por enquanto (sem chaves de i18n). Testada com Jest (API simulada).
 - **Catálogo comercial:** os planos Start/Plus/Pro/Master (1/3/5/10 grupos) do dono ainda **não** estão no seed nem na
-  Stripe; exige novo tier e novos prices (ver `docs/PAYMENTS.md`). Hoje os grupos seguem `maxSocialConnections`.
+  no checkout; exige novo tier e preços (ver `docs/PAYMENTS.md`). Hoje os grupos seguem `maxSocialConnections`.
 - **Agendar "ao longo do dia":** o espaçamento é imposto no envio (intervalo + tetos). Distribuir um lote em horários
   automaticamente (o "melhor horário") é outra etapa.
 - **Monitor de grupos:** fora do escopo desta tela. O monitor de ofertas lê os grupos escolhidos pela mesma sessão do Baileys (ver `docs/MIGRACAO_MONITOR.md`); nada do Omni resta no backend.

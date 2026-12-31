@@ -81,65 +81,18 @@ const envObjectSchema = z.object({
     z.coerce.number().int().min(1).max(1440).default(15),
   ),
 
-  // Stripe (opcional; sem elas o checkout "stripe" responde 503). Aceita chave de teste e live sem diferenca de
-  // comportamento. Vazio no .env conta como ausente.
-  STRIPE_SECRET_KEY: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .regex(/^sk_(test|live)_\S+$/, 'deve comecar com sk_test_ ou sk_live_')
-      .optional(),
-  ),
-  STRIPE_WEBHOOK_SECRET: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .regex(/^whsec_\S+$/, 'deve comecar com whsec_')
-      .optional(),
-  ),
+  // Mercado Pago (opcional; sem o token o checkout responde 503). Vazio no .env conta como ausente.
+  MERCADOPAGO_ACCESS_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
+  // Segredo do painel de Webhooks: valida o header x-signature.
+  MERCADOPAGO_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+  // Recebe os alertas de pagamento (valor divergente, cobrança em dobro, contestação...). Obrigatório em produção
+  // quando há token; fora dela, vazio = só log.
+  PAYMENT_ALERT_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
   // Teste grátis no cadastro (BR-PAY-022): conta nova começa no Profissional mensal por N dias e volta ao FREE no
   // vencimento (BR-PAY-011). 0 desliga: a conta nova entra direto no FREE.
   SIGNUP_TRIAL_DAYS: z.preprocess(
     emptyToUndefined,
     z.coerce.number().int().min(0).max(90).default(7),
-  ),
-  // Prazo do checkout (Checkout Session expires_at). Limites da Stripe: 30 min a 24 h.
-  STRIPE_CHECKOUT_TTL_MINUTES: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(30).max(1440).default(30),
-  ),
-  // Moedas aceitas no checkout Stripe (ISO 4217, separadas por virgula). Cada uma ainda precisa de PlanPrice.
-  STRIPE_ENABLED_CURRENCIES: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .default('brl,usd,eur')
-      .transform((value) =>
-        value
-          .split(',')
-          .map((item) => item.trim().toLowerCase())
-          .filter(Boolean),
-      )
-      .pipe(
-        z
-          .array(
-            z.string().regex(/^[a-z]{3}$/, 'cada moeda deve ser um codigo ISO 4217 de 3 letras'),
-          )
-          .min(1),
-      ),
-  ),
-  // Stripe Tax (automatic_tax) no checkout. Desligado por padrao: exige cadastro fiscal no painel da Stripe.
-  STRIPE_TAX_ENABLED: z.preprocess(
-    emptyToUndefined,
-    z
-      .enum(['true', 'false'])
-      .default('false')
-      .transform((value) => value === 'true'),
-  ),
-  // Tolerancia (s) entre o timestamp assinado do webhook e o relogio local; reduz a janela de replay.
-  STRIPE_WEBHOOK_TOLERANCE_SECONDS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(30).max(3600).default(300),
   ),
 
   // Desconto de primeira compra para indicados (%). Inteiro de 1 a 50.
@@ -384,21 +337,30 @@ const envSchema = envObjectSchema.superRefine((env, ctx) => {
       message: 'obrigatório em produção',
     });
   }
-  // Producao com Stripe ativa sem segredo de webhook: pagamentos nunca seriam confirmados.
-  if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET && env.NODE_ENV === 'production') {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['STRIPE_WEBHOOK_SECRET'],
-      message: 'obrigatorio em producao quando STRIPE_SECRET_KEY esta definido',
-    });
-  }
-  // Chave live fora de producao (dev, staging, CI): uma cobranca real por engano. Recusada no boot.
-  if (env.STRIPE_SECRET_KEY?.startsWith('sk_live_') && env.NODE_ENV !== 'production') {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['STRIPE_SECRET_KEY'],
-      message: 'chave sk_live_ so e aceita com NODE_ENV=production; use sk_test_',
-    });
+  if (env.MERCADOPAGO_ACCESS_TOKEN && env.NODE_ENV === 'production') {
+    // Sem segredo ou sem URL pública da API, nenhum pagamento seria confirmado; sem destinatário, ninguém fica
+    // sabendo de valor divergente, cobrança em dobro ou contestação.
+    for (const key of [
+      'MERCADOPAGO_WEBHOOK_SECRET',
+      'PAYMENT_ALERT_EMAIL',
+      'API_BASE_URL',
+      'FRONTEND_URL',
+    ] as const) {
+      if (!env[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'obrigatorio em producao quando MERCADOPAGO_ACCESS_TOKEN esta definido',
+        });
+      }
+    }
+    if (env.MERCADOPAGO_ACCESS_TOKEN.startsWith('TEST-')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MERCADOPAGO_ACCESS_TOKEN'],
+        message: 'token de teste (TEST-) nao e aceito em producao',
+      });
+    }
   }
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const secret = env.TELEGRAM_WEBHOOK_SECRET;

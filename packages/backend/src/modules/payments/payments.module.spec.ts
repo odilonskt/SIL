@@ -3,18 +3,18 @@ import type { Queue } from 'bullmq';
 import { PaymentsModule } from './payments.module';
 
 describe('PaymentsModule (boot)', () => {
-  const build = (stripeKey?: string) => {
+  const build = (token?: string) => {
     const queue = {
       removeJobScheduler: jest.fn().mockResolvedValue(true),
       upsertJobScheduler: jest.fn().mockResolvedValue(undefined),
     };
-    const config = { get: jest.fn(() => stripeKey) };
+    const config = { get: jest.fn(() => token) };
     const mod = new PaymentsModule(queue as unknown as Queue, config as unknown as ConfigService);
     return { queue, mod };
   };
 
-  it('com Stripe: remove o agendador antigo do Mercado Pago e agenda a expiração', async () => {
-    const { queue, mod } = build('sk_test_x');
+  it('com Mercado Pago: remove o agendador antigo do Mercado Pago e agenda a expiração', async () => {
+    const { queue, mod } = build('TEST-x');
 
     await mod.onModuleInit();
 
@@ -32,7 +32,7 @@ describe('PaymentsModule (boot)', () => {
     );
   });
 
-  it('sem Stripe: remove o agendador antigo e só agenda o vencimento das assinaturas (teste grátis)', async () => {
+  it('sem Mercado Pago: remove o agendador antigo e só agenda o vencimento das assinaturas (teste grátis)', async () => {
     const { queue, mod } = build(undefined);
 
     await mod.onModuleInit();

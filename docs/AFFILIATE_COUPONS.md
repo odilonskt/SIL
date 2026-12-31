@@ -75,7 +75,7 @@ rotas por chave de API.
 - **Conversão idempotente:** `activateSubscriptionFromPayment` faz `upsert` por `paymentId` (só pagamento
   aprovado), com unique também em `referredUserId`. Webhook repetido ou paralelo e segundo pagamento não
   duplicam.
-- **Sessão com validade:** todo checkout (com ou sem desconto) tem prazo (`STRIPE_CHECKOUT_TTL_MINUTES`, 30 min a 24 h), gravado em `Payment.expiresAt` e devolvido ao cliente, para o link com desconto não ser reaproveitado.
+- **Sessão com validade:** todo checkout (com ou sem desconto) tem prazo (1 hora), gravado em `Payment.expiresAt` e devolvido ao cliente, para o link com desconto não ser reaproveitado.
 - **Desconto reutilizado:** se o valor pago é menor que o preço do plano e o usuário não tem `ReferralSignup`
   ou já tem conversão de outro pagamento, o plano é ativado (o cliente pagou), nenhuma conversão é criada e
   (inclusive o perdedor de uma corrida, quando o P2002 do unique é de outro `paymentId`; o mesmo `paymentId` repetido
@@ -97,5 +97,5 @@ rotas por chave de API.
 
 ## Pendências humanas
 
-Termos e privacidade ainda não cobrem indicação nem cupons, e o checkout precisa de `STRIPE_*` no ambiente
+Termos e privacidade ainda não cobrem indicação nem cupons, e o checkout precisa de `MERCADOPAGO_*` no ambiente
 de teste antes de produção.
