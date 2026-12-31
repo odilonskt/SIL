@@ -335,6 +335,11 @@ export class AuthService {
       select: { password: true },
     });
 
+    if (user && !user.password) {
+      throw new BadRequestException(
+        'Sua conta entra só com login social. Crie uma senha em "Esqueci minha senha" para desativar o 2FA',
+      );
+    }
     if (!user?.password || !(await verifyPassword(user.password, password))) {
       throw new UnauthorizedException('Senha incorreta');
     }
@@ -478,7 +483,7 @@ export class AuthService {
     if (!userId) {
       const existingUser = await this.prisma.user.findUnique({
         where: { email },
-        select: { id: true, emailVerifiedAt: true },
+        select: { id: true, emailVerifiedAt: true, isActive: true },
       });
 
       if (existingUser) {
@@ -490,6 +495,8 @@ export class AuthService {
         if (!profile.emailVerified) {
           throw new UnauthorizedException('Credenciais inválidas');
         }
+        // Antes de vincular ou mandar o link: conta desativada não é alterada por um login recusado.
+        this.assertAccountActive(existingUser);
         if (!existingUser.emailVerifiedAt) {
           await this.requestOAuthLinkConfirmation(existingUser.id, email, profile);
           return { requiresLinkConfirmation: true as const };
@@ -527,6 +534,8 @@ export class AuthService {
       where: { id: userId },
       include: { profile: true },
     });
+    // Antes da auditoria: conta desativada com vínculo antigo não entra como "LOGIN".
+    this.assertAccountActive(user);
 
     if (isNewUser) {
       await this.planAccess.assignFreePlan(userId);
@@ -618,8 +627,17 @@ export class AuthService {
       throw new BadRequestException(INVALID_OAUTH_LINK);
     }
 
-    const linkToken = await this.prisma.oAuthLinkToken.findUnique({ where: { tokenHash } });
-    if (!linkToken || linkToken.usedAt || linkToken.expiresAt <= new Date()) {
+    const linkToken = await this.prisma.oAuthLinkToken.findUnique({
+      where: { tokenHash },
+      include: { user: { select: { isActive: true } } },
+    });
+    // Link emitido antes da desativação não zera senha nem 2FA (mesma regra do reset de senha).
+    if (
+      !linkToken ||
+      linkToken.usedAt ||
+      linkToken.expiresAt <= new Date() ||
+      !linkToken.user?.isActive
+    ) {
       throw new BadRequestException(INVALID_OAUTH_LINK);
     }
 

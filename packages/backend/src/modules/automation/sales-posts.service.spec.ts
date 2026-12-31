@@ -204,6 +204,25 @@ describe('SalesPostsService', () => {
       expect(order(planAccess.assertCanPublish)).toBeLessThan(order(prisma.salesPost.create));
     });
 
+    it.each([
+      ['http://loja.com/a.jpg', 'https://loja.com/a.jpg'],
+      ['//loja.com/a.jpg', 'https://loja.com/a.jpg'],
+      ['https://loja.com/a.jpg', 'https://loja.com/a.jpg'],
+      ['data:image/png;base64,AAAA', undefined],
+    ])('imagem %s é gravada como %s (o monitor não passa pelo DTO)', async (given, stored) => {
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', label: 'Grupo' }]);
+      prisma.salesPost.create.mockResolvedValue({ id: 'post-1' });
+      prisma.salesPost.findFirst.mockResolvedValue({ id: 'post-1', targets: [] });
+
+      await service.create('user-1', {
+        message: 'oferta',
+        connectionIds: ['conn-1'],
+        imageUrl: given,
+      });
+
+      expect(prisma.salesPost.create.mock.calls[0][0].data.imageUrl).toBe(stored);
+    });
+
     it('lança NotFoundException quando o link de afiliado pertence a outro usuário', async () => {
       prisma.affiliateLink.findFirst.mockResolvedValue(null);
 

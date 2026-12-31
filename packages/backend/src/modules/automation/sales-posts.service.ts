@@ -189,6 +189,10 @@ export class SalesPostsService {
       connections.map((connection) => connection.platform),
     );
 
+    // Só https sai no feed e nos canais. O monitor chama aqui sem passar pelo DTO, e há loja que devolve `http:` ou `//`.
+    const upgraded = dto.imageUrl?.replace(/^(http:)?\/\//i, 'https://');
+    const imageUrl = upgraded && /^https:\/\//i.test(upgraded) ? upgraded : undefined;
+
     // Sob a trava por usuário, numa transação só: cota (#63, sem estourar em paralelo) e o intervalo mínimo por canal
     // do composer (#68, 429 CADENCE_TOO_SOON), antes de criar.
     const salesPost = await this.prisma.$transaction(async (tx) => {
@@ -212,7 +216,7 @@ export class SalesPostsService {
         data: {
           userId,
           message: dto.message,
-          imageUrl: dto.imageUrl,
+          imageUrl,
           affiliateLinkId: dto.affiliateLinkId,
           status: 'SCHEDULED',
           targets: {

@@ -127,9 +127,10 @@ export class PrismaMonitorRepository extends MonitorRepository {
     return count > 0;
   }
 
+  // Conta desativada (BR-USER-004): as leituras que disparam trabalho sozinhas filtram `user.isActive`.
   async listActive(limit: number): Promise<Monitor[]> {
     const rows = await this.prisma.offerMonitor.findMany({
-      where: { status: 'ACTIVE' },
+      where: { status: 'ACTIVE', user: { isActive: true } },
       select: MONITOR_SELECT,
       orderBy: { lastTickAt: { sort: 'asc', nulls: 'first' } },
       take: limit,
@@ -164,6 +165,7 @@ export class PrismaMonitorRepository extends MonitorRepository {
       where: {
         userId,
         status: 'ACTIVE',
+        user: { isActive: true },
         sources: {
           some: {
             kind: 'WHATSAPP_GROUP',
@@ -193,7 +195,7 @@ export class PrismaMonitorRepository extends MonitorRepository {
         kind: 'WHATSAPP_GROUP',
         status: 'ACTIVE',
         groupId: { not: null },
-        monitor: { userId, status: 'ACTIVE' },
+        monitor: { userId, status: 'ACTIVE', user: { isActive: true } },
       },
       select: { groupId: true },
       take: MAX_LIST_ITEMS,
@@ -205,6 +207,7 @@ export class PrismaMonitorRepository extends MonitorRepository {
     const rows = await this.prisma.offerMonitor.findMany({
       where: {
         status: 'ACTIVE',
+        user: { isActive: true },
         sources: { some: { kind: 'WHATSAPP_GROUP', status: 'ACTIVE' } },
       },
       distinct: ['userId'],
@@ -220,7 +223,7 @@ export class PrismaMonitorRepository extends MonitorRepository {
         kind: 'PAGE_SCAN',
         status: 'ACTIVE',
         url: { not: null },
-        monitor: { status: 'ACTIVE' },
+        monitor: { status: 'ACTIVE', user: { isActive: true } },
         OR: [{ lastRunAt: null }, { lastRunAt: { lt: before } }],
       },
       select: { id: true, url: true, monitor: { select: MONITOR_SELECT } },

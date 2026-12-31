@@ -329,6 +329,43 @@ d('offer-monitor (banco real)', () => {
     });
   });
 
+  describe('conta desativada (BR-USER-004)', () => {
+    it('monitor dela não é lido pelo agendador, pela escuta de grupo nem pela varredura', async () => {
+      const groupId = `${tag}-off-group`;
+      const { user, monitor } = await setup({
+        sources: [
+          { kind: 'WHATSAPP_GROUP', groupId },
+          { kind: 'PAGE_SCAN', url: 'https://loja.com/ofertas' },
+        ],
+      });
+      const seen = async () => ({
+        tick: (await monitors.listActive(1000)).some((m) => m.id === monitor.id),
+        group: (await monitors.findByGroupSource(user.id, groupId)).length > 0,
+        groupIds: (await monitors.listActiveGroupIds(user.id)).length > 0,
+        users: (await monitors.listUsersWithActiveGroups(1000)).includes(user.id),
+        scan: (await monitors.listDueScanSources(new Date(), 1000)).some(
+          (s) => s.monitor.id === monitor.id,
+        ),
+      });
+
+      expect(await seen()).toEqual({
+        tick: true,
+        group: true,
+        groupIds: true,
+        users: true,
+        scan: true,
+      });
+      await prisma.user.update({ where: { id: user.id }, data: { isActive: false } });
+      expect(await seen()).toEqual({
+        tick: false,
+        group: false,
+        groupIds: false,
+        users: false,
+        scan: false,
+      });
+    });
+  });
+
   describe('destino (conexão)', () => {
     it('só devolve conexão ATIVA do próprio usuário; de outro, inexistente ou inativa é null', async () => {
       const gateway = new PrismaConnectionGateway(prisma as unknown as PrismaService, crypto);
