@@ -21,6 +21,16 @@ describe("CookieConsent", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
+  it("com o GA configurado, pergunta de novo a quem só aceitou o Clarity e cita o GA", () => {
+    process.env.NEXT_PUBLIC_GA_ID = "G-ABC1234567";
+    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: true, decidedAt: "x" }));
+    renderWithIntl(<CookieConsent />);
+    expect(screen.getByRole("region")).toHaveTextContent("Google Analytics");
+    fireEvent.click(screen.getByRole("button", { name: "Permitir análise de uso" }));
+    expect(readConsent()).toMatchObject({ analytics: true, ga: true });
+    delete process.env.NEXT_PUBLIC_GA_ID;
+  });
+
   it("sem decisão: aviso com título, link da política e as duas escolhas com o mesmo peso", () => {
     renderWithIntl(<CookieConsent />);
     const region = screen.getByRole("region", { name: "Cookies de análise de uso" });
@@ -64,6 +74,7 @@ describe("CookieConsent", () => {
     process.env.NEXT_PUBLIC_META_PIXEL_ID = "123456789012345";
     localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: true, decidedAt: "x" }));
     renderWithIntl(<CookieConsent />);
+    fireEvent.click(screen.getByRole("button", { name: "Personalizar" }));
     expect(screen.getByRole("checkbox", { name: "Análise de uso das telas" })).toBeChecked();
     expect(
       screen.getByRole("checkbox", { name: "Publicidade (medir anúncios)" })
@@ -71,6 +82,18 @@ describe("CookieConsent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar escolha" }));
     expect(readConsent()).toMatchObject({ analytics: true, ads: false });
     delete process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  });
+
+  it("Personalizar abre o modal por categoria; fechar sem escolher não grava e volta ao aviso", () => {
+    renderWithIntl(<CookieConsent />);
+    fireEvent.click(screen.getByRole("button", { name: "Personalizar" }));
+    const modal = screen.getByRole("dialog", { name: "Preferências de cookies" });
+    expect(modal).toHaveTextContent("Sempre ativos");
+    expect(modal).toHaveTextContent("Ferramentas: Microsoft Clarity.");
+    expect(screen.getByRole("checkbox", { name: "Análise de uso das telas" })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(readConsent()).toBeNull();
+    expect(screen.getByRole("region")).toBeInTheDocument();
   });
 
   it("em inglês os textos vêm do i18n", () => {

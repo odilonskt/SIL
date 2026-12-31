@@ -1,5 +1,5 @@
 /**
- * Consentimento de cookies não essenciais (LGPD art. 7, I e 8): análise de uso (Microsoft Clarity) e publicidade, separadas.
+ * Consentimento de cookies não essenciais (LGPD art. 7, I e 8): análise de uso (Microsoft Clarity, Google Analytics) e publicidade, separadas.
  * Guardado no navegador da pessoa; sem decisão, nada não essencial roda. Mudança avisa a página por evento.
  */
 export const CONSENT_STORAGE_KEY = "sil:consent:v1";
@@ -11,6 +11,8 @@ export interface ConsentDecision {
   analytics: boolean;
   /** Publicidade. Ausente = nunca perguntado: a decisão antiga (só análise) não vale para anúncios. */
   ads?: boolean;
+  /** O aviso respondido já citava o Google Analytics. Ausente = o "sim" antigo não vale para o GA. */
+  ga?: boolean;
   decidedAt: string;
 }
 
@@ -36,10 +38,11 @@ export function readConsent(): ConsentDecision | null {
   }
 }
 
-export function saveConsent(analytics: boolean, ads?: boolean): ConsentDecision {
+export function saveConsent(analytics: boolean, ads?: boolean, ga?: boolean): ConsentDecision {
   const decision: ConsentDecision = {
     analytics,
     ...(ads === undefined ? {} : { ads }),
+    ...(ga === undefined ? {} : { ga }),
     decidedAt: new Date().toISOString(),
   };
   try {

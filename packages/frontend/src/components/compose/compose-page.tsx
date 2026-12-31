@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PLATFORM_LABEL } from "@/components/automations/types";
+import { formatPrice } from "@/components/products/product-format";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,8 +19,15 @@ import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
 import { RuleBlock } from "@/components/ui/rule-block";
 import { Skeleton } from "@/components/ui/skeleton";
-import { composeSalesPost, type ComposeInput, type ComposeResult } from "@/lib/api";
+import {
+  composeSalesPost,
+  generatePromotion,
+  type ComposeInput,
+  type ComposeResult,
+  type GeneratedPromotion,
+} from "@/lib/api";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/errors";
+import { safeImageUrl } from "@/lib/image-url";
 
 import { ChannelListsManager } from "./channel-lists-manager";
 import { ComposePreview } from "./compose-preview";
@@ -47,11 +55,15 @@ function Step({ number, children }: Readonly<{ number: number; children: React.R
 }
 
 type Mode = "list" | "targets";
-type FieldName = "url" | "template" | "list" | "targets";
+type FieldName = "url" | "template" | "text" | "list" | "targets";
 type SubmitProblem = { readonly message: string; readonly plans: boolean };
 
 /** Mesmo teto do backend (`PRODUCT_URL_MAX_LENGTH`): não aceita na tela o que a API recusa. */
 const URL_MAX_LENGTH = 2048;
+/** Mesmo teto do backend (`COMPOSE_TEXT_MAX_LENGTH`). */
+const TEXT_MAX_LENGTH = 4000;
+const TEXTAREA_CLASS =
+  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -78,12 +90,17 @@ export function ComposePage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ data: ComposeResult; input: ComposeInput } | null>(null);
   const [managerOpen, setManagerOpen] = useState(false);
+  // Texto pronto (um clique): quando existe, vale no lugar do modelo.
+  const [promotion, setPromotion] = useState<GeneratedPromotion | null>(null);
+  const [draft, setDraft] = useState("");
+  const [generating, setGenerating] = useState(false);
 
   // Com um só modelo não há o que escolher: já vem selecionado.
   const templateId = pickedTemplateId || (templates.length === 1 ? templates[0].id : "");
 
   const urlRef = useRef<HTMLInputElement>(null);
   const templateRef = useRef<HTMLSelectElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLSelectElement>(null);
   const targetsRef = useRef<HTMLInputElement>(null);
 
@@ -133,16 +150,25 @@ export function ComposePage() {
   const activeIds = activeConnections.map((connection) => connection.id);
   const allSelected = activeIds.length > 0 && activeIds.every((id) => targetIds.includes(id));
 
+  const urlProblemFor = (value: string): string | undefined => {
+    if (!value) {
+      return t("errors.urlRequired");
+    }
+    if (value.length > URL_MAX_LENGTH) {
+      return t("errors.urlTooLong");
+    }
+    return isHttpUrl(value) ? undefined : t("errors.urlInvalid");
+  };
+
   const validate = (): Partial<Record<FieldName, string>> => {
     const errors: Partial<Record<FieldName, string>> = {};
-    if (!url.trim()) {
-      errors.url = t("errors.urlRequired");
-    } else if (url.trim().length > URL_MAX_LENGTH) {
-      errors.url = t("errors.urlTooLong");
-    } else if (!isHttpUrl(url.trim())) {
-      errors.url = t("errors.urlInvalid");
+    const urlProblem = urlProblemFor(url.trim());
+    if (urlProblem) {
+      errors.url = urlProblem;
     }
-    if (!templateId) {
+    if (promotion && !draft.trim()) {
+      errors.text = t("errors.textRequired");
+    } else if (!promotion && !templateId) {
       errors.template = t("errors.templateRequired");
     }
     if (mode === "list" && !listId) {
@@ -158,6 +184,7 @@ export function ComposePage() {
     const order: [FieldName, { current: HTMLElement | null }][] = [
       ["url", urlRef],
       ["template", templateRef],
+      ["text", textRef],
       ["list", listRef],
       ["targets", targetsRef],
     ];
@@ -185,6 +212,26 @@ export function ComposePage() {
     return { message: t("errors.generic"), plans: false };
   };
 
+  const handleGenerate = async () => {
+    const urlProblem = urlProblemFor(url.trim());
+    setFieldErrors(urlProblem ? { url: urlProblem } : {});
+    if (urlProblem) {
+      urlRef.current?.focus();
+      return;
+    }
+    setGenerating(true);
+    setProblem(null);
+    try {
+      const generated = await generatePromotion(url.trim());
+      setPromotion(generated);
+      setDraft(generated.text);
+    } catch (error) {
+      setProblem(describeFailure(error));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const errors = validate();
@@ -195,7 +242,7 @@ export function ComposePage() {
     }
     const input: ComposeInput = {
       productUrl: url.trim(),
-      templateId,
+      ...(promotion ? { text: draft.trim() } : { templateId }),
       ...(mode === "list" ? { channelListId: listId } : { targetIds }),
     };
     setSubmitting(true);
@@ -212,6 +259,7 @@ export function ComposePage() {
   const reset = () => {
     setResult(null);
     setUrl("");
+    setPromotion(null);
     setProblem(null);
     setFieldErrors({});
     setTimeout(() => urlRef.current?.focus(), 0);
@@ -228,10 +276,17 @@ export function ComposePage() {
       </p>
     ) : null;
 
+  let announcement = "";
+  if (submitting) {
+    announcement = t("generating");
+  } else if (generating) {
+    announcement = t("oneClickBusy");
+  }
+
   const noTemplates = templates.length === 0;
   const noTargets = mode === "list" ? lists.length === 0 : activeConnections.length === 0;
   let disabledReason = "";
-  if (noTemplates) {
+  if (noTemplates && !promotion) {
     disabledReason = t("help.noTemplates");
   } else if (noTargets) {
     disabledReason = t("help.noTargets");
@@ -256,7 +311,11 @@ export function ComposePage() {
                 autoComplete="off"
                 placeholder="https://"
                 value={url}
-                onChange={(event) => setUrl(event.target.value)}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  // O texto gerado é do link anterior.
+                  setPromotion(null);
+                }}
                 onBlur={() => {
                   const value = url.trim();
                   let urlProblem: string | undefined;
@@ -271,37 +330,108 @@ export function ComposePage() {
               />
               <p className="text-xs text-muted-foreground">{t("urlHint")}</p>
               {fieldError("url")}
+              <Button
+                type="button"
+                variant={promotion ? "outline" : "default"}
+                className="w-full sm:w-auto"
+                disabled={generating || submitting}
+                onClick={() => void handleGenerate()}
+              >
+                {generating ? t("oneClickBusy") : t("oneClick")}
+              </Button>
             </div>
           </Step>
 
           <Step number={2}>
-            <div className="space-y-2">
-              <Label htmlFor="compose-template">{t("templateLabel")}</Label>
-              <select
-                id="compose-template"
-                ref={templateRef}
-                className={SELECT_CLASS}
-                value={templateId}
-                onChange={(event) => setTemplateId(event.target.value)}
-                {...fieldProps("template")}
-              >
-                <option value="">{t("templatePlaceholder")}</option>
-                {templates.map((template) => (
-                  <option key={template.id} value={template.id}>
-                    {template.name}
-                  </option>
+            {generating && (
+              <div className="space-y-2">
+                <Skeleton className="h-16 w-full rounded-lg" />
+                <Skeleton className="h-32 w-full rounded-lg" />
+              </div>
+            )}
+            {!generating && promotion && (
+              <div className="space-y-3">
+                {promotion.product && (
+                  <div className="flex items-center gap-3">
+                    {safeImageUrl(promotion.product.imageUrl) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={safeImageUrl(promotion.product.imageUrl)}
+                        alt={t("result.imageAlt")}
+                        className="h-16 w-16 shrink-0 rounded-lg border border-border object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 text-sm">
+                      <p className="break-words font-medium text-foreground">
+                        {promotion.product.title}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {typeof promotion.product.price === "number"
+                          ? formatPrice(promotion.product.price)
+                          : t("result.noPrice")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {promotion.warnings.map((warning) => (
+                  <Alert key={warning}>
+                    <AlertDescription>{warning}</AlertDescription>
+                  </Alert>
                 ))}
-              </select>
-              {noTemplates && (
-                <p className="text-sm text-muted-foreground">
-                  {t("empty.templatesBody")}{" "}
-                  <Link href="/automations" className={LINK_CLASS}>
-                    {t("empty.templatesCta")}
-                  </Link>
-                </p>
-              )}
-              {fieldError("template")}
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="compose-text">{t("textLabel")}</Label>
+                  <textarea
+                    id="compose-text"
+                    ref={textRef}
+                    rows={7}
+                    maxLength={TEXT_MAX_LENGTH}
+                    className={TEXTAREA_CLASS}
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    {...fieldProps("text")}
+                  />
+                  <p className="text-xs text-muted-foreground">{t("textHint")}</p>
+                  {fieldError("text")}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPromotion(null)}
+                >
+                  {t("useTemplate")}
+                </Button>
+              </div>
+            )}
+            {!generating && !promotion && (
+              <div className="space-y-2">
+                <Label htmlFor="compose-template">{t("templateLabel")}</Label>
+                <select
+                  id="compose-template"
+                  ref={templateRef}
+                  className={SELECT_CLASS}
+                  value={templateId}
+                  onChange={(event) => setTemplateId(event.target.value)}
+                  {...fieldProps("template")}
+                >
+                  <option value="">{t("templatePlaceholder")}</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                    </option>
+                  ))}
+                </select>
+                {noTemplates && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("empty.templatesBody")}{" "}
+                    <Link href="/automations" className={LINK_CLASS}>
+                      {t("empty.templatesCta")}
+                    </Link>
+                  </p>
+                )}
+                {fieldError("template")}
+              </div>
+            )}
           </Step>
 
           <Step number={3}>
@@ -414,11 +544,12 @@ export function ComposePage() {
             </Alert>
           )}
 
-          <LiveRegion>{submitting ? t("generating") : ""}</LiveRegion>
+          <LiveRegion>{announcement}</LiveRegion>
           <Button
             type="submit"
+            variant={promotion ? "default" : "outline"}
             className="w-full sm:w-auto"
-            disabled={submitting || noTemplates || noTargets}
+            disabled={submitting || generating || (noTemplates && !promotion) || noTargets}
             aria-describedby={disabledReason ? "compose-submit-help" : undefined}
           >
             {submitting ? t("generating") : t("generate")}

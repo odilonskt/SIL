@@ -37,8 +37,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { locales, type Locale } from "@/i18n/config";
 import { getAvatarUrl, getDefaultAvatar } from "@/lib/api";
-import { getClarityProjectId } from "@/lib/clarity";
 import { openConsentPreferences } from "@/lib/consent";
+import { hasAnalytics } from "@/lib/ga";
 import { hasAds } from "@/lib/pixels";
 import { runThemeTransition } from "@/lib/theme-transition";
 import { getInitials } from "@/lib/utils";
@@ -228,7 +228,7 @@ export function AvatarDropdown(): React.JSX.Element | null {
 
         <MenuLink href="/support" icon={HelpCircle} label={t("help")} />
         {/* Só há escolha a mudar com análise de uso ou publicidade configuradas (LGPD: revogar tão fácil quanto aceitar). */}
-        {(!!getClarityProjectId() || hasAds()) && (
+        {(hasAnalytics() || hasAds()) && (
           <DropdownMenuItem
             onSelect={openConsentPreferences}
             className="cursor-pointer pointer-coarse:min-h-11"

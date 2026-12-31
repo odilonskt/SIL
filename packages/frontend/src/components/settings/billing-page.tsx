@@ -22,7 +22,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -30,8 +30,9 @@ import { SkeletonCard, SkeletonRegion } from "@/components/ui/skeleton";
 import api from "@/lib/api";
 import { CONSENT_CHANGED_EVENT } from "@/lib/consent";
 import { getApiErrorMessage } from "@/lib/errors";
+import { trackGa, trackGaPurchases } from "@/lib/ga";
 import { trackAd, trackPurchases } from "@/lib/pixels";
-import { isExpiringSoon, parsePlanTier } from "@/lib/plan-tier";
+import { billingPath, isExpiringSoon, parsePlanTier } from "@/lib/plan-tier";
 import { safeCheckoutUrl } from "@/lib/safe-redirect";
 
 import { PaymentProgress, showsProgress } from "./payment-progress";
@@ -119,7 +120,10 @@ export function BillingPage() {
     if (!data) {
       return;
     }
-    const send = () => trackPurchases(data.payments);
+    const send = () => {
+      trackPurchases(data.payments);
+      trackGaPurchases(data.payments);
+    };
     send();
     window.addEventListener(CONSENT_CHANGED_EVENT, send);
     return () => window.removeEventListener(CONSENT_CHANGED_EVENT, send);
@@ -179,6 +183,7 @@ export function BillingPage() {
     const price = plans.find((p) => p.id === planId)?.priceInCents;
     if (price) {
       trackAd({ name: "checkout_start", value: price / 100 });
+      trackGa({ name: "begin_checkout", params: { value: price / 100, currency: "BRL" } });
     }
     try {
       const response = await api.post<{ checkoutUrl: string }>("/payments/checkout", {
@@ -222,7 +227,12 @@ export function BillingPage() {
   }
 
   if (!user) {
-    return <SessionRequired message="Você precisa estar logado para ver sua assinatura." />;
+    return (
+      <SessionRequired
+        message="Você precisa estar logado para ver sua assinatura."
+        next={chosenTier ? billingPath(chosenTier, chosenCycle) : "/settings/billing"}
+      />
+    );
   }
 
   const subscription = data?.subscription;
@@ -246,6 +256,11 @@ export function BillingPage() {
   const chosenPlan =
     plans.find((p) => p.tier === chosenTier && p.billingCycle === chosenCycle) ??
     plans.find((p) => p.tier === chosenTier);
+  // Acabou de pagar: a tela diz o que fazer com o plano, em vez de terminar no "confirmado".
+  const justPaid =
+    (checkoutStatus === "success" || checkoutStatus === "pending") &&
+    shownConfirmation === "confirmed" &&
+    !isLoading;
   // Voltando do checkout, a ação da tela é acompanhar o pagamento, não começar outro.
   const showChosen = !!chosenPlan && !checkoutStatus;
   const isPaidPlan = !!subscription && subscription.plan.tier !== "FREE";
@@ -322,6 +337,17 @@ export function BillingPage() {
         </div>
       )}
 
+      {justPaid && (
+        <nav aria-label={t("nextSteps")} className="mt-4 flex flex-wrap gap-2">
+          <Link href="/bots" className={buttonVariants()}>
+            {t("connectChannel")}
+          </Link>
+          <Link href="/affiliate-links" className={buttonVariants({ variant: "outline" })}>
+            {t("createLink")}
+          </Link>
+        </nav>
+      )}
+
       {error && (
         <Alert className="mt-6" variant="destructive">
           <AlertDescription>{error}</AlertDescription>
@@ -367,6 +393,9 @@ export function BillingPage() {
                   {checkingOutPlanId === chosenPlan.id ? t("redirecting") : t("pay")}
                 </Button>
                 <PaymentTrust plan />
+                <a href="#planos" className="block text-sm underline underline-offset-4">
+                  {t("changePlan")}
+                </a>
               </CardContent>
             </Card>
           )}
@@ -481,7 +510,7 @@ export function BillingPage() {
                   checkingOutPlanId={checkingOutPlanId}
                   chosenTier={chosenTier}
                   initialCycle={chosenCycle}
-                  quiet={showChosen || showRenew}
+                  quiet={showChosen || showRenew || justPaid}
                   getButtonLabel={(id) => getPlanButtonLabel(id, currentPlanId, checkingOutPlanId)}
                   onSubscribe={(id) => {
                     void handleSubscribe(id);

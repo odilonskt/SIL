@@ -43,7 +43,7 @@ Links e métricas são sempre do dono da chave. Um `userId` enviado pelo cliente
 | 404 | Produto não aprovado ou inexistente; também qualquer método diferente de GET |
 | 429 | Mais de 60 requisições por minuto. O limite vale **por chave e também por IP**: integrações atrás do mesmo IP dividem o teto |
 
-Cada requisição conta na cota mensal do plano (`maxApiRequestsPerMonth`). Depois que a chave é identificada, toda
+Cada requisição conta na cota mensal do plano (`maxApiRequestsPerMonth`), que é **da conta**: todas as chaves somam. Depois que a chave é identificada, toda
 requisição, atendida ou recusada (403, 429), fica registrada no log de uso da chave.
 
 ## Exemplos

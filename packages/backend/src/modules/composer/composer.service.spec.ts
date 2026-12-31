@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
+import { AiContentService } from '../content/ai-content.service';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { ChannelSignatureService } from '../content/channel-signature.service';
 import { ContentTemplatesService } from '../content/content-templates.service';
@@ -155,6 +156,10 @@ function build(
     getDecryptedTag: jest.fn().mockResolvedValue(null),
   };
 
+  const aiContent = {
+    generateFromFacts: jest.fn().mockResolvedValue(`Fone X por R$ 99,90 ${LOJA_LINK}`),
+  };
+
   const service = new ComposerService(
     prisma as unknown as PrismaService,
     planAccess as unknown as PlanAccessService,
@@ -165,6 +170,7 @@ function build(
     guard,
     dispatchQueue as unknown as SalesPostDispatchQueueService,
     marketplaceTags as unknown as MarketplaceTagsService,
+    aiContent as unknown as AiContentService,
   );
   const connections = (...ids: string[]) =>
     prisma.socialConnection.findMany.mockResolvedValue(
@@ -177,6 +183,7 @@ function build(
     affiliateLinks,
     templates,
     signatures,
+    aiContent,
     marketplaceTags,
     validateProductUrl,
     connections,
@@ -1356,5 +1363,109 @@ describe('ComposerService.compose com o cupom do link (BR-COUP-001, BR-COUP-007)
 
     expect(baseText(ctx)).toContain('Por R$');
     expect(baseText(ctx)).not.toContain('De R$');
+  });
+});
+
+describe('ComposerService: gerar promoção', () => {
+  it('sucesso: dados oficiais, link do usuário e texto da IA, sem criar post', async () => {
+    const ctx = build();
+
+    const result = await ctx.service.generate(U1, URL_OK);
+
+    expect(result.textSource).toBe('ai');
+    expect(result.text).toContain(LOJA_LINK);
+    expect(result.product?.title).toBe('Fone X');
+    expect(result.affiliateLink.shortUrl).toBe(LOJA_LINK);
+    expect(result.warnings).toEqual([]);
+    expect(ctx.prisma.salesPost.create).not.toHaveBeenCalled();
+    expect(ctx.planAccess.assertCanGenerateAffiliateLink).toHaveBeenCalledWith(U1);
+  });
+
+  it('preço anterior menor que o atual não vai para a IA', async () => {
+    const ctx = build({ title: 'Fone X', price: 99.9, originalPrice: 50, currency: 'BRL' });
+
+    await ctx.service.generate(U1, URL_OK);
+
+    expect(ctx.aiContent.generateFromFacts.mock.calls[0][1].originalPrice).toBeNull();
+  });
+
+  it('falha de IA (cota, provedor) ou texto reprovado: texto por regras, com o motivo', async () => {
+    const ctx = build();
+    ctx.aiContent.generateFromFacts.mockRejectedValueOnce(new ForbiddenException('Cota de IA'));
+    const quota = await ctx.service.generate(U1, URL_OK);
+    ctx.aiContent.generateFromFacts.mockResolvedValueOnce(null);
+    const invalid = await ctx.service.generate(U1, URL_OK);
+
+    for (const result of [quota, invalid]) {
+      expect(result.textSource).toBe('rules');
+      expect(result.text).toContain('Fone X');
+      expect(result.text).toContain(LOJA_LINK);
+    }
+    expect(quota.warnings).toEqual(['Texto montado sem IA: Cota de IA']);
+  });
+
+  it('loja que não dá os dados: devolve o link e pede o texto, sem chamar a IA', async () => {
+    const ctx = build();
+    ctx.validateProductUrl.mockRejectedValue(new NotImplementedException('Loja sem prévia.'));
+
+    const result = await ctx.service.generate(U1, URL_OK);
+
+    expect(result).toMatchObject({ textSource: 'manual', product: null });
+    expect(result.text).toBe(`👉 ${LOJA_LINK}`);
+    expect(ctx.aiContent.generateFromFacts).not.toHaveBeenCalled();
+  });
+
+  it('marketplace não suportado: 400 sem link nem IA', async () => {
+    const ctx = build();
+
+    await expect(ctx.service.generate(U1, 'https://loja.exemplo.com/p/1')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(ctx.affiliateLinks.create).not.toHaveBeenCalled();
+    expect(ctx.aiContent.generateFromFacts).not.toHaveBeenCalled();
+  });
+});
+
+describe('ComposerService.compose com texto pronto', () => {
+  const own = (text: string) => dto({ templateId: undefined, text });
+
+  it('publica o texto revisado e garante o link de afiliado', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+
+    const result = await composed(ctx, own('Meu texto'));
+
+    expect(result.salesPost.message).toContain(`Meu texto\n\n👉 ${LOJA_LINK}`);
+    expect(ctx.templates.getOwnedForUse).not.toHaveBeenCalled();
+  });
+
+  it('loja sem dados: o texto pronto publica sem foto e avisa', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+    ctx.validateProductUrl.mockRejectedValue(new NotImplementedException('Loja sem prévia.'));
+
+    const result = await composed(ctx, own(`Oferta ${LOJA_LINK}`));
+
+    expect(result.salesPost.imageUrl).toBeNull();
+    expect(result.product.source).toBe('none');
+    expect(result.warnings).toHaveLength(1);
+  });
+
+  it('com modelo, loja sem dados continua sendo erro', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+    ctx.validateProductUrl.mockRejectedValue(new NotImplementedException('Loja sem prévia.'));
+
+    await expect(ctx.service.compose(U1, dto())).rejects.toThrow(NotImplementedException);
+  });
+
+  it('templateId e text juntos, ou nenhum dos dois: 400', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+
+    await expect(ctx.service.compose(U1, dto({ text: 'x' }))).rejects.toThrow(BadRequestException);
+    await expect(ctx.service.compose(U1, dto({ templateId: undefined }))).rejects.toThrow(
+      BadRequestException,
+    );
   });
 });
