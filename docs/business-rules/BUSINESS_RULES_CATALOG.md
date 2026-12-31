@@ -289,7 +289,7 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-AUTH-003, BR-AUTH-004, BR-AUTH-006, BR-AUTH-012 | Cadastro sem verificação, 409 enumerável, senha 6, e-mail sem normalizar, sem bloqueio por conta | `harden-auth-input-policy` (#76) |
 | BR-USER-004 | Conta desativada volta a logar e mantém chaves de API | `enforce-account-deactivation` |
 | BR-USER-003 | Respostas expõem credencial cifrada e links de outros usuários | `fix-cross-user-data-exposure` |
-| BR-USER-005 | Sem teto de chaves, cota por chave, `expiresAt` passado aceito | `harden-api-keys-and-pii-retention` |
+| BR-USER-005 | Sem teto de chaves, `expiresAt` passado aceito | `harden-api-keys-and-pii-retention` |
 | BR-LINK-006 | API pública devolve link monetizado de outro usuário | `fix-cross-user-data-exposure` (incluir) |
 | BR-LINK-001 | Cota de links sem atomicidade, sem usuário ativo, `productId` não validado | — |
 | BR-MKT-002 | Shopee e Rakuten creditam a conta da plataforma | — (decisão comercial antes) |
