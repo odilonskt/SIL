@@ -5,12 +5,23 @@ import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ComposerService } from './composer.service';
-import { ComposeSalesPostDto } from './dto/compose-sales-post.dto';
+import { ComposeSalesPostDto, GenerateSalesPostDto } from './dto/compose-sales-post.dto';
 
 @ApiTags('composer')
 @Controller('sales-posts')
 export class ComposerController {
   constructor(private readonly service: ComposerService) {}
+
+  /**
+   * "Gerar promoção": da URL ao anúncio (dados oficiais da loja, link de afiliado do usuário, texto por IA ou por
+   * regras). Não cria post: o texto revisado volta em `compose` como `text`.
+   */
+  @Throttle({ default: { limit: 10, ttl: 60_000 }, 'api-key': { limit: 10, ttl: 60_000 } })
+  @Post('generate')
+  @HttpCode(HttpStatus.OK)
+  generate(@CurrentUser() user: AuthenticatedUser, @Body() dto: GenerateSalesPostDto) {
+    return this.service.generate(user.userId, dto.productUrl);
+  }
 
   /**
    * `mode: draft` (padrão) cria o rascunho e devolve a prévia por canal, sem publicar. `publish` e `schedule`

@@ -1,7 +1,12 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { AxiosError } from "axios";
 
-import api, { composeSalesPost, listChannelLists, type ComposeResult } from "@/lib/api";
+import api, {
+  composeSalesPost,
+  generatePromotion,
+  listChannelLists,
+  type ComposeResult,
+} from "@/lib/api";
 import { renderWithIntl } from "@/test-utils/intl";
 
 import { ComposePage } from "./compose-page";
@@ -10,6 +15,7 @@ jest.mock("@/lib/api", () => ({
   __esModule: true,
   default: { get: jest.fn() },
   composeSalesPost: jest.fn(),
+  generatePromotion: jest.fn(),
   listChannelLists: jest.fn(),
   createChannelList: jest.fn(),
   renameChannelList: jest.fn(),
@@ -21,6 +27,7 @@ jest.mock("@/lib/api", () => ({
 const mockedGet = (api as unknown as { get: jest.Mock }).get;
 const mockedCompose = composeSalesPost as jest.Mock;
 const mockedLists = listChannelLists as jest.Mock;
+const mockedGenerate = generatePromotion as jest.Mock;
 
 const CONNECTIONS = [
   { id: "c1", platform: "TELEGRAM", label: "Grupo Teste", isActive: true, createdAt: "" },
@@ -118,6 +125,61 @@ global.ResizeObserver ??= class {
 describe("ComposePage", () => {
   beforeEach(() => {
     jest.resetAllMocks();
+  });
+
+  it("um clique: gera o texto sem modelo e envia o texto revisado", async () => {
+    mockLoad({ templates: [] });
+    mockedGenerate.mockResolvedValue({
+      affiliateLink: RESULT.affiliateLink,
+      product: RESULT.product,
+      text: "Texto gerado",
+      textSource: "rules",
+      warnings: ["Texto montado sem IA: cota"],
+    });
+    mockedCompose.mockResolvedValue(RESULT);
+    await renderReady();
+    fireEvent.change(screen.getByLabelText("Link do produto"), {
+      target: { value: "https://www.amazon.com.br/dp/B000" },
+    });
+    fireEvent.change(screen.getByLabelText("Lista"), { target: { value: "l1" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Gerar promoção" }));
+    const text = await screen.findByLabelText("Texto do anúncio");
+    expect(text).toHaveValue("Texto gerado");
+    expect(screen.getByText("Texto montado sem IA: cota")).toBeInTheDocument();
+
+    fireEvent.change(text, { target: { value: "Texto revisado" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
+
+    await screen.findByText("Prévia em Grupo Teste");
+    expect(mockedCompose).toHaveBeenCalledWith({
+      productUrl: "https://www.amazon.com.br/dp/B000",
+      text: "Texto revisado",
+      channelListId: "l1",
+    });
+  });
+
+  it("um clique: erro aparece, o formulário continua e trocar o link descarta o texto", async () => {
+    mockLoad();
+    mockedGenerate.mockRejectedValueOnce(httpError(400, "Loja não suportada")).mockResolvedValue({
+      affiliateLink: RESULT.affiliateLink,
+      product: null,
+      text: "Escreva aqui",
+      textSource: "manual",
+      warnings: [],
+    });
+    await renderReady();
+    const url = screen.getByLabelText("Link do produto");
+    fireEvent.change(url, { target: { value: "https://loja.test/p" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Gerar promoção" }));
+    expect(await screen.findByText("Loja não suportada")).toBeInTheDocument();
+    expect(screen.getByLabelText("Modelo de texto")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Gerar promoção" }));
+    expect(await screen.findByLabelText("Texto do anúncio")).toHaveValue("Escreva aqui");
+    fireEvent.change(url, { target: { value: "https://loja.test/outro" } });
+    expect(screen.queryByLabelText("Texto do anúncio")).not.toBeInTheDocument();
   });
 
   it("mostra o carregamento anunciado e depois o formulário", async () => {

@@ -5,6 +5,7 @@ import {
   IsBoolean,
   IsIn,
   IsISO8601,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -14,6 +15,7 @@ import {
 
 // #81: teto de tamanho para entradas livres.
 const PRODUCT_URL_MAX_LENGTH = 2048;
+const COMPOSE_TEXT_MAX_LENGTH = 4000;
 export const COMPOSE_MAX_TARGETS = 20;
 export const COMPOSE_MODES = ['draft', 'publish', 'schedule'] as const;
 export type ComposeMode = (typeof COMPOSE_MODES)[number];
@@ -34,8 +36,17 @@ export class ComposeSalesPostDto {
   @MaxLength(PRODUCT_URL_MAX_LENGTH)
   productUrl: string;
 
+  // Exatamente um entre `templateId` e `text` (a regra é do service).
+  @ValidateIf((_o, value) => value !== undefined)
   @IsUUID()
-  templateId: string;
+  templateId?: string;
+
+  /** Texto pronto (gerado em `/sales-posts/generate` e revisado): vai como está, com o link de afiliado garantido. */
+  @ValidateIf((_o, value) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(COMPOSE_TEXT_MAX_LENGTH)
+  text?: string;
 
   // `null` não vale como ausente: só `undefined` pula a validação (o service também trata null como ausente).
   @ValidateIf((_o, value) => value !== undefined)
@@ -60,4 +71,10 @@ export class ComposeSalesPostDto {
   @IsOptional()
   @IsBoolean()
   confirmDuplicate?: boolean;
+}
+
+export class GenerateSalesPostDto {
+  @IsString()
+  @MaxLength(PRODUCT_URL_MAX_LENGTH)
+  productUrl: string;
 }

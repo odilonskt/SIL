@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -15,7 +16,9 @@ import {
 } from '../../../generated/prisma/client';
 import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { SalesPostDispatchQueueService } from '../automation/queue/sales-post-dispatch-queue.service';
+import { AiContentService } from '../content/ai-content.service';
 import { getChannelCharLimit } from '../content/channel-char-limits';
+import { composeDeterministicCopy } from '../content/utils/deterministic-copy';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { ContentTemplatesService } from '../content/content-templates.service';
@@ -108,7 +111,128 @@ export class ComposerService {
     private readonly guard: PublishGuardService,
     private readonly dispatchQueue: SalesPostDispatchQueueService,
     private readonly tags: MarketplaceTagsService,
+    private readonly aiContent: AiContentService,
   ) {}
+
+  /** "Gerar promoção": o anúncio pronto para revisar, sem criar post. Loja que não dá os dados não é erro. */
+  async generate(userId: string, productUrl: string) {
+    await this.planAccess.assertUserActive(userId);
+    const { url, marketplace } = await this.detectStore(productUrl);
+    await this.assertHasTag(userId, marketplace);
+    await this.planAccess.assertCanGenerateAffiliateLink(userId);
+
+    const { product, reason } = await this.lookupProduct(userId, marketplace, url);
+    const link =
+      (await this.findReusableLink(userId, marketplace, url.toString())) ??
+      (await this.affiliateLinks.create(userId, { marketplace, productUrl: url.toString() }));
+    const affiliateLink = { id: link.id, marketplace, shortUrl: link.generatedUrl };
+
+    if (!product) {
+      return {
+        affiliateLink,
+        product: null,
+        text: `👉 ${link.generatedUrl}`,
+        textSource: 'manual' as const,
+        warnings: [`Não conseguimos ler o produto: ${reason} Escreva o texto do anúncio.`],
+      };
+    }
+
+    const facts = this.productFacts(product);
+    const imageUrl = this.safeImageUrl(product.imageUrl);
+    const copy = await this.writeCopy(userId, marketplace, facts.product, link.generatedUrl);
+    return {
+      affiliateLink,
+      product: {
+        title: product.title,
+        price: facts.product.price,
+        originalPrice: facts.product.originalPrice,
+        imageUrl,
+        source: 'official-api' as const,
+      },
+      text: copy.text,
+      textSource: copy.source,
+      warnings: [...facts.warnings, ...copy.warnings],
+    };
+  }
+
+  /** IA primeiro; sem cota, sem chave, lenta ou reprovada na validação, o texto por regras (BR-CONT). */
+  private async writeCopy(
+    userId: string,
+    marketplace: Marketplace,
+    product: {
+      name: string;
+      description: string;
+      price: number | null;
+      originalPrice: number | null;
+    },
+    link: string,
+  ) {
+    let why = 'a IA não devolveu um texto válido';
+    try {
+      const text = await this.aiContent.generateFromFacts(userId, {
+        ...product,
+        // Preço anterior só é fato quando é maior que o atual.
+        originalPrice:
+          product.price !== null && (product.originalPrice ?? 0) > product.price
+            ? product.originalPrice
+            : null,
+        affiliateLink: link,
+      });
+      if (text !== null) {
+        return { text, source: 'ai' as const, warnings: [] as string[] };
+      }
+    } catch (error) {
+      if (!(error instanceof HttpException)) {
+        throw error;
+      }
+      why = error.message;
+    }
+    const { text } = composeDeterministicCopy({
+      product,
+      coupon: null,
+      link,
+      marketplace,
+      platform: SocialPlatform.TELEGRAM,
+    });
+    return { text, source: 'rules' as const, warnings: [`Texto montado sem IA: ${why}`] };
+  }
+
+  private async detectStore(productUrl: string) {
+    const url = await expandShortLink(parseHttpsUrl(productUrl));
+    const marketplace = this.registry.detect(url);
+    if (!marketplace) {
+      throw new BadRequestException(URL_NOT_SUPPORTED);
+    }
+    return { url, marketplace };
+  }
+
+  /** Sem tag de afiliado não há link possível: recusa ANTES de gastar a API oficial (credenciais da plataforma). */
+  private async assertHasTag(userId: string, marketplace: Marketplace): Promise<void> {
+    if (!(await this.tags.hasTag(userId, marketplace))) {
+      throw new BadRequestException(missingAffiliateTagMessage(marketplace));
+    }
+  }
+
+  /** Dados do produto pela API oficial. A recusa da loja (501, 503, 400) vira `reason` para quem aceita texto manual. */
+  private async lookupProduct(
+    userId: string,
+    marketplace: Marketplace,
+    url: URL,
+  ): Promise<{ product: ProductData | null; reason?: string; error?: HttpException }> {
+    const provider = this.registry.resolve(marketplace);
+    const credential = await this.tags.getDecryptedTag(userId, marketplace);
+    try {
+      const product = await this.productCache.get(ProductLookupCache.keyFor(marketplace, url), () =>
+        provider.validateProductUrl(url.toString(), credential ?? undefined),
+      );
+      return { product };
+    } catch (error) {
+      if (!(error instanceof HttpException)) {
+        throw error;
+      }
+      return { product: null, reason: error.message, error };
+    }
+  }
 
   async compose(userId: string, dto: ComposeSalesPostDto, idempotencyKey?: string) {
     await this.planAccess.assertUserActive(userId);
@@ -129,18 +253,17 @@ export class ComposerService {
     const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
 
     // Tudo que é barato e do próprio usuário vem ANTES de qualquer chamada externa ou escrita.
-    const url = await expandShortLink(parseHttpsUrl(dto.productUrl));
-    const marketplace = this.registry.detect(url);
-    if (!marketplace) {
-      throw new BadRequestException(URL_NOT_SUPPORTED);
+    if ((dto.templateId === undefined) === (dto.text === undefined)) {
+      throw new BadRequestException('Informe exatamente um entre templateId e text');
     }
+    const { url, marketplace } = await this.detectStore(dto.productUrl);
     const targets = await this.resolveTargets(userId, dto);
-    const template = await this.templates.getOwnedForUse(userId, dto.templateId);
+    const template =
+      dto.templateId === undefined
+        ? null
+        : await this.templates.getOwnedForUse(userId, dto.templateId);
 
-    // Sem tag de afiliado não há link possível: recusa ANTES de gastar a API oficial (credenciais da plataforma).
-    if (!(await this.tags.hasTag(userId, marketplace))) {
-      throw new BadRequestException(missingAffiliateTagMessage(marketplace));
-    }
+    await this.assertHasTag(userId, marketplace);
 
     const existingLink = await this.findReusableLink(userId, marketplace, url.toString());
     if (publishing) {
@@ -155,27 +278,35 @@ export class ComposerService {
     // (mesmo reaproveitando um link existente), no mesmo espírito do #79.
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
-    const provider = this.registry.resolve(marketplace);
-    const credential = await this.tags.getDecryptedTag(userId, marketplace);
-    const product = await this.productCache.get(ProductLookupCache.keyFor(marketplace, url), () =>
-      provider.validateProductUrl(url.toString(), credential ?? undefined),
-    );
+    const lookup = await this.lookupProduct(userId, marketplace, url);
+    // Com modelo, os dados da loja são o anúncio. Com texto pronto, dá para publicar sem eles (e sem foto).
+    if (lookup.error && template) {
+      throw lookup.error;
+    }
+    const { product } = lookup;
 
     const link =
       existingLink ??
       (await this.affiliateLinks.create(userId, { marketplace, productUrl: url.toString() }));
 
-    const facts = this.productFacts(product);
+    const facts = product
+      ? this.productFacts(product)
+      : {
+          warnings: ['Não conseguimos ler o produto na loja agora: o anúncio sai sem foto.'],
+          product: { name: '', description: '', price: null, originalPrice: null },
+        };
     // Cupom do link (só vale um link já existente com cupom, ex.: compartilhado de /coupons), conferido para o
     // horário em que o post sai (BR-COUP-001); com cupom, o texto leva o aviso de afiliado (BR-COUP-007).
     const coupon = await this.findActiveCoupon(existingLink?.couponId, scheduledAt ?? new Date());
     // O link é o da própria API de afiliados, igual em todos os canais.
-    const rendered = renderTemplate(
-      template.body,
-      buildTemplateFacts(facts.product, { link: link.generatedUrl, marketplace, coupon }),
-    );
+    const rendered = template
+      ? renderTemplate(
+          template.body,
+          buildTemplateFacts(facts.product, { link: link.generatedUrl, marketplace, coupon }),
+        )
+      : this.withLink(dto.text as string, link.generatedUrl);
     // A imagem vem antes do texto: o teto dele depende dela (Telegram: foto + legenda aceita só 1024).
-    const imageUrl = this.safeImageUrl(product.imageUrl);
+    const imageUrl = this.safeImageUrl(product?.imageUrl);
     // SalesPost.message é o texto base (com o aviso de afiliado, sem limite: não é de um canal só); cada
     // alvo guarda o próprio texto final, montado pela mesma função que o envio reaplica (BR-PUB-010 e BR-PUB-011).
     const baseText = composePublicationMessage({
@@ -271,11 +402,11 @@ export class ComposerService {
         shortUrl: link.generatedUrl,
       },
       product: {
-        title: product.title,
+        title: product?.title ?? '',
         price: facts.product.price,
         originalPrice: facts.product.originalPrice,
         imageUrl,
-        source: 'official-api' as const,
+        source: product ? ('official-api' as const) : ('none' as const),
       },
       warnings: facts.warnings,
       previews,
@@ -311,7 +442,9 @@ export class ComposerService {
     const scheduled = dto.scheduledAt ? new Date(dto.scheduledAt).getTime() : null;
     const canonical = JSON.stringify({
       url: dto.productUrl.trim(),
+      // `undefined` some do JSON: o hash de quem usa modelo não muda.
       template: dto.templateId,
+      text: dto.text,
       mode,
       scheduledAt: scheduled !== null && !Number.isNaN(scheduled) ? scheduled : null,
       list: dto.channelListId ?? null,
@@ -527,6 +660,10 @@ export class ComposerService {
             : null,
       },
     };
+  }
+
+  private withLink(text: string, link: string): string {
+    return text.includes(link) ? text.trim() : `${text.trim()}\n\n👉 ${link}`;
   }
 
   private safeImageUrl(imageUrl: string | undefined): string | undefined {

@@ -303,7 +303,9 @@ export interface ChannelList {
 
 export interface ComposeInput {
   productUrl: string;
-  templateId: string;
+  /** Exatamente um entre `templateId` e `text`. */
+  templateId?: string;
+  text?: string;
   channelListId?: string;
   targetIds?: string[];
   mode?: "draft" | "publish" | "schedule";
@@ -341,6 +343,19 @@ export interface ComposeResult {
   warnings: string[];
   previews: ComposePreview[];
 }
+
+export interface GeneratedPromotion {
+  affiliateLink: { id: string; marketplace: string; shortUrl: string };
+  /** `null` quando a loja não dá os dados: o usuário escreve o texto. */
+  product: ComposeResult["product"] | null;
+  text: string;
+  textSource: "ai" | "rules" | "manual";
+  warnings: string[];
+}
+
+/** "Gerar promoção": nada é salvo; o texto revisado volta em `composeSalesPost` como `text`. */
+export const generatePromotion = async (productUrl: string) =>
+  (await api.post<GeneratedPromotion>("/sales-posts/generate", { productUrl })).data;
 
 /** `idempotencyKey` é obrigatório no backend para `publish` e `schedule`. */
 export const composeSalesPost = async (input: ComposeInput, idempotencyKey?: string) =>
