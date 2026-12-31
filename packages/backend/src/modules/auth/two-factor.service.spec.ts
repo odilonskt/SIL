@@ -14,7 +14,11 @@ const wrongToken = (valid: string) => (valid === '000000' ? '111111' : '000000')
 
 function build() {
   const prisma = {
-    user: { update: jest.fn().mockResolvedValue({}), findUnique: jest.fn() },
+    user: {
+      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findUnique: jest.fn(),
+    },
     twoFactorBackupCode: {
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -36,6 +40,16 @@ describe('TwoFactorService', () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe('setup', () => {
+    it('com o 2FA ligado é recusado e não devolve QR (sessão roubada não troca o segredo)', async () => {
+      const { prisma, service } = build();
+      // O `where` exige `twoFactorEnabled: false`: com o 2FA ligado nenhuma linha casa.
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.setup('u1', 'a@b.com')).rejects.toThrow(BadRequestException);
+      expect(prisma.user.updateMany.mock.calls[0][0].where.twoFactorEnabled).toBe(false);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
     it('usa SIL como emissor no otpauth URL', async () => {
       const { service } = build();
 
@@ -53,9 +67,9 @@ describe('TwoFactorService', () => {
       const secret = new URL(otpauthUrl).searchParams.get('secret') as string;
       expect(secret).toBeTruthy();
       expect(crypto.encrypt).toHaveBeenCalledWith(secret);
-      const update = prisma.user.update.mock.calls[0][0];
-      expect(update.where).toEqual({ id: 'u1' });
-      expect(update.data).toEqual({ twoFactorSecret: `enc:${secret}`, twoFactorEnabled: false });
+      const update = prisma.user.updateMany.mock.calls[0][0];
+      expect(update.where).toEqual({ id: 'u1', twoFactorEnabled: false });
+      expect(update.data).toEqual({ twoFactorSecret: `enc:${secret}` });
       expect(update.data.twoFactorSecret).not.toBe(secret);
       expect(qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
     });

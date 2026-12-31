@@ -36,6 +36,7 @@ const USER = {
   profile: null,
   twoFactorEnabled: false,
   emailVerifiedAt: new Date(),
+  isActive: true,
 };
 
 interface TxMock {

@@ -52,14 +52,16 @@ Testes: `auth.service.spec.ts` (**AS**), `auth.controller.spec.ts`, `test/app.e2
   ou um dos 10 códigos de backup; desligar exige a senha.
 - **O que existe:** segredo cifrado (AES-256-GCM); ativar exige código válido; backup codes de 40 bits em SHA-256;
   desligar exige senha.
-- **Lacunas (verificadas):** `POST /auth/2fa/setup` grava novo segredo e **`twoFactorEnabled = false`** só com a
-  sessão (`two-factor.service.ts:26-34`): quem roubou a sessão desliga o 2FA. Login social não pede 2FA
+- **Já protegido:** `POST /auth/2fa/setup` é recusado (400) com o 2FA ligado, então a sessão sozinha não o desliga
+  nem troca o segredo; `enable` e `disable` têm limite próprio de 5/min.
+- **Lacunas (verificadas):** com o 2FA desligado, `setup` não pede senha: quem roubou a sessão pode ativar o próprio
+  autenticador. Login social não pede 2FA
   (`auth.service.ts:278`). Sem limite de códigos errados por conta (só 5/min por IP); código TOTP reaproveitável; um
   backup code pode ser usado duas vezes em paralelo (lê e depois atualiza); `pendingToken` reutilizável por 5 min.
 - **Impacto no banco:** segredo pendente separado do ativo; contador de falhas; último passo TOTP usado.
 - **Impacto na API:** `POST /auth/2fa/setup|enable|disable|login`; callbacks OAuth.
 - **Evidência:** `auth/two-factor.service.ts:8,22-117`; `auth/auth.service.ts:35,78-119,145-157,278`.
-- **Cenários de teste:** existentes AS:132,263,272. Faltam: `setup` com 2FA ligado sem senha → 403; mesmo código TOTP
+- **Cenários de teste:** existentes AS:132,263,272. Faltam: mesmo código TOTP
   duas vezes → segunda recusada; backup code em duas requisições simultâneas → uma passa; OAuth com 2FA → pede código.
 
 ### BR-AUTH-010 — Login social não assume conta existente sem e-mail verificado

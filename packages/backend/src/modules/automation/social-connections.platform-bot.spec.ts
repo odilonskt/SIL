@@ -14,7 +14,11 @@ describe('SocialConnectionsService: bot da plataforma (BR-CHAN-019)', () => {
     auditLog: { create: jest.Mock };
     $transaction: jest.Mock;
   };
-  let planAccess: { assertCanUsePlatform: jest.Mock; assertCanCreateConnection: jest.Mock };
+  let planAccess: {
+    assertUserActive: jest.Mock;
+    assertCanUsePlatform: jest.Mock;
+    assertCanCreateConnection: jest.Mock;
+  };
   const crypto = { encrypt: jest.fn((v: string) => `enc(${v})`), decrypt: jest.fn() };
 
   beforeEach(() => {
@@ -32,6 +36,7 @@ describe('SocialConnectionsService: bot da plataforma (BR-CHAN-019)', () => {
       ),
     };
     planAccess = {
+      assertUserActive: jest.fn().mockResolvedValue(undefined),
       assertCanUsePlatform: jest.fn().mockResolvedValue(undefined),
       assertCanCreateConnection: jest.fn().mockResolvedValue(undefined),
     };
@@ -39,6 +44,15 @@ describe('SocialConnectionsService: bot da plataforma (BR-CHAN-019)', () => {
   });
 
   describe('connectViaPlatformBot', () => {
+    it('conta desativada não conecta canal pelo bot (BR-USER-004)', async () => {
+      planAccess.assertUserActive.mockRejectedValue(new ForbiddenException('Usuário inativo'));
+
+      await expect(service.connectViaPlatformBot('u1', 'DISCORD', '222', 'x')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.socialConnection.create).not.toHaveBeenCalled();
+    });
+
     it('cria a conexão só com o chat: sem token na credencial e com a marca do bot da plataforma', async () => {
       const result = await service.connectViaPlatformBot('u1', 'TELEGRAM', '-100', 'Ofertas');
 

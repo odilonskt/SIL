@@ -261,6 +261,22 @@ describe('DiscordBotService', () => {
   });
 
   describe('/logs', () => {
+    it('só enxerga conta ativa (BR-USER-004)', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await service.handleCommand({
+        type: DiscordInteractionType.APPLICATION_COMMAND,
+        id: 'i1',
+        data: { name: 'logs' },
+        user: { id: 'discord-user-1' },
+      });
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { discordUserId: 'discord-user-1', isActive: true },
+        select: { role: true },
+      });
+    });
+
     it('nega quando o Discord não está vinculado a nenhuma conta', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 

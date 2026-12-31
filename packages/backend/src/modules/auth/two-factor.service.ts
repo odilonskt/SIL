@@ -29,13 +29,15 @@ export class TwoFactorService {
   ): Promise<{ otpauthUrl: string; qrCodeDataUrl: string }> {
     const secret = generateSecret();
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        twoFactorSecret: this.credentialCrypto.encrypt(secret),
-        twoFactorEnabled: false,
-      },
+    // Com o 2FA ligado, só o `disable` (que pede a senha) troca o segredo: uma sessão roubada não o desliga por
+    // aqui. A condição vai no `where` para não correr com um `enable` simultâneo.
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, twoFactorEnabled: false },
+      data: { twoFactorSecret: this.credentialCrypto.encrypt(secret) },
     });
+    if (count === 0) {
+      throw new BadRequestException('Desative o 2FA antes de configurar de novo');
+    }
 
     const otpauthUrl = generateURI({ issuer: ISSUER, label: userEmail, secret });
     const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);
