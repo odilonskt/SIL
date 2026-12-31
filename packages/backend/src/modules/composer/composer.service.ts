@@ -22,6 +22,7 @@ import { composeDeterministicCopy } from '../content/utils/deterministic-copy';
 import { PublicationMessageService } from '../content/publication-message.service';
 import { activeCouponWhere } from '../coupons/coupon-validity';
 import { ContentTemplatesService } from '../content/content-templates.service';
+import { pickAutomaticPreset } from '../content/content-template-presets';
 import { renderTemplate } from '../content/utils/render-template';
 import {
   ComposedPublication,
@@ -253,12 +254,13 @@ export class ComposerService {
     const scheduledAt = this.resolveSchedule(mode, dto.scheduledAt);
 
     // Tudo que é barato e do próprio usuário vem ANTES de qualquer chamada externa ou escrita.
-    if ((dto.templateId === undefined) === (dto.text === undefined)) {
-      throw new BadRequestException('Informe exatamente um entre templateId e text');
+    if (dto.templateId !== undefined && dto.text !== undefined) {
+      throw new BadRequestException('Informe templateId ou text, não os dois');
     }
     const { url, marketplace } = await this.detectStore(dto.productUrl);
     const targets = await this.resolveTargets(userId, dto);
-    const template =
+    // Sem templateId nem text o modelo é automático: escolhido depois, com os dados do produto em mãos.
+    const ownTemplate =
       dto.templateId === undefined
         ? null
         : await this.templates.getOwnedForUse(userId, dto.templateId);
@@ -279,8 +281,9 @@ export class ComposerService {
     await this.planAccess.assertCanGenerateAffiliateLink(userId);
 
     const lookup = await this.lookupProduct(userId, marketplace, url);
-    // Com modelo, os dados da loja são o anúncio. Com texto pronto, dá para publicar sem eles (e sem foto).
-    if (lookup.error && template) {
+    // Com modelo (do usuário ou automático), os dados da loja são o anúncio. Com texto pronto, dá para publicar
+    // sem eles (e sem foto).
+    if (lookup.error && dto.text === undefined) {
       throw lookup.error;
     }
     const { product } = lookup;
@@ -299,11 +302,18 @@ export class ComposerService {
     // horário em que o post sai (BR-COUP-001); com cupom, o texto leva o aviso de afiliado (BR-COUP-007).
     const coupon = await this.findActiveCoupon(existingLink?.couponId, scheduledAt ?? new Date());
     // O link é o da própria API de afiliados, igual em todos os canais.
+    const templateFacts = buildTemplateFacts(facts.product, {
+      link: link.generatedUrl,
+      marketplace,
+      coupon,
+    });
+    const preset =
+      dto.templateId === undefined && dto.text === undefined
+        ? pickAutomaticPreset(templateFacts)
+        : null;
+    const template = ownTemplate ?? preset;
     const rendered = template
-      ? renderTemplate(
-          template.body,
-          buildTemplateFacts(facts.product, { link: link.generatedUrl, marketplace, coupon }),
-        )
+      ? renderTemplate(template.body, templateFacts)
       : this.withLink(dto.text as string, link.generatedUrl);
     // A imagem vem antes do texto: o teto dele depende dela (Telegram: foto + legenda aceita só 1024).
     const imageUrl = this.safeImageUrl(product?.imageUrl);
@@ -409,6 +419,9 @@ export class ComposerService {
         source: product ? ('official-api' as const) : ('none' as const),
       },
       warnings: facts.warnings,
+      template: template
+        ? { id: template.id, name: template.name, automatic: preset !== null }
+        : undefined,
       previews,
     };
   }

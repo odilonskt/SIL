@@ -615,7 +615,8 @@
     "urlLabel": "商品链接",
     "urlHint": "受支持商店中商品页面的 https 地址。",
     "templateLabel": "文案模板",
-    "templatePlaceholder": "选择模板",
+    "templateAuto": "自动（推荐）",
+    "templateAutoHint": "根据商品数据选择模板：优惠券、原价或简单推荐。",
     "destinationLegend": "发布位置",
     "destList": "渠道列表",
     "destTargets": "单个渠道",
@@ -635,7 +636,6 @@
     "errors": {
       "urlRequired": "请填写商品链接。",
       "textRequired": "请填写广告文字。",
-      "templateRequired": "请选择文案模板。",
       "listRequired": "请选择渠道列表。",
       "targetsRequired": "请至少选择一个渠道。",
       "notFound": "找不到某个渠道或所选列表。请刷新选择后重试。",
@@ -653,7 +653,6 @@
       "channelsTitle": "没有已连接的渠道",
       "channelsBody": "在自动化中连接渠道后,即可撰写并发布帖子。",
       "channelsCta": "前往自动化",
-      "templatesBody": "您还没有文案模板。请在自动化中创建。",
       "templatesCta": "创建模板"
     },
     "result": {
@@ -673,7 +672,8 @@
       "generated": "已为 {count} 个渠道生成预览。",
       "copy": "复制链接",
       "copied": "链接已复制。",
-      "copyFailed": "无法复制。请选中链接后手动复制。"
+      "copyFailed": "无法复制。请选中链接后手动复制。",
+      "autoTemplate": "已自动选择模板：{name}"
     },
     "publish": {
       "now": "立即发布",
@@ -737,7 +737,6 @@
     "selectAll": "全选",
     "clearAll": "清除选择",
     "help": {
-      "noTemplates": "要生成预览，请先在“自动化”中创建文本模板。",
       "noTargets": "要生成预览，请选择包含渠道的列表，或至少勾选一个有效渠道。"
     }
   },
@@ -2340,7 +2339,7 @@
     "failed": "被拒绝",
     "expired": "已过期",
     "refundedNote": "已创建订单也包含已退款订单。"
-    },
+  },
   "Mcp": {
     "description": "让你的 AI 助手查看商品、链接和指标；经你允许，还可以创建草稿或直接发布。",
     "search": "搜索集成",

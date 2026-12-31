@@ -676,7 +676,8 @@
     "urlLabel": "Link do produto",
     "urlHint": "Endereço https da página do produto em uma loja suportada.",
     "templateLabel": "Modelo de texto",
-    "templatePlaceholder": "Escolha um modelo",
+    "templateAuto": "Automático (recomendado)",
+    "templateAutoHint": "O modelo é escolhido pelos dados do produto: cupom, preço anterior ou destaque simples.",
     "destinationLegend": "Onde divulgar",
     "destList": "Lista de canais",
     "destTargets": "Canais avulsos",
@@ -696,7 +697,6 @@
     "errors": {
       "urlRequired": "Informe o link do produto.",
       "textRequired": "Escreva o texto do anúncio.",
-      "templateRequired": "Escolha um modelo de texto.",
       "listRequired": "Escolha uma lista de canais.",
       "targetsRequired": "Marque ao menos um canal.",
       "notFound": "Um canal ou a lista escolhida não foi encontrado. Atualize a seleção e tente de novo.",
@@ -714,7 +714,6 @@
       "channelsTitle": "Nenhum canal conectado",
       "channelsBody": "Conecte um canal em Automações para compor e divulgar anúncios.",
       "channelsCta": "Ir para Automações",
-      "templatesBody": "Você ainda não tem um modelo de texto. Crie um em Automações.",
       "templatesCta": "Criar modelo"
     },
     "result": {
@@ -734,7 +733,8 @@
       "generated": "{count, plural, one {Prévia gerada para # canal.} other {Prévia gerada para # canais.}}",
       "copy": "Copiar link",
       "copied": "Link copiado.",
-      "copyFailed": "Não foi possível copiar. Selecione o link e copie manualmente."
+      "copyFailed": "Não foi possível copiar. Selecione o link e copie manualmente.",
+      "autoTemplate": "Modelo escolhido automaticamente: {name}."
     },
     "publish": {
       "now": "Publicar agora",
@@ -798,7 +798,6 @@
     "selectAll": "Selecionar todos",
     "clearAll": "Limpar seleção",
     "help": {
-      "noTemplates": "Para gerar a prévia, crie um modelo de texto em Automações.",
       "noTargets": "Para gerar a prévia, escolha uma lista com canais ou marque ao menos um canal ativo."
     }
   },
@@ -2340,7 +2339,7 @@
     "failed": "Recusados",
     "expired": "Expirados",
     "refundedNote": "Pedidos criados também incluem os reembolsados."
-    },
+  },
   "Mcp": {
     "description": "Deixe seu assistente de IA consultar produtos, links e métricas e, se você permitir, criar ou publicar posts.",
     "search": "Buscar integração",

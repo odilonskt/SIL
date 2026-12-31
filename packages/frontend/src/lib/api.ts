@@ -303,7 +303,7 @@ export interface ChannelList {
 
 export interface ComposeInput {
   productUrl: string;
-  /** Exatamente um entre `templateId` e `text`. */
+  /** No máximo um entre `templateId` e `text`; sem os dois, o modelo é automático. */
   templateId?: string;
   text?: string;
   channelListId?: string;
@@ -341,6 +341,8 @@ export interface ComposeResult {
     source: string;
   };
   warnings: string[];
+  /** Modelo usado no texto (ausente em replay). */
+  template?: { id: string; name: string; automatic: boolean };
   previews: ComposePreview[];
 }
 

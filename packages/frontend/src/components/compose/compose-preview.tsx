@@ -48,6 +48,11 @@ export function ComposePreview({ result, input, onReset }: ComposePreviewProps) 
         <p className="mt-1 text-muted-foreground">
           {t("result.generated", { count: previews.length })}
         </p>
+        {result.template?.automatic && (
+          <p className="mt-1 text-muted-foreground">
+            {t("result.autoTemplate", { name: result.template.name })}
+          </p>
+        )}
       </LiveRegion>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
