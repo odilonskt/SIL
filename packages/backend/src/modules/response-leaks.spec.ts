@@ -478,7 +478,6 @@ describe('respostas sem credencial, sem identidade interna e sem recurso de terc
       service = new CampaignsService(
         prisma,
         {} as never,
-        {} as never,
         queue as never,
         {} as never,
         {} as never,

@@ -260,10 +260,10 @@
     "notificationsUnread": "{count, plural, other {通知，# 条未读}}"
   },
   "Hero": {
-    "eyebrow": "联盟链接、自动化和数据分析,一个平台搞定",
+    "eyebrow": "联盟链接与自动化，一个面板搞定",
     "titleStart": "您的联盟链接",
     "titleHighlight": "自动运行",
-    "description": "生成官方链接、创建推广活动，并自动发布到 Telegram 和 Discord，点击数据真实可查。",
+    "description": "生成官方链接、创建推广活动，并自动发布到 Telegram 和 Discord。点击和佣金在各商店的联盟后台查看。",
     "ctaSecondary": "我已有账号",
     "exampleBadge": "示例",
     "offersLabel": "示例优惠",
@@ -278,7 +278,7 @@
       "label": "我们的保证",
       "official": "电商平台官方集成",
       "noCard": "无需绑定银行卡",
-      "metrics": "真实点击数据"
+      "metrics": "商店直达链接"
     }
   },
   "Features": {
@@ -297,8 +297,8 @@
       "description": "通过官方集成定时发布到你的渠道"
     },
     "tracking": {
-      "title": "点击指标",
-      "description": "用真实数据追踪每个链接的点击"
+      "title": "在商店查看成果",
+      "description": "点击和佣金显示在各商店的联盟后台"
     },
     "privacy": {
       "title": "隐私",
@@ -338,7 +338,7 @@
       },
       "track": {
         "title": "追踪",
-        "description": "在同一面板查看每个链接的点击。"
+        "description": "在各商店后台查看点击和佣金。"
       }
     }
   },
@@ -751,7 +751,7 @@
     },
     "results": {
       "question": "多久能看到结果？",
-      "answer": "我们不承诺时间，也不承诺结果。销量取决于商品、受众和发布频率；仪表盘会显示你链接的点击量等指标，方便你跟踪。"
+      "answer": "我们不承诺时间，也不承诺结果。销量取决于商品、受众和发布频率；你链接的点击和佣金可在各商店的联盟后台查看。"
     },
     "setup": {
       "question": "如何开始？",
@@ -806,7 +806,7 @@
     "marketplaceTitle": "各市场点击数",
     "marketplaceSubtitle": "各市场的点击分布",
     "marketplaceEmptyTitle": "尚无点击记录",
-    "marketplaceEmptyHint": "创建活动并产生点击后即可查看分析",
+    "marketplaceEmptyHint": "新链接直接跳转到商店：请在其联盟后台查看点击",
     "marketplaceUnknown": "未知",
     "marketplaceSummary": "摘要",
     "clicksLabel": "点击",
@@ -887,7 +887,7 @@
     "autoTitle": "使用本工具",
     "auto1": "登记商品，通过官方集成生成链接",
     "auto2": "生成文案并安排发布",
-    "auto3": "在同一个仪表盘查看点击"
+    "auto3": "点击和佣金在各商店后台查看"
   },
   "Pricing": {
     "title": "方案",
@@ -957,7 +957,7 @@
   "Coupons": {
     "title": "优惠券",
     "subtitle": "各市场的有效优惠券，可搭配你的联盟链接分享。",
-    "limitNote": "优惠券属于市场平台：我们统计你链接的点击，但无法得知优惠券是否在店内被使用。",
+    "limitNote": "优惠券属于市场平台：SIL 无法得知它是否在店内被使用。点击请在商店的联盟后台查看。",
     "sessionRequired": "请先登录后查看优惠券。",
     "filterLabel": "市场",
     "filterAll": "全部",
@@ -988,7 +988,7 @@
     },
     "clicks": {
       "title": "各优惠券点击数",
-      "description": "你的优惠券链接的点击数。",
+      "description": "带优惠券且已发布的 SIL 短链接的点击。",
       "empty": "优惠券链接暂无点击。",
       "count": "{count, plural, other {# 次点击}}",
       "unknown": "优惠券已结束",
@@ -1138,13 +1138,13 @@
   },
   "ChannelAnalytics": {
     "title": "渠道分析",
-    "subtitle": "链接点击来自哪里",
+    "subtitle": "已发布的 SIL 短链接的点击",
     "periodLegend": "时间范围",
     "weekly": "最近 7 天",
     "monthly": "最近 30 天",
     "channelsTitle": "各渠道点击数",
     "channelsSubtitle": "您的链接按分享渠道统计的真人点击",
-    "channelsEmpty": "此时间段内没有点击。分享链接后即可查看渠道。",
+    "channelsEmpty": "此时间段内没有点击。新链接直接跳转到商店：请在其联盟后台查看点击。",
     "noOrigin": "无来源",
     "totalClicks": "此时间段内 {count, plural, other {#次点击}}",
     "dailyTable": "查看按日表格",
@@ -1176,7 +1176,7 @@
   },
   "Seo": {
     "title": "SIL | 联盟营销自动化",
-    "description": "为主流电商平台生成官方联盟链接，用真实的商品筛选条件创建营销活动，自动发布到你的渠道，并查看点击数据。"
+    "description": "为主流电商平台生成官方联盟链接，用真实的商品筛选条件创建营销活动，自动发布到你的渠道，并在各商店后台查看成果。"
   },
   "PageTitles": {
     "monitor": "优惠监控",
@@ -1201,7 +1201,7 @@
   },
   "PageDescriptions": {
     "monitor": "跟踪优惠来源并发布到您的渠道",
-    "analytics": "查看链接点击来自哪里：按渠道、受众和时段",
+    "analytics": "已发布的 SIL 短链接的点击。新链接的点击请在商店后台查看",
     "automations": "设置在 Telegram 和 Discord 自动发布联盟链接",
     "bots": "平台上登记的机器人与渠道连接，含发布日志",
     "affiliateLinks": "按市场平台生成并追踪您的联盟链接",
@@ -1250,7 +1250,7 @@
     "clicksPeriod": "最近 7 天（UTC 日期）",
     "total": "总计",
     "bestDay": "最佳日期",
-    "clicksEmpty": "最近 7 天没有点击。发布一个链接即可开始统计。",
+    "clicksEmpty": "最近 7 天没有点击。新链接直接跳转到商店：请在其联盟后台查看点击。",
     "clicksTruncated": "数据不完整：点击量超过本次查询上限。",
     "clicksTable": "每日点击量（UTC）",
     "day": "日期",
@@ -1416,7 +1416,7 @@
       "panelText": "生成联盟链接、连接渠道，并自动化商品推广。",
       "feature1": "按市场平台生成联盟链接",
       "feature2": "发布自动化",
-      "feature3": "点击与转化分析",
+      "feature3": "点击和佣金在各商店后台查看",
       "feature4": "您的凭据始终加密"
     },
     "visual": {
@@ -2030,8 +2030,8 @@
         "description": "在套餐限额内，决定发布什么、发到哪个频道以及发布频率。"
       },
       "clicks": {
-        "title": "查看点击",
-        "description": "在 报表 和 分析 中查看每个链接获得的点击数。"
+        "title": "查看成果",
+        "description": "在商店的联盟后台查看每个链接获得的点击数。"
       }
     }
   },
@@ -2127,7 +2127,7 @@
     "steps": {
       "welcome": {
         "title": "欢迎使用 SIL",
-        "body": "SIL 通过商店的官方集成生成你的联盟链接，把优惠发布到你连接的频道，并显示每个链接的点击数。不到一分钟就能了解它的用法。"
+        "body": "SIL 通过商店的官方集成生成你的联盟链接，并把优惠发布到你连接的频道。不到一分钟就能了解它的用法。"
       },
       "menu": {
         "title": "菜单按工作顺序排列",
@@ -2143,7 +2143,7 @@
       },
       "results": {
         "title": "3. 查看结果",
-        "body": "报表 和 分析 按频道和时段显示每个链接的点击数。在仪表盘的 入门步骤 中可以看到还剩哪些事。SIL 不承诺销量：佣金在商店自己的后台查看。"
+        "body": "每个链接的点击和佣金显示在商店自己的联盟后台。在仪表盘的 入门步骤 中可以看到还剩哪些事。SIL 不承诺销量。"
       }
     }
   },

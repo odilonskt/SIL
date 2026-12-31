@@ -1,6 +1,5 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { AffiliateLinksModule } from '../affiliate-links/affiliate-links.module';
 import { AutomationModule } from '../automation/automation.module';
 import { ContentModule } from '../content/content.module';
 import { CryptoModule } from '../shared/crypto/crypto.module';
@@ -19,7 +18,6 @@ import { CampaignSchedulerReconciler } from './queue/campaign-scheduler.reconcil
     PrismaModule,
     PlanAccessModule,
     AutomationModule,
-    AffiliateLinksModule,
     // Texto final do post (aviso, assinatura, limite): PublicationMessageService.
     ContentModule,
     CryptoModule,

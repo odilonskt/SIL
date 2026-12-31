@@ -17,7 +17,6 @@ import {
 import { PublicationMessageService } from '../content/publication-message.service';
 import { buildTemplateFacts } from '../content/utils/template-facts';
 import { activeCouponWhere } from '../coupons/coupon-validity';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { PublisherRegistryService } from '../automation/publishers/publisher-registry.service';
 import { SocialPublishResult } from '../automation/publishers/social-publisher.interface';
 import { lockUserPublishing, PublishGuardService } from '../automation/publish-guard.service';
@@ -124,7 +123,6 @@ export class CampaignsService {
     private readonly planAccess: PlanAccessService,
     private readonly publisherRegistry: PublisherRegistryService,
     private readonly campaignQueue: CampaignQueueService,
-    private readonly affiliateLinksService: AffiliateLinksService,
     private readonly credentialCrypto: CredentialCryptoService,
     private readonly redis: RedisService,
     private readonly publicationMessage: PublicationMessageService,
@@ -420,12 +418,9 @@ export class CampaignsService {
     const initialStatus = isSemiAutomatic ? 'DRAFT' : 'SCHEDULED';
     const coupon = existingLink.couponId ? (couponById.get(existingLink.couponId) ?? null) : null;
 
-    // Um alvo por canal (#478). Id gerado aqui (em vez de deixar o Prisma gerar) para embutir `?t=<salesPostTargetId>`
-    // na URL rastreada ANTES de criar a linha: sem isso, dois canais do mesmo produto reaproveitariam o mesmo
-    // affiliateLinkId e ficariam indistinguíveis na atribuição de cliques. O texto final de cada canal (corpo + aviso
-    // de afiliado + assinatura, dentro do limite, BR-PUB-010 e BR-PUB-011) já nasce no rascunho: o que o usuário
-    // aprova é o que sai. A plataforma vem de consulta escopada pelo dono (404 se a conexão não for dele); a
-    // credencial só é lida na hora de enviar.
+    // Um alvo por canal (#478). O texto final de cada canal (corpo + aviso de afiliado + assinatura, dentro do limite,
+    // BR-PUB-010 e BR-PUB-011) já nasce no rascunho: o que o usuário aprova é o que sai. A plataforma vem de consulta
+    // escopada pelo dono (404 se a conexão não for dele); a credencial só é lida na hora de enviar.
     const skipped: { connectionId: string; reason: ChannelSkipReason }[] = [];
     const prepared: { targetId: string; connectionId: string; message: string }[] = [];
     for (const channel of this.activeChannels(campaign)) {
@@ -434,7 +429,7 @@ export class CampaignsService {
       const renderedMessage = renderTemplate(
         campaign.template.body,
         buildTemplateFacts(product, {
-          link: this.affiliateLinksService.shortUrlFor(existingLink.id, targetId),
+          link: existingLink.generatedUrl,
           marketplace: existingLink.marketplace,
           coupon,
         }),

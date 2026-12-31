@@ -184,7 +184,7 @@ export function AffiliateLinkFormDialog({
       const group = groups[0];
       if (sendToGroup && group) {
         try {
-          // Sem prévia buscada, busca agora: a mensagem leva título e imagem do produto. Falhou, vai só o link.
+          // Sem prévia buscada, busca agora: a mensagem leva título, preço e imagem. Falhou, vai só o link.
           const product =
             (previewKey.current === key ? preview : null) ??
             (await api
@@ -196,7 +196,13 @@ export function AffiliateLinkFormDialog({
               .catch(() => null));
           // Mesmo caminho do envio manual: o backend aplica plano, limites anti-ban e a fila.
           await api.post("/automation/posts", {
-            message: [product?.title, link.shortUrl].filter(Boolean).join("\n"),
+            message: [
+              product?.title,
+              product?.price ? `Por ${formatCurrency(product.price, product.currency)}` : "",
+              link.shortUrl,
+            ]
+              .filter(Boolean)
+              .join("\n"),
             imageUrl: product?.imageUrl === "" ? undefined : product?.imageUrl,
             affiliateLinkId: link.id,
             connectionIds: [group.id],

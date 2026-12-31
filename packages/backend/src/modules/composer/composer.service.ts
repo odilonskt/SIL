@@ -169,17 +169,17 @@ export class ComposerService {
     // Cupom do link (só vale um link já existente com cupom, ex.: compartilhado de /coupons), conferido para o
     // horário em que o post sai (BR-COUP-001); com cupom, o texto leva o aviso de afiliado (BR-COUP-007).
     const coupon = await this.findActiveCoupon(existingLink?.couponId, scheduledAt ?? new Date());
-    const renderFor = (trackedLink: string) =>
-      renderTemplate(
-        template.body,
-        buildTemplateFacts(facts.product, { link: trackedLink, marketplace, coupon }),
-      );
+    // O link é o da própria API de afiliados, igual em todos os canais.
+    const rendered = renderTemplate(
+      template.body,
+      buildTemplateFacts(facts.product, { link: link.generatedUrl, marketplace, coupon }),
+    );
     // A imagem vem antes do texto: o teto dele depende dela (Telegram: foto + legenda aceita só 1024).
     const imageUrl = this.safeImageUrl(product.imageUrl);
-    // SalesPost.message é o texto base (link sem ?t=, com o aviso de afiliado, sem limite: não é de um canal só); cada
+    // SalesPost.message é o texto base (com o aviso de afiliado, sem limite: não é de um canal só); cada
     // alvo guarda o próprio texto final, montado pela mesma função que o envio reaplica (BR-PUB-010 e BR-PUB-011).
     const baseText = composePublicationMessage({
-      text: renderFor(this.affiliateLinks.shortUrlFor(link.id)),
+      text: rendered,
       affiliate: true,
       limit: Number.POSITIVE_INFINITY,
     }).text;
@@ -190,7 +190,7 @@ export class ComposerService {
           userId,
           { connectionId: target.id, platform: target.platform },
           {
-            text: renderFor(this.affiliateLinks.shortUrlFor(link.id, postTargetId)),
+            text: rendered,
             affiliate: true,
             hasImage: imageUrl !== undefined,
           },
@@ -268,7 +268,7 @@ export class ComposerService {
       affiliateLink: {
         id: link.id,
         marketplace,
-        shortUrl: this.affiliateLinks.shortUrlFor(link.id),
+        shortUrl: link.generatedUrl,
       },
       product: {
         title: product.title,
@@ -491,7 +491,7 @@ export class ComposerService {
   private findReusableLink(userId: string, marketplace: Marketplace, url: string) {
     return this.prisma.affiliateLink.findFirst({
       where: { userId, marketplace, input: url },
-      select: { id: true, couponId: true },
+      select: { id: true, couponId: true, generatedUrl: true },
     });
   }
 
