@@ -332,6 +332,7 @@ export function ComposePage() {
               {fieldError("url")}
               <Button
                 type="button"
+                variant={promotion ? "outline" : "default"}
                 className="w-full sm:w-auto"
                 disabled={generating || submitting}
                 onClick={() => void handleGenerate()}
@@ -546,6 +547,7 @@ export function ComposePage() {
           <LiveRegion>{announcement}</LiveRegion>
           <Button
             type="submit"
+            variant={promotion ? "default" : "outline"}
             className="w-full sm:w-auto"
             disabled={submitting || generating || (noTemplates && !promotion) || noTargets}
             aria-describedby={disabledReason ? "compose-submit-help" : undefined}
