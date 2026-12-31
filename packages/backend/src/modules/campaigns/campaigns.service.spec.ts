@@ -92,6 +92,8 @@ describe('CampaignsService', () => {
     assertUserActive: jest.Mock;
     assertCanPublish: jest.Mock;
     getChannelPacing: jest.Mock;
+    getEnabledPlatforms: jest.Mock;
+    assertCanActivateBot: jest.Mock;
   };
   let publishGuard: { blockedChannels: jest.Mock };
   let campaignQueue: {
@@ -169,6 +171,9 @@ describe('CampaignsService', () => {
       getChannelPacing: jest
         .fn()
         .mockResolvedValue({ maxPostsPerDay: null, minIntervalMinutes: null }),
+      // `null` = sem decisão por plataforma.
+      getEnabledPlatforms: jest.fn().mockResolvedValue(null),
+      assertCanActivateBot: jest.fn().mockResolvedValue(undefined),
     };
     publishGuard = { blockedChannels: jest.fn().mockResolvedValue(new Map()) };
     campaignQueue = {
@@ -424,6 +429,49 @@ describe('CampaignsService', () => {
       );
 
       await expect(service.activate('user-1', 'camp-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    describe('teto de bots ativos na reativação (BR-CAMP-025)', () => {
+      const bot = { ...BASE_CAMPAIGN, status: 'PAUSED', botTemplateId: 'bot-1' };
+
+      beforeEach(() => {
+        planAccess.hasAutomationAccess.mockResolvedValue(true);
+        // A escrita condicional a ACTIVE/DRAFT não acha a campanha pausada: ela não ocupa vaga.
+        prisma.campaign.updateMany.mockImplementation((args: { where: { status?: unknown } }) =>
+          Promise.resolve({ count: args.where.status ? 0 : 1 }),
+        );
+      });
+
+      it('bot pausado sem vaga: 403, continua pausado e não é agendado', async () => {
+        prisma.campaign.findFirst.mockResolvedValue(bot);
+        planAccess.assertCanActivateBot.mockRejectedValue(new ForbiddenException('Limite'));
+
+        await expect(service.activate('user-1', 'camp-1')).rejects.toThrow('Limite');
+
+        expect(planAccess.assertCanActivateBot).toHaveBeenCalledWith('user-1', prisma);
+        expect(prisma.campaign.updateMany).not.toHaveBeenCalledWith({
+          where: { id: 'camp-1', userId: 'user-1' },
+          data: { status: 'ACTIVE' },
+        });
+        expect(campaignQueue.upsertRepeatable).not.toHaveBeenCalled();
+      });
+
+      it('bot que já ocupa a vaga (ACTIVE ou DRAFT) não é cobrado de novo', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...bot, status: 'DRAFT' });
+        prisma.campaign.updateMany.mockResolvedValue({ count: 1 });
+
+        await service.activate('user-1', 'camp-1');
+
+        expect(planAccess.assertCanActivateBot).not.toHaveBeenCalled();
+      });
+
+      it('campanha comum pausada não gasta vaga de bot', async () => {
+        prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, status: 'PAUSED' });
+
+        await service.activate('user-1', 'camp-1');
+
+        expect(planAccess.assertCanActivateBot).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -1414,6 +1462,31 @@ describe('CampaignsService', () => {
         }
         expect(credentialCrypto.decrypt).not.toHaveBeenCalled();
       });
+    });
+
+    it('plataforma fora do plano (downgrade): alvo FAILED e nada é publicado (#307)', async () => {
+      prisma.campaign.findFirst.mockResolvedValue({ ...BASE_CAMPAIGN, approvalMode: 'AUTOMATIC' });
+      prisma.salesPost.create.mockResolvedValue({
+        id: 'post-1',
+        message: 'Produto',
+        status: 'SCHEDULED',
+      });
+      planAccess.getEnabledPlatforms.mockResolvedValue(new Set(['DISCORD']));
+      const publisher = { publish: jest.fn().mockResolvedValue({ success: true }) };
+      publisherRegistry.resolve.mockReturnValue(publisher);
+
+      await service.runOnce('user-1', 'camp-1');
+
+      expect(planAccess.getEnabledPlatforms).toHaveBeenCalledWith('user-1');
+      expect(publisher.publish).not.toHaveBeenCalled();
+      expect(prisma.salesPostTarget.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'FAILED',
+            errorMessage: 'Plataforma não incluída no plano',
+          }),
+        }),
+      );
     });
 
     it('decrypt que lança deixa post e alvo FAILED com auditoria AUTOMATION_FAILED', async () => {

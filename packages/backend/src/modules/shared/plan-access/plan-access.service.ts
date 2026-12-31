@@ -31,6 +31,9 @@ export type ConnectionQuotaClient = Pick<
   PrismaService,
   'subscription' | 'socialConnection' | '$executeRaw'
 >;
+/** Motivo do alvo recusado quando `getEnabledPlatforms` não inclui a plataforma do canal. */
+export const PLATFORM_NOT_IN_PLAN_MESSAGE = 'Plataforma não incluída no plano';
+
 /** Transação que `assertCanActivateBot` precisa: assinatura, contagem de campanhas de bot e a trava por usuário. */
 export type BotQuotaClient = Pick<PrismaService, 'subscription' | 'campaign' | '$executeRaw'>;
 /** Transação que `assertCanCreateCanvasDesign` precisa: assinatura, contagem de artes e a trava por usuário. */

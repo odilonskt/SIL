@@ -25,7 +25,10 @@ import {
   assertValidSalesPostTransition,
 } from '../automation/sales-post-transitions';
 import { CredentialCryptoService } from '../shared/crypto/credential-crypto.service';
-import { PlanAccessService } from '../shared/plan-access/plan-access.service';
+import {
+  PlanAccessService,
+  PLATFORM_NOT_IN_PLAN_MESSAGE,
+} from '../shared/plan-access/plan-access.service';
 import { updateOwned } from '../shared/prisma/owned-write';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { RedisService } from '../shared/redis/redis.service';
@@ -224,11 +227,23 @@ export class CampaignsService {
     await this.assertRunnable(userId, campaign);
     await this.planAccess.assertCanPublish(userId);
 
-    await updateOwned(this.prisma.campaign, {
-      id,
-      userId,
-      data: { status: 'ACTIVE' },
-      notFoundMessage: 'Campanha não encontrada',
+    await this.prisma.$transaction(async (tx) => {
+      if (campaign.botTemplateId) {
+        // BR-CAMP-025: bot em ACTIVE/DRAFT já ocupa a vaga. Decidido pela própria escrita, não pela leitura
+        // anterior, que um `pause` concorrente poderia ter envelhecido.
+        const held = await tx.campaign.updateMany({
+          where: { id, userId, status: { in: ['ACTIVE', 'DRAFT'] } },
+          data: { status: 'ACTIVE' },
+        });
+        if (held.count > 0) return;
+        await this.planAccess.assertCanActivateBot(userId, tx);
+      }
+      await updateOwned(tx.campaign, {
+        id,
+        userId,
+        data: { status: 'ACTIVE' },
+        notFoundMessage: 'Campanha não encontrada',
+      });
     });
     const updated = await this.prisma.campaign.findFirst({ where: { id, userId } });
 
@@ -611,13 +626,18 @@ export class CampaignsService {
       select: { id: true, platform: true, credential: true, viaPlatformBot: true },
     });
     const byId = new Map(connections.map((connection) => [connection.id, connection]));
+    // Mesma barreira do `dispatch` (#307): depois de um downgrade, nada sai por plataforma fora do plano. O teto
+    // diário da Z-API não precisa de checagem aqui: o próprio publisher o cobra.
+    const enabledPlatforms = await this.planAccess.getEnabledPlatforms(userId);
 
     let anyFailed = false;
     for (const target of targets) {
       const connection = target.connectionId ? byId.get(target.connectionId) : undefined;
-      const result = connection
-        ? await this.sendToChannel(userId, connection, target.message ?? salesPost.message)
-        : { success: false, errorMessage: 'Canal não encontrado' };
+      const result: SocialPublishResult = !connection
+        ? { success: false, errorMessage: 'Canal não encontrado' }
+        : enabledPlatforms && !enabledPlatforms.has(connection.platform)
+          ? { success: false, errorMessage: PLATFORM_NOT_IN_PLAN_MESSAGE }
+          : await this.sendToChannel(userId, connection, target.message ?? salesPost.message);
       // Envio assistido (#176): `success` com `assisted` não é envio. O alvo fica ASSISTED, sem `sentAt`, até o dono
       // confirmar (`confirm-sent`); campanha automática nunca marca SENT por conta própria num canal assistido.
       const nextStatus: SalesPostStatus = result.success
