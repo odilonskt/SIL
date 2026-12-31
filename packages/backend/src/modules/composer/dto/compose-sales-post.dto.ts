@@ -36,7 +36,7 @@ export class ComposeSalesPostDto {
   @MaxLength(PRODUCT_URL_MAX_LENGTH)
   productUrl: string;
 
-  // Exatamente um entre `templateId` e `text` (a regra é do service).
+  // No máximo um entre `templateId` e `text` (a regra é do service); sem os dois, o modelo é automático.
   @ValidateIf((_o, value) => value !== undefined)
   @IsUUID()
   templateId?: string;

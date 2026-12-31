@@ -615,7 +615,8 @@
     "urlLabel": "Enlace del producto",
     "urlHint": "La dirección https de la página del producto en una tienda compatible.",
     "templateLabel": "Plantilla de texto",
-    "templatePlaceholder": "Elige una plantilla",
+    "templateAuto": "Automático (recomendado)",
+    "templateAutoHint": "La plantilla se elige según los datos del producto: cupón, precio anterior o destacado simple.",
     "destinationLegend": "Dónde difundir",
     "destList": "Lista de canales",
     "destTargets": "Canales sueltos",
@@ -635,7 +636,6 @@
     "errors": {
       "urlRequired": "Indica el enlace del producto.",
       "textRequired": "Escribe el texto del anuncio.",
-      "templateRequired": "Elige una plantilla de texto.",
       "listRequired": "Elige una lista de canales.",
       "targetsRequired": "Marca al menos un canal.",
       "notFound": "No se encontró un canal o la lista elegida. Actualiza la selección e inténtalo de nuevo.",
@@ -653,7 +653,6 @@
       "channelsTitle": "Ningún canal conectado",
       "channelsBody": "Conecta un canal en Automatizaciones para componer y difundir anuncios.",
       "channelsCta": "Ir a Automatizaciones",
-      "templatesBody": "Aún no tienes una plantilla de texto. Crea una en Automatizaciones.",
       "templatesCta": "Crear plantilla"
     },
     "result": {
@@ -673,7 +672,8 @@
       "generated": "{count, plural, one {Vista previa generada para # canal.} other {Vista previa generada para # canales.}}",
       "copy": "Copiar enlace",
       "copied": "Enlace copiado.",
-      "copyFailed": "No se pudo copiar. Selecciona el enlace y cópialo manualmente."
+      "copyFailed": "No se pudo copiar. Selecciona el enlace y cópialo manualmente.",
+      "autoTemplate": "Plantilla elegida automáticamente: {name}."
     },
     "publish": {
       "now": "Publicar ahora",
@@ -737,7 +737,6 @@
     "selectAll": "Seleccionar todos",
     "clearAll": "Borrar selección",
     "help": {
-      "noTemplates": "Para generar la vista previa, crea una plantilla de texto en Automatizaciones.",
       "noTargets": "Para generar la vista previa, elige una lista con canales o marca al menos un canal activo."
     }
   },
@@ -2327,7 +2326,7 @@
     "failed": "Rechazados",
     "expired": "Vencidos",
     "refundedNote": "Los pedidos creados también incluyen los reembolsados."
-    },
+  },
   "Mcp": {
     "description": "Permite que tu asistente de IA consulte productos, enlaces y métricas y, si lo autorizas, cree o publique posts.",
     "search": "Buscar integración",

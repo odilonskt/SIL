@@ -615,7 +615,8 @@
     "urlLabel": "商品リンク",
     "urlHint": "対応ストアの商品ページの https アドレス。",
     "templateLabel": "文章テンプレート",
-    "templatePlaceholder": "テンプレートを選択",
+    "templateAuto": "自動（おすすめ）",
+    "templateAutoHint": "クーポン、以前の価格、シンプルな紹介など、商品データに応じてテンプレートを選びます。",
     "destinationLegend": "配信先",
     "destList": "チャンネルリスト",
     "destTargets": "個別のチャンネル",
@@ -635,7 +636,6 @@
     "errors": {
       "urlRequired": "商品リンクを入力してください。",
       "textRequired": "広告文を入力してください。",
-      "templateRequired": "文章テンプレートを選択してください。",
       "listRequired": "チャンネルリストを選択してください。",
       "targetsRequired": "チャンネルを1つ以上選択してください。",
       "notFound": "チャンネルまたは選択したリストが見つかりません。選択を更新してもう一度お試しください。",
@@ -653,7 +653,6 @@
       "channelsTitle": "接続済みのチャンネルがありません",
       "channelsBody": "自動化でチャンネルを接続すると、投稿を作成して配信できます。",
       "channelsCta": "自動化へ移動",
-      "templatesBody": "文章テンプレートがまだありません。自動化で作成してください。",
       "templatesCta": "テンプレートを作成"
     },
     "result": {
@@ -673,7 +672,8 @@
       "generated": "{count} 件のチャンネルのプレビューを生成しました。",
       "copy": "リンクをコピー",
       "copied": "リンクをコピーしました。",
-      "copyFailed": "コピーできませんでした。リンクを選択して手動でコピーしてください。"
+      "copyFailed": "コピーできませんでした。リンクを選択して手動でコピーしてください。",
+      "autoTemplate": "自動で選ばれたテンプレート: {name}"
     },
     "publish": {
       "now": "今すぐ公開",
@@ -737,7 +737,6 @@
     "selectAll": "すべて選択",
     "clearAll": "選択を解除",
     "help": {
-      "noTemplates": "プレビューを作成するには、自動化でテキストテンプレートを作成してください。",
       "noTargets": "プレビューを作成するには、チャンネルのあるリストを選ぶか、有効なチャンネルを1つ以上選んでください。"
     }
   },
@@ -2327,7 +2326,7 @@
     "failed": "拒否",
     "expired": "期限切れ",
     "refundedNote": "作成された注文には返金された注文も含まれます。"
-    },
+  },
   "Mcp": {
     "description": "AI アシスタントが商品・リンク・指標を参照できます。許可すれば投稿の下書きや公開もできます。",
     "search": "連携を検索",

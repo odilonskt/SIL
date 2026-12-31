@@ -154,3 +154,20 @@ export function presetsWithPreview() {
     }),
   }));
 }
+
+/**
+ * Modelo automático do compose: escolhe o preset pelo dado que existe de verdade (cupom vendável, depois preço
+ * anterior), para não perder a informação mais forte nem afirmar o que não há (BR-CONT-001).
+ */
+export function pickAutomaticPreset(facts: {
+  cupom?: string;
+  preco_original?: string;
+}): ContentTemplatePreset {
+  let id = 'achado-em-destaque';
+  if (facts.cupom) {
+    id = 'prazo-do-cupom';
+  } else if (facts.preco_original) {
+    id = 'oferta-com-desconto';
+  }
+  return CONTENT_TEMPLATE_PRESETS.find((preset) => preset.id === id)!;
+}

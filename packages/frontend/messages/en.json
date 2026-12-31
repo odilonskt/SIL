@@ -676,7 +676,8 @@
     "urlLabel": "Product link",
     "urlHint": "The https address of the product page in a supported store.",
     "templateLabel": "Text template",
-    "templatePlaceholder": "Choose a template",
+    "templateAuto": "Automatic (recommended)",
+    "templateAutoHint": "The template is picked from the product data: coupon, previous price or a simple highlight.",
     "destinationLegend": "Where to share",
     "destList": "Channel list",
     "destTargets": "Individual channels",
@@ -696,7 +697,6 @@
     "errors": {
       "urlRequired": "Enter the product link.",
       "textRequired": "Write the ad text.",
-      "templateRequired": "Choose a text template.",
       "listRequired": "Choose a channel list.",
       "targetsRequired": "Select at least one channel.",
       "notFound": "A channel or the chosen list was not found. Refresh your selection and try again.",
@@ -714,7 +714,6 @@
       "channelsTitle": "No connected channels",
       "channelsBody": "Connect a channel in Automations to compose and share posts.",
       "channelsCta": "Go to Automations",
-      "templatesBody": "You do not have a text template yet. Create one in Automations.",
       "templatesCta": "Create template"
     },
     "result": {
@@ -734,7 +733,8 @@
       "generated": "{count, plural, one {Preview generated for # channel.} other {Preview generated for # channels.}}",
       "copy": "Copy link",
       "copied": "Link copied.",
-      "copyFailed": "Could not copy. Select the link and copy it manually."
+      "copyFailed": "Could not copy. Select the link and copy it manually.",
+      "autoTemplate": "Template picked automatically: {name}."
     },
     "publish": {
       "now": "Publish now",
@@ -798,7 +798,6 @@
     "selectAll": "Select all",
     "clearAll": "Clear selection",
     "help": {
-      "noTemplates": "To generate the preview, create a text template in Automations.",
       "noTargets": "To generate the preview, pick a list with channels or tick at least one active channel."
     }
   },
@@ -2327,7 +2326,7 @@
     "failed": "Declined",
     "expired": "Expired",
     "refundedNote": "Orders created also include refunded ones."
-    },
+  },
   "Mcp": {
     "description": "Let your AI assistant read products, links and metrics and, if you allow it, draft or publish posts.",
     "search": "Search integration",

@@ -217,15 +217,38 @@ describe("ComposePage", () => {
     );
   });
 
-  it("orienta a criar um modelo e desabilita o envio quando não há modelos", async () => {
+  it("sem modelos cadastrados, oferece o automático e permite gerar sem templateId", async () => {
     mockLoad({ templates: [] });
+    mockedCompose.mockResolvedValue({
+      ...RESULT,
+      template: { id: "achado-em-destaque", name: "Achado em destaque", automatic: true },
+    });
     await renderReady();
 
-    expect(screen.getByRole("link", { name: "Criar modelo" })).toHaveAttribute(
-      "href",
-      "/automations"
-    );
-    expect(screen.getByRole("button", { name: "Gerar prévia" })).toBeDisabled();
+    expect(screen.getByLabelText("Modelo de texto")).toHaveDisplayValue("Automático (recomendado)");
+    fireEvent.change(screen.getByLabelText("Link do produto"), {
+      target: { value: "https://www.amazon.com.br/dp/B000" },
+    });
+    fireEvent.change(screen.getByLabelText("Lista"), { target: { value: "l1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gerar prévia" }));
+
+    expect(
+      await screen.findByText("Modelo escolhido automaticamente: Achado em destaque.")
+    ).toBeInTheDocument();
+    expect(mockedCompose).toHaveBeenCalledWith({
+      productUrl: "https://www.amazon.com.br/dp/B000",
+      channelListId: "l1",
+    });
+  });
+
+  it("com um só modelo pré-selecionado, escolher o automático permanece", async () => {
+    mockLoad({ templates: TEMPLATES.slice(0, 1) });
+    await renderReady();
+    const select = screen.getByLabelText("Modelo de texto");
+
+    expect(select).toHaveValue("t1");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(select).toHaveValue("");
   });
 
   it("valida campos obrigatórios sem chamar a API e foca o primeiro inválido", async () => {

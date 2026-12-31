@@ -1459,13 +1459,66 @@ describe('ComposerService.compose com texto pronto', () => {
     await expect(ctx.service.compose(U1, dto())).rejects.toThrow(NotImplementedException);
   });
 
-  it('templateId e text juntos, ou nenhum dos dois: 400', async () => {
+  it('templateId e text juntos: 400', async () => {
     const ctx = build();
     ctx.connections(CONN_A);
 
     await expect(ctx.service.compose(U1, dto({ text: 'x' }))).rejects.toThrow(BadRequestException);
-    await expect(ctx.service.compose(U1, dto({ templateId: undefined }))).rejects.toThrow(
-      BadRequestException,
-    );
+  });
+});
+
+describe('ComposerService.compose: modelo automático (#187)', () => {
+  const auto = () => dto({ templateId: undefined });
+
+  it('sem templateId não consulta modelos do usuário e usa o destaque simples', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+
+    const result = await composed(ctx, auto());
+
+    expect(ctx.templates.getOwnedForUse).not.toHaveBeenCalled();
+    expect(result.template).toMatchObject({ id: 'achado-em-destaque', automatic: true });
+    expect(result.salesPost.message).toContain(LOJA_LINK);
+    expect(result.salesPost.message).toContain('Fone X');
+    expect(result.salesPost.message.toLowerCase()).toContain('link de afiliado');
+  });
+
+  it('com preço anterior maior, escolhe o modelo de/por', async () => {
+    const ctx = build({ title: 'Fone X', price: 80, originalPrice: 120, currency: 'BRL' });
+    ctx.connections(CONN_A);
+
+    const result = await composed(ctx, auto());
+
+    expect(result.template?.id).toBe('oferta-com-desconto');
+    expect(result.salesPost.message).toContain('De R$');
+  });
+
+  it('sem preço oficial, o texto sai sem preço e mantém o link', async () => {
+    const ctx = build({ title: 'Fone X' });
+    ctx.connections(CONN_A);
+
+    const result = await composed(ctx, auto());
+
+    expect(result.salesPost.message).not.toContain('R$');
+    expect(result.salesPost.message).toContain(LOJA_LINK);
+  });
+
+  it('loja sem dados e sem texto pronto: recusa e não cria post', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+    ctx.validateProductUrl.mockRejectedValue(new NotImplementedException('Loja sem prévia.'));
+
+    await expect(ctx.service.compose(U1, auto())).rejects.toThrow(NotImplementedException);
+    expect(ctx.prisma.salesPost.create).not.toHaveBeenCalled();
+  });
+
+  it('com templateId, continua usando o modelo do usuário', async () => {
+    const ctx = build();
+    ctx.connections(CONN_A);
+
+    const result = await composed(ctx, dto());
+
+    expect(ctx.templates.getOwnedForUse).toHaveBeenCalledWith(U1, TEMPLATE_ID);
+    expect(result.template).toMatchObject({ id: TEMPLATE_ID, automatic: false });
   });
 });
