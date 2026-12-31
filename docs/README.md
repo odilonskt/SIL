@@ -29,6 +29,7 @@ Para código, consulte o mapa do graphify (`graphify explain|query|path`) antes 
 |---|---|
 | [DEPLOY.md](DEPLOY.md) | Deploy do backend (Docker); frontend sem deploy automático até o Terraform |
 | [GO_LIVE.md](GO_LIVE.md) | Checklist único, na ordem, para colocar o produto no ar (segredos, CI, staging, produção, deploy) |
+| [TAREFAS_PENDENTES.md](TAREFAS_PENDENTES.md) | O que falta fazer em segurança, pipeline e preços, com o que depende do dono |
 | [DEPLOY_AWS.md](DEPLOY_AWS.md) | Produção na AWS (ECS Fargate, ECR, Route 53): workflow de deploy, OIDC, ALB, RDS, ElastiCache `noeviction`, EFS, migração do DNS |
 | [ARQUITETURA_MVP.md](ARQUITETURA_MVP.md) | Arquitetura do MVP (v1): componentes, fluxos, decisões, o que fica de fora e o que falta antes do lançamento |
 | [ARQUITETURA_AWS.md](ARQUITETURA_AWS.md) | Diagrama da hospedagem na AWS (ALB, ECS, RDS, Redis, EFS, NAT), regras do desenho e ordem de montagem |
