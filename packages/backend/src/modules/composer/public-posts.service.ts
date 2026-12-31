@@ -8,7 +8,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { SocialPlatform } from '../../../generated/prisma/client';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { lockUserPublishing, PublishGuardService } from '../automation/publish-guard.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
 import { PlanAccessService } from '../shared/plan-access/plan-access.service';
@@ -32,7 +31,6 @@ export class PublicPostsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly planAccess: PlanAccessService,
-    private readonly affiliateLinks: AffiliateLinksService,
     private readonly guard: PublishGuardService,
     private readonly salesPosts: SalesPostsService,
   ) {}
@@ -87,16 +85,14 @@ export class PublicPostsService {
       );
     }
 
-    const shortUrl = this.affiliateLinks.shortUrlFor(link.id);
-    const allowed = [shortUrl, link.generatedUrl];
-    if (hasForeignLink(dto.message, allowed)) {
+    // O anúncio leva o link da própria loja, como no resto do SIL (BR-LINK-009).
+    const url = link.generatedUrl;
+    if (hasForeignLink(dto.message, [url])) {
       throw new BadRequestException(
-        `O texto só pode conter o link de afiliado escolhido (${shortUrl}). Remova os outros endereços.`,
+        `O texto só pode conter o link de afiliado escolhido (${url}). Remova os outros endereços.`,
       );
     }
-    const message = allowed.some((url) => dto.message.includes(url))
-      ? dto.message
-      : `${dto.message}\n\n${shortUrl}`;
+    const message = dto.message.includes(url) ? dto.message : `${dto.message}\n\n${url}`;
     const hash = createHash('sha256')
       .update(JSON.stringify([mode, dto.message, [...dto.connectionIds].sort(), link.id]))
       .digest('hex');

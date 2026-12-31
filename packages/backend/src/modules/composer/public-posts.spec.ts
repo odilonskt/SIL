@@ -1,5 +1,4 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { AffiliateLinksService } from '../affiliate-links/affiliate-links.service';
 import { ApiKeyRequest } from '../api-keys/guards/api-key.guard';
 import { PublishGuardService } from '../automation/publish-guard.service';
 import { SalesPostsService } from '../automation/sales-posts.service';
@@ -94,7 +93,6 @@ describe('PublicPostsService', () => {
     service = new PublicPostsService(
       prisma as unknown as PrismaService,
       planAccess as unknown as PlanAccessService,
-      { shortUrlFor: () => SHORT } as unknown as AffiliateLinksService,
       guard as unknown as PublishGuardService,
       salesPosts as unknown as SalesPostsService,
     );
@@ -107,7 +105,7 @@ describe('PublicPostsService', () => {
     expect(tx.salesPost.create.mock.calls[0][0].data).toMatchObject({
       userId: 'user-1',
       apiKeyId: 'key-1',
-      message: `Oferta boa\n\n${SHORT}`,
+      message: 'Oferta boa\n\nhttps://loja.test/p',
       status: 'DRAFT',
     });
     expect(salesPosts.enqueueOrFail).not.toHaveBeenCalled();
