@@ -35,6 +35,18 @@ describe('CreateSalesPostDto: limites (#71)', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
+  it.each([
+    'http://img.example/a.jpg',
+    'javascript:alert(1)',
+    'data:image/png;base64,AAAA',
+    '//img.example/a.jpg',
+    '',
+  ])('rejeita imageUrl que não seja https: %s', async (imageUrl) => {
+    await expect(check(CreateSalesPostDto, { ...base, imageUrl })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
   it('aceita 50 canais e rejeita 51 (fan-out ilimitado numa só requisição)', async () => {
     await expect(
       check(CreateSalesPostDto, { ...base, connectionIds: ids(CONNECTIONS_MAX) }),

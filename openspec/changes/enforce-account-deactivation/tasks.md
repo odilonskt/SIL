@@ -9,18 +9,18 @@ Todos os grupos são do agente `backend`. Comandos de `yarn` rodam no Windows (v
 
 ## 1. Testes que reproduzem as falhas (escrever antes do código; TODOS devem falhar agora)
 
-- [ ] 1.1 Em `auth/auth.service.spec.ts`: `login` de conta inativa com senha certa (401 `Credenciais inválidas`, sem `session.create`), mesma resposta que senha errada, `completeTwoFactorLogin` de conta inativa, `oauthLogin` de conta inativa com vínculo existente, `resetPassword` de conta inativa (400, sem `user.update`), `isSessionActive` com `where` contendo `user: { isActive: true }` e sem `user.findUnique`. Verificar com `yarn --cwd packages/backend test --testPathPattern=auth.service` e confirmar que os casos de conta inativa falham porque a sessão é emitida hoje
-- [ ] 1.2 Novo `api-keys/guards/api-key.guard.spec.ts`: chave válida de dono inativo responde 401 `Chave de API inválida`, igual à chave revogada, sem chamar `apiKey.update`. Verificar com `yarn --cwd packages/backend test --testPathPattern=api-key.guard` e confirmar a falha (hoje a requisição passa)
-- [ ] 1.3 Novo `users/users.service.spec.ts`: desativar numa `$transaction` com `user.update`, `session.deleteMany` e `apiKey.updateMany` (filtro `revokedAt: null`); falha do `updateMany` desfaz tudo; reativar não toca chaves; auto-desativação continua proibida. Verificar com `yarn --cwd packages/backend test --testPathPattern=users.service` e confirmar a falha
+- [x] 1.1 Em `auth/auth.service.spec.ts`: `login` de conta inativa com senha certa (401 `Credenciais inválidas`, sem `session.create`), mesma resposta que senha errada, `completeTwoFactorLogin` de conta inativa, `oauthLogin` de conta inativa com vínculo existente, `resetPassword` de conta inativa (400, sem `user.update`), `isSessionActive` com `where` contendo `user: { isActive: true }` e sem `user.findUnique`. Verificar com `yarn --cwd packages/backend test --testPathPattern=auth.service` e confirmar que os casos de conta inativa falham porque a sessão é emitida hoje
+- [x] 1.2 Novo `api-keys/guards/api-key.guard.spec.ts`: chave válida de dono inativo responde 401 `Chave de API inválida`, igual à chave revogada, sem chamar `apiKey.update`. Verificar com `yarn --cwd packages/backend test --testPathPattern=api-key.guard` e confirmar a falha (hoje a requisição passa)
+- [x] 1.3 Novo `users/users.service.spec.ts`: desativar numa `$transaction` com `user.update`, `session.deleteMany` e `apiKey.updateMany` (filtro `revokedAt: null`); falha do `updateMany` desfaz tudo; reativar não toca chaves; auto-desativação continua proibida. Verificar com `yarn --cwd packages/backend test --testPathPattern=users.service` e confirmar a falha
 - [ ] 1.4 Em `shared/plan-access/plan-access.service.spec.ts`: `isUserActive` (ativo, inativo, inexistente) e `assertUserActive` preservado. Verificar com `yarn --cwd packages/backend test --testPathPattern=plan-access` e confirmar a falha de `isUserActive` (não existe)
 
 ## 2. Correção
 
 - [ ] 2.1 `PlanAccessService.isUserActive` e `assertUserActive` delegando a ele (mesma mensagem e status). Verificar com `yarn --cwd packages/backend test --testPathPattern=plan-access`
-- [ ] 2.2 `AuthService`: checagem de `isActive` em `login` (depois de verificar a senha e antes do desvio de 2FA), `completeTwoFactorLogin`, `oauthLogin` (linha já carregada) e `resetPassword` (via `PlanAccessService.isUserActive`, injetado no construtor); `isSessionActive` com `user: { isActive: true }` no `where`. Verificar com `yarn --cwd packages/backend test --testPathPattern=auth`
-- [ ] 2.3 `ApiKeyGuard`: somar `isActive: true` ao `select` do usuário e recusar com o mesmo `invalidKeyError`. Verificar com `yarn --cwd packages/backend test --testPathPattern="api-key|public-api"`
-- [ ] 2.4 `UsersService.update`: `$transaction` com `user.update`, `session.deleteMany` e `apiKey.updateMany` quando `isActive === false`, mantendo as auditorias. Verificar com `yarn --cwd packages/backend test --testPathPattern=users`
-- [ ] 2.5 Type-check, lint sem reescrever e suíte completa. Verificar com `yarn --cwd packages/backend type-check && yarn --cwd packages/backend lint:check && yarn --cwd packages/backend test`
+- [x] 2.2 `AuthService`: checagem de `isActive` em `login` (depois de verificar a senha e antes do desvio de 2FA), `completeTwoFactorLogin`, `oauthLogin` (linha já carregada) e `resetPassword` (via `PlanAccessService.isUserActive`, injetado no construtor); `isSessionActive` com `user: { isActive: true }` no `where`. Verificar com `yarn --cwd packages/backend test --testPathPattern=auth`
+- [x] 2.3 `ApiKeyGuard`: somar `isActive: true` ao `select` do usuário e recusar com o mesmo `invalidKeyError`. Verificar com `yarn --cwd packages/backend test --testPathPattern="api-key|public-api"`
+- [x] 2.4 `UsersService.update`: `$transaction` com `user.update`, `session.deleteMany` e `apiKey.updateMany` quando `isActive === false`, mantendo as auditorias. Verificar com `yarn --cwd packages/backend test --testPathPattern=users`
+- [x] 2.5 Type-check, lint sem reescrever e suíte completa. Verificar com `yarn --cwd packages/backend type-check && yarn --cwd packages/backend lint:check && yarn --cwd packages/backend test`
 
 ## 3. Verificação final
 
@@ -32,3 +32,11 @@ Todos os grupos são do agente `backend`. Comandos de `yarn` rodam no Windows (v
 - `qa` repete 3.1 no navegador (admin desativa, usuário tenta entrar, admin reativa) e confere que as automações de uma conta desativada continuam bloqueadas.
 - Análise do `devops`: nenhuma variável, migration ou mudança de pipeline.
 - Arquivar esta change depois da revisão e antes de `split-auth-service`.
+
+## Notas da implementação
+
+- 1.4 e 2.1 não foram feitas: `resetPassword` já carrega o usuário do token, então não foi preciso `isUserActive`.
+- Os casos de conta inativa ficaram em specs próprios (`*.deactivated.spec.ts`).
+- Os bots entraram no escopo: `/gerarlink`, `/stats`, `/logs` e `/conectar` não passavam por `assertUserActive`,
+  ao contrário do que o `proposal.md` supunha.
+- 3.1 e 3.2 seguem abertas.

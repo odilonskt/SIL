@@ -58,18 +58,29 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado');
     }
 
-    const updated = await this.prisma.user.update({
-      where: { id: targetUserId },
-      data: dto,
-      select: USER_SUMMARY_SELECT,
-    });
+    // Numa transação só: a conta não pode ficar desativada com sessão ou chave viva (BR-USER-004).
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: targetUserId },
+        data: dto,
+        select: USER_SUMMARY_SELECT,
+      });
 
-    if (dto.role !== undefined || dto.isActive === false) {
-      // O papel e o status ativo vêm gravados no próprio JWT — sem revogar
-      // as sessões existentes, uma conta rebaixada ou desativada continuaria
-      // com acesso total até o token expirar sozinho (até 7 dias).
-      await this.prisma.session.deleteMany({ where: { userId: targetUserId } });
-    }
+      if (dto.role !== undefined || dto.isActive === false) {
+        // O papel e o status ativo vêm gravados no próprio JWT — sem revogar
+        // as sessões existentes, uma conta rebaixada ou desativada continuaria
+        // com acesso total até o token expirar sozinho (até 7 dias).
+        await tx.session.deleteMany({ where: { userId: targetUserId } });
+      }
+      if (dto.isActive === false) {
+        // Reativar não devolve as chaves: uma delas pode ter sido o motivo da desativação.
+        await tx.apiKey.updateMany({
+          where: { userId: targetUserId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+      return user;
+    });
 
     if (dto.role !== undefined) {
       await this.prisma.auditLog.create({

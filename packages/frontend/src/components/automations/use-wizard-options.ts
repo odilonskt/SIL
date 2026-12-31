@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 
 import api from "@/lib/api";
 
@@ -12,6 +12,7 @@ interface WizardOptions {
   templates: ContentTemplate[];
   setTemplates: Dispatch<SetStateAction<ContentTemplate[]>>;
   products: ProductOption[];
+  reloadConnections: () => void;
 }
 
 /** Ao abrir o assistente, carrega conexões, templates e produtos (falhas ficam em silêncio). */
@@ -20,10 +21,7 @@ export function useWizardOptions(open: boolean): WizardOptions {
   const [templates, setTemplates] = useState<ContentTemplate[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  const reloadConnections = useCallback(() => {
     // TikTok Shop não posta mensagem em canal (só gera link de produto via
     // OAuth de criador — ver TikTokShopPanel), então nunca deveria ser
     // selecionável aqui: uma campanha usando essa conexão sempre falharia.
@@ -31,6 +29,13 @@ export function useWizardOptions(open: boolean): WizardOptions {
       .get<SocialConnection[]>("/automation/connections")
       .then((r) => setConnections(r.data.filter((c) => c.platform !== "TIKTOK_SHOP")))
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    reloadConnections();
     api
       .get<ContentTemplate[]>("/content-templates")
       .then((r) => setTemplates(r.data))
@@ -39,7 +44,7 @@ export function useWizardOptions(open: boolean): WizardOptions {
       .get<{ products: ProductOption[] }>("/products", { params: { limit: 50 } })
       .then((r) => setProducts(r.data.products))
       .catch(() => {});
-  }, [open]);
+  }, [open, reloadConnections]);
 
-  return { connections, setConnections, templates, setTemplates, products };
+  return { connections, setConnections, templates, setTemplates, products, reloadConnections };
 }

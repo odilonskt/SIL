@@ -31,6 +31,7 @@ interface FakeKey {
   revokedAt: Date | null;
   expiresAt: Date | null;
   user: {
+    isActive: boolean;
     subscription: {
       status: string;
       plan: { apiEnabled: boolean; maxApiRequestsPerMonth: number | null };
@@ -46,7 +47,7 @@ function fakeKey(id: string, overrides: Partial<FakeKey> = {}): FakeKey {
     userId: `owner-of-${id}`,
     revokedAt: null,
     expiresAt: null,
-    user: { subscription: ACTIVE_PLAN },
+    user: { isActive: true, subscription: ACTIVE_PLAN },
     ...overrides,
   };
 }
@@ -59,6 +60,7 @@ const RAW = {
   noApiPlan: 'ak_live_noapiplan',
   inactiveSub: 'ak_live_inactivesub',
   quotaExhausted: 'ak_live_quota',
+  quotaSibling: 'ak_live_quota_outra',
   unknown: 'ak_live_doesnotexist',
 };
 
@@ -69,17 +71,24 @@ const KEYS: Record<string, FakeKey> = {
   [hashApiKey(RAW.expired)]: fakeKey('expired', { expiresAt: new Date('2020-01-01') }),
   [hashApiKey(RAW.noApiPlan)]: fakeKey('noapi', {
     user: {
+      isActive: true,
       subscription: { status: 'ACTIVE', plan: { apiEnabled: false, maxApiRequestsPerMonth: null } },
     },
   }),
   [hashApiKey(RAW.inactiveSub)]: fakeKey('inactive', {
-    user: { subscription: { ...ACTIVE_PLAN, status: 'CANCELED' } },
+    user: { isActive: true, subscription: { ...ACTIVE_PLAN, status: 'CANCELED' } },
   }),
   [hashApiKey(RAW.quotaExhausted)]: fakeKey('quota', {
     user: {
+      isActive: true,
       subscription: { status: 'ACTIVE', plan: { apiEnabled: true, maxApiRequestsPerMonth: 5 } },
     },
   }),
+};
+// Segunda chave do mesmo dono, para a cota ser da conta.
+KEYS[hashApiKey(RAW.quotaSibling)] = {
+  ...KEYS[hashApiKey(RAW.quotaExhausted)],
+  id: 'quota-outra',
 };
 
 // ApiKeyGuard não consulta mais Subscription/Plan: delega a PlanAccessService.
@@ -153,8 +162,8 @@ describe('public-api: contrato HTTP de autenticação por chave', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       apiKeyRequestLog: {
-        count: jest.fn(({ where }: { where: { apiKeyId: string } }) =>
-          Promise.resolve(where.apiKeyId === 'quota' ? 5 : 0),
+        count: jest.fn(({ where }: { where: { apiKey: { userId: string } } }) =>
+          Promise.resolve(where.apiKey.userId === 'owner-of-quota' ? 5 : 0),
         ),
         create: jest.fn().mockResolvedValue({}),
       },
@@ -289,6 +298,11 @@ describe('public-api: contrato HTTP de autenticação por chave', () => {
     const res = await http().get(route).set('X-API-Key', RAW.quotaExhausted);
     expect(res.status).toBe(403);
     allServiceMocks().forEach((mock) => expect(mock).not.toHaveBeenCalled());
+  });
+
+  it('outra chave da mesma conta não zera a cota -> 403', async () => {
+    const res = await http().get(GET_ROUTES[0]).set('X-API-Key', RAW.quotaSibling);
+    expect(res.status).toBe(403);
   });
 
   it.each(

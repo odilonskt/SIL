@@ -10,13 +10,13 @@ Coluna **OS**: "sim" = a regra pede mudança de comportamento e está em [Candid
 
 | Status | Quantidade |
 |---|---|
-| implementada | 82 |
-| parcial | 50 |
+| implementada | 83 |
+| parcial | 49 |
 | ausente | 29 |
 | contraditória | 16 |
 | **Total** | **177** |
 
-Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ver o fim deste arquivo).
+Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 43 regras (ver o fim deste arquivo).
 
 ## Autenticação ([AUTHENTICATION.md](AUTHENTICATION.md))
 
@@ -48,7 +48,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-USER-001 | Papel lido do banco no servidor | implementada | `auth/guards/roles.guard.ts:27-38` | P0 | |
 | BR-USER-002 | Usuário só lê e altera os próprios recursos | parcial | `shared/prisma/owned-write.ts:26-44` | P0 | |
 | BR-USER-003 | Resposta sem dado de outro usuário nem segredo | parcial | `campaigns/campaigns.service.ts` (`campaignInclude`) | P0 | |
-| BR-USER-004 | Conta desativada perde todo acesso | parcial | `auth/strategies/jwt.strategy.ts:31-44` | P0 | sim |
+| BR-USER-004 | Conta desativada perde todo acesso | implementada | `auth/auth.service.ts` (`assertAccountActive`, `isSessionActive`); `api-keys/guards/api-key.guard.ts`; `users/users.service.ts` | P0 | |
 | BR-USER-005 | Chave de API mostrada uma vez, com limites | parcial | `api-keys/api-keys.service.ts:30-78` | P0 | sim |
 | BR-USER-010 | Escrita pela chave de API (MCP): nível escolhido na criação (só leitura, rascunho ou publicar) | implementada | `composer/public-posts.service.ts`, `composer/public-posts.controller.ts` | P0 | sim |
 | BR-USER-006 | Admin altera usuário | implementada | `users/users.service.ts:49-87` | P1 | |
@@ -162,6 +162,7 @@ Por prioridade: P0 51, P1 57, P2 42, P3 26. Candidatas a OpenSpec: 44 regras (ve
 | BR-CHAN-018 | WhatsApp em grupos: o mesmo texto não é repetido nem espalhado (anti-banimento) | implementada | `modules/zapi/` (`domain/content-policy.ts`, `infrastructure/redis-content-guard.ts`, `application/zapi-send.service.ts`) | P1 | |
 | BR-CHAN-019 | Grupo ou canal do Telegram ou canal do Discord conecta pelo bot do SIL: código de uso único (15 min) e `/conectar` por administrador vinculado; a conexão guarda só o chat; no Telegram, o bot sair do chat pausa a conexão | implementada | `telegram-bot/telegram-bot.service.ts`, `discord-bot/application/discord-bot.service.ts`, `automation/social-connections.service.ts` (`connectViaPlatformBot`, `revokePlatformBotChat`), `automation/publishers/{telegram,discord}.publisher.ts` | P1 | sim |
 | BR-CHAN-020 | Bot próprio (token do Telegram, webhook do Discord) só em plano com `allowOwnBot`; o padrão é o bot do SIL | implementada | `shared/plan-access/plan-access.service.ts` (`assertCanUseOwnBot`), `automation/social-connections.service.ts`, `social-connections/social-connections.service.ts` | P1 | sim |
+| BR-CHAN-021 | API oficial do WhatsApp (Cloud API) fora por enquanto: conexão nova é recusada; o WhatsApp se usa dentro do SIL, com o número do usuário (grupos por QR Code) ou envio assistido | implementada | `automation/social-connections.service.ts`, `frontend/components/automations/connection-schema.ts` | P1 | sim |
 | BR-CHAN-010 | Bot responde link de afiliado em grupo | implementada | `telegram-bot/telegram-bot.service.ts:175-206` | P2 | |
 | BR-CHAN-011 | `/stats` e `/divulgar` do Telegram só no chat privado | implementada | `telegram-bot/telegram-bot.service.ts` | P2 | |
 | BR-PUB-001 | Transições de estado do post (inclui `ASSISTED`, BR-CHAN-014; `SCHEDULED → CANCELED` por `cancelScheduled`, BR-CHAT-017) | implementada | `automation/sales-post-transitions.ts`, `automation/sales-posts.service.ts` | P0 | |
@@ -285,11 +286,10 @@ Regras cujo comportamento precisa mudar. Não há proposta criada aqui; quando j
 | BR-PAY-006 | Cota conta rascunho e não é atômica, ao contrário do doc | — (#63) |
 | BR-PAY-015 | API continua liberada após vencimento da assinatura | `harden-api-keys-and-pii-retention` (#75) |
 | BR-AUTH-010 | Login social entra em conta existente sem e-mail verificado | `fix-oauth-account-takeover` |
-| BR-AUTH-009 | Sessão roubada desliga 2FA; OAuth pula 2FA; replay de código | `harden-two-factor` |
+| BR-AUTH-009 | `setup` sem reautenticação com o 2FA desligado; replay de código TOTP | `harden-two-factor` |
 | BR-AUTH-003, BR-AUTH-004, BR-AUTH-006, BR-AUTH-012 | Cadastro sem verificação, 409 enumerável, senha 6, e-mail sem normalizar, sem bloqueio por conta | `harden-auth-input-policy` (#76) |
-| BR-USER-004 | Conta desativada volta a logar e mantém chaves de API | `enforce-account-deactivation` |
 | BR-USER-003 | Respostas expõem credencial cifrada e links de outros usuários | `fix-cross-user-data-exposure` |
-| BR-USER-005 | Sem teto de chaves, cota por chave, `expiresAt` passado aceito | `harden-api-keys-and-pii-retention` |
+| BR-USER-005 | Sem teto de chaves, `expiresAt` passado aceito | `harden-api-keys-and-pii-retention` |
 | BR-LINK-006 | API pública devolve link monetizado de outro usuário | `fix-cross-user-data-exposure` (incluir) |
 | BR-LINK-001 | Cota de links sem atomicidade, sem usuário ativo, `productId` não validado | — |
 | BR-MKT-002 | Shopee e Rakuten creditam a conta da plataforma | — (decisão comercial antes) |

@@ -35,6 +35,14 @@ describe('hasForeignLink', () => {
     'abra 185.199.10.20/oferta',
     'chame @canal_golpe',
     '＠canal_golpe',
+    // Link mascarado do Discord com escapes de markdown no endereço.
+    String.raw`[comprar](https:\/\/golpe\.example/x)`,
+    String.raw`[comprar](https:\/\/golpe` + '\u200b' + String.raw`\.example)`,
+    // O invisível some no filtro, mas vai no texto enviado e separa a menção.
+    'oi\u200b@canal_golpe',
+    'oi\u00ad@canal_golpe',
+    // Sem o escape viraria "a@..." (parece e-mail): o texto como veio também é testado.
+    String.raw`a\@canal_golpe`,
   ])('recusa: %s', (text) => {
     expect(hasForeignLink(text, [SHORT])).toBe(true);
   });

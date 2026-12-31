@@ -12,18 +12,6 @@ export type ConnectionCredentialResult = { credential: CredentialFields } | { er
  * campos obrigatórios. NOTION é o ramo final: só vale para ela.
  */
 export function buildConnectionCredential(data: ConnectionFormData): ConnectionCredentialResult {
-  if (data.platform === "WHATSAPP") {
-    if (!data.phoneNumberId || !data.accessToken || !data.to) {
-      return { error: "Informe o Phone Number ID, o Access Token e o número de destino" };
-    }
-    return {
-      credential: {
-        phoneNumberId: data.phoneNumberId,
-        accessToken: data.accessToken,
-        to: data.to,
-      },
-    };
-  }
   // Envio assistido não tem credencial: o backend ignora o campo para essa plataforma.
   if (data.platform === "WHATSAPP_ASSISTED") {
     return { credential: {} };

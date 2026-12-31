@@ -60,6 +60,22 @@ describe("lógica da matriz", () => {
     expect(buildRows(withMode).map((r) => r.key)).toContain("automaticMode");
   });
 
+  it("bots prontos e monitor só viram linha quando algum plano comparado inclui", () => {
+    const none = [base, pro].map((p) => ({ ...p, maxActiveBots: 0, maxMonitors: 0 }));
+    expect(buildRows(none).map((r) => r.key)).not.toContain("readyBots");
+    expect(buildRows(none).map((r) => r.key)).not.toContain("groupMonitor");
+
+    const rows = buildRows([none[0], { ...none[1], maxActiveBots: 5, maxMonitors: 1 }]);
+    expect(rows.find((r) => r.key === "readyBots")?.cells).toEqual([
+      { kind: "bool", value: false },
+      { kind: "limit", value: 5 },
+    ]);
+    expect(rows.find((r) => r.key === "groupMonitor")?.cells).toEqual([
+      { kind: "bool", value: false },
+      { kind: "bool", value: true },
+    ]);
+  });
+
   it("card mostra o que está incluído, o que não está e o aviso único de marketplaces", async () => {
     const withMode = [base, pro].map((p) => ({ ...p, automaticModeEnabled: p.tier === "PRO" }));
     plansApi.mockResolvedValue(withMode);

@@ -22,6 +22,10 @@ interface PlanSeed {
   maxChannelLists: number | null;
   maxChannelListItems: number | null;
   maxSocialConnections: number | null;
+  // Ausente = 0, o padrão da coluna (o plano não inclui).
+  maxActiveBots?: number;
+  maxMonitors?: number;
+  maxMonitorSources?: number;
   // Envios por dia pela Z-API (WhatsApp em grupos). 0 = o plano não usa. Valores PROVISÓRIOS: o dono define (docs/ZAPI_WHATSAPP_GRUPOS.md).
   maxZapiSendsPerDay: number;
   maxMarketplacePreviewsPerMonth: number;
@@ -199,8 +203,9 @@ const planBases: PlanBase[] = [
     maxZapiSendsPerDay: 300,
     maxMarketplacePreviewsPerMonth: 200,
   },
-  // Planos por grupos ativos (#688). Preço e nº de grupos: informados pelo dono em 2026-11-30. TODO o resto é PROVISÓRIO
-  // (copiado do Profissional) e precisa de decisão do dono; monitor de ofertas fica em 0 (padrão da coluna) até lá.
+  // Planos por grupos ativos (#688). Preço e nº de grupos: informados pelo dono em 2026-11-30. Bots prontos no Pro e no
+  // Master e monitor só no Master: pedido do dono em 2026-12-31; as QUANTIDADES são provisórias. TODO o resto também é
+  // PROVISÓRIO (copiado do Profissional).
   {
     tier: 'GRUPOS_START',
     billingCycle: 'MONTHLY',
@@ -252,6 +257,7 @@ const planBases: PlanBase[] = [
     maxChannelLists: 10,
     maxChannelListItems: 30,
     maxSocialConnections: 5,
+    maxActiveBots: 5,
     maxZapiSendsPerDay: 60,
     maxMarketplacePreviewsPerMonth: 200,
   },
@@ -270,12 +276,24 @@ const planBases: PlanBase[] = [
     maxChannelLists: 10,
     maxChannelListItems: 30,
     maxSocialConnections: 10,
+    maxActiveBots: 10,
+    maxMonitors: 1,
+    maxMonitorSources: 5,
     maxZapiSendsPerDay: 60,
     maxMarketplacePreviewsPerMonth: 200,
   },
 ];
 
-const plans: PlanSeed[] = planBases.map((plan) => {
+// Anual dos planos por grupos: 12 mensalidades com 30% de desconto (pedido do dono em 2026-12-31).
+const groupYearly: PlanBase[] = planBases
+  .filter((plan) => plan.tier.startsWith('GRUPOS_'))
+  .map((plan) => ({
+    ...plan,
+    billingCycle: 'YEARLY',
+    priceInCents: Math.round(plan.priceInCents * 12 * 0.7),
+  }));
+
+const plans: PlanSeed[] = [...planBases, ...groupYearly].map((plan) => {
   const [chat, canvasAi, designs] = CHAT_CANVAS_QUOTAS[plan.tier];
   return {
     ...plan,

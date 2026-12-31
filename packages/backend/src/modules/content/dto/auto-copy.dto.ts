@@ -1,4 +1,4 @@
-import { IsUUID } from 'class-validator';
+import { Allow, IsUUID } from 'class-validator';
 import { SocialPlatform } from '../../../../generated/prisma/client';
 import { IsExactlyOneChannelTarget } from './exactly-one-channel-target.decorator';
 
@@ -12,5 +12,6 @@ export class AutoCopyDto {
   @IsExactlyOneChannelTarget()
   connectionId?: string;
 
+  @Allow() // libera no `whitelist`; a validação é a do decorator acima
   platform?: SocialPlatform;
 }

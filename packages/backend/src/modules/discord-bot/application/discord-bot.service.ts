@@ -279,7 +279,7 @@ export class DiscordBotService implements OnModuleInit {
 
   private async handleLogs(discordUserId: string): Promise<DiscordMessageResponse> {
     const user = await this.prisma.user.findUnique({
-      where: { discordUserId },
+      where: { discordUserId, isActive: true },
       select: { role: true },
     });
 

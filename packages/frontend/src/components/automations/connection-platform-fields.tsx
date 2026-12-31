@@ -27,54 +27,6 @@ export function ConnectionPlatformFields({
           {t("connectionNote")}
         </p>
       );
-    case "WHATSAPP":
-      return (
-        <div className="space-y-4 rounded-lg border border-border p-3">
-          <p className="text-xs text-muted-foreground">
-            Use a{" "}
-            <ExternalLink href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started">
-              WhatsApp Cloud API oficial
-            </ExternalLink>{" "}
-            (Meta Business). Não há suporte a automação via WhatsApp Web.
-          </p>
-          <div>
-            <Label htmlFor="phoneNumberId" className="mb-2 block text-sm font-medium">
-              Phone Number ID
-            </Label>
-            <Input
-              id="phoneNumberId"
-              maxLength={32}
-              inputMode="numeric"
-              {...register("phoneNumberId")}
-              disabled={isSaving}
-            />
-          </div>
-          <div>
-            <Label htmlFor="accessToken" className="mb-2 block text-sm font-medium">
-              Access Token
-            </Label>
-            <SecretInput
-              fieldLabel="Access Token"
-              id="accessToken"
-              {...register("accessToken")}
-              disabled={isSaving}
-            />
-          </div>
-          <div>
-            <Label htmlFor="to" className="mb-2 block text-sm font-medium">
-              Número de destino (com DDI)
-            </Label>
-            <Input
-              id="to"
-              maxLength={20}
-              inputMode="numeric"
-              placeholder="5511999999999"
-              {...register("to")}
-              disabled={isSaving}
-            />
-          </div>
-        </div>
-      );
     case "INSTAGRAM":
       return (
         <div className="space-y-4 rounded-lg border border-border p-3">

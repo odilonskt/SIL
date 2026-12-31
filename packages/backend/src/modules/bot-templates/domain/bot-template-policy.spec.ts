@@ -7,6 +7,17 @@ describe('bot-template-policy', () => {
     expect(tiersUpTo('ENTERPRISE')).toHaveLength(5);
   });
 
+  it('plano por grupos vê os bots do Profissional e os do próprio nível', () => {
+    expect(tiersUpTo('GRUPOS_PRO')).toEqual([
+      'FREE',
+      'STARTER',
+      'PRO',
+      'GRUPOS_START',
+      'GRUPOS_PLUS',
+      'GRUPOS_PRO',
+    ]);
+  });
+
   it('STARTER não alcança bot PRO', () => {
     expect(tiersUpTo('STARTER')).not.toContain('PRO');
   });
