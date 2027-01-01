@@ -36,6 +36,12 @@ function renderMenu(role = "USER") {
   );
 }
 
+function openFromSidebar() {
+  act(() => {
+    window.dispatchEvent(new Event(OPEN_COMMAND_MENU));
+  });
+}
+
 describe("CommandMenu", () => {
   it.each(["ctrlKey", "metaKey"])(
     "abre com %s+K e Esc devolve o foco de onde veio",
@@ -55,9 +61,14 @@ describe("CommandMenu", () => {
     }
   );
 
-  it("o botão abre; busca sem acento acha a tela e Enter navega", () => {
+  it("não desenha um segundo botão de busca no topo: quem abre é o menu lateral", () => {
     renderMenu();
-    fireEvent.click(screen.getByRole("button", { name: text.open }));
+    expect(screen.queryByRole("button", { name: text.open })).toBeNull();
+  });
+
+  it("busca sem acento acha a tela e Enter navega", () => {
+    renderMenu();
+    openFromSidebar();
     const input = screen.getByRole("combobox");
     fireEvent.change(input, { target: { value: "relatorios" } });
     expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -77,12 +88,12 @@ describe("CommandMenu", () => {
   it("filtra por papel como o menu lateral", () => {
     const users = pt.Nav.navItems.users;
     const { unmount } = renderMenu("USER");
-    fireEvent.click(screen.getByRole("button", { name: text.open }));
+    openFromSidebar();
     expect(screen.queryByRole("option", { name: users })).toBeNull();
     unmount();
 
     renderMenu("ADMIN");
-    fireEvent.click(screen.getByRole("button", { name: text.open }));
+    openFromSidebar();
     expect(screen.getByRole("option", { name: users })).toBeInTheDocument();
   });
 });

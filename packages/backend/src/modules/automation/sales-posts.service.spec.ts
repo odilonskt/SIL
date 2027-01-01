@@ -51,7 +51,11 @@ describe('SalesPostsService', () => {
   let dispatchQueue: { enqueue: jest.Mock };
   let publisherRegistry: { resolve: jest.Mock };
   let credentialCrypto: { decrypt: jest.Mock };
-  let publishGuard: { assertCadence: jest.Mock; assertDailyCap: jest.Mock };
+  let publishGuard: {
+    assertCadence: jest.Mock;
+    assertDailyCap: jest.Mock;
+    assertNoDuplicate: jest.Mock;
+  };
   let productCheck: { blockReason: jest.Mock };
   let signatures: { resolveForTarget: jest.Mock };
 
@@ -96,6 +100,7 @@ describe('SalesPostsService', () => {
     publishGuard = {
       assertCadence: jest.fn().mockResolvedValue(undefined),
       assertDailyCap: jest.fn().mockResolvedValue(undefined),
+      assertNoDuplicate: jest.fn().mockResolvedValue(undefined),
     };
     signatures = { resolveForTarget: jest.fn().mockResolvedValue('') };
 
@@ -391,6 +396,36 @@ describe('SalesPostsService', () => {
           data: { status: 'SCHEDULED', scheduledAt: expect.any(Date) },
         }),
       );
+    });
+
+    it('rascunho de IA: recusa o mesmo link no mesmo canal dentro da janela (BR-USER-010)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValueOnce({
+        ...draft,
+        apiKeyId: 'key-1',
+        affiliateLinkId: 'link-1',
+      });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+      publishGuard.assertNoDuplicate.mockRejectedValueOnce(new ConflictException('DUPLICATE_POST'));
+
+      await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
+
+      expect(publishGuard.assertNoDuplicate).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ userId: 'user-1', affiliateLinkId: 'link-1' }),
+      );
+      expect(prisma.salesPost.updateMany).not.toHaveBeenCalled();
+      expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('rascunho feito no painel: aprovar não passa pela checagem de repetição', async () => {
+      prisma.salesPost.findFirst
+        .mockResolvedValueOnce({ ...draft, affiliateLinkId: 'link-1' })
+        .mockResolvedValueOnce({ id: 'post-1', targets: [] });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1' }, { id: 'conn-2' }]);
+
+      await service.approve('user-1', 'post-1');
+
+      expect(publishGuard.assertNoDuplicate).not.toHaveBeenCalled();
     });
 
     it('rejeita quando um canal foi desativado/desconectado após o rascunho ter sido criado', async () => {
@@ -1823,6 +1858,26 @@ describe('SalesPostsService', () => {
       prisma.salesPost.findFirst.mockResolvedValue(draft);
       prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', platform: 'TELEGRAM' }]);
     };
+
+    it('rascunho de IA agendado: confere a repetição no horário do envio (BR-USER-010)', async () => {
+      prisma.salesPost.findFirst.mockResolvedValue({
+        ...draft,
+        apiKeyId: 'key-1',
+        affiliateLinkId: 'link-1',
+      });
+      prisma.socialConnection.findMany.mockResolvedValue([{ id: 'conn-1', platform: 'TELEGRAM' }]);
+      prisma.affiliateLink.findFirst.mockResolvedValue({ id: 'link-1' });
+      publishGuard.assertNoDuplicate.mockRejectedValueOnce(new ConflictException('DUPLICATE_POST'));
+      const at = future();
+
+      await expect(service.scheduleDraft('user-1', 'post-1', at)).rejects.toThrow(
+        ConflictException,
+      );
+      expect(publishGuard.assertNoDuplicate).toHaveBeenCalledWith(
+        prisma,
+        expect.objectContaining({ affiliateLinkId: 'link-1', now: at }),
+      );
+    });
 
     it('agenda: CAS em DRAFT, persiste scheduledAt, avalia cadência/teto no horário e enfileira com runAt', async () => {
       mockOwnedDraft();

@@ -291,7 +291,7 @@ export function BillingPage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
