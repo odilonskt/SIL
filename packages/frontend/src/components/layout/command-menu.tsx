@@ -66,7 +66,7 @@ export function CommandMenu() {
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          // Devolve o foco a quem o tinha; aberto pelo atalho sem foco, vai para o botão.
+          // Devolve o foco a quem o tinha.
           const previous = returnFocusRef.current;
           if (
             previous instanceof HTMLElement &&

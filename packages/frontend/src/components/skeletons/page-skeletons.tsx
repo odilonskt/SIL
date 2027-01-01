@@ -368,7 +368,7 @@ export function StepCardsSkeleton({ label }: PageSkeletonProps) {
 
 export function BillingSkeleton({ label }: PageSkeletonProps) {
   return (
-    <SkeletonRegion label={label} className="mx-auto max-w-3xl">
+    <SkeletonRegion label={label} className="mx-auto max-w-5xl">
       <div aria-hidden="true">
         <BreadcrumbLine />
       </div>
@@ -707,14 +707,14 @@ export function AuthFormSkeleton({ label }: PageSkeletonProps) {
 /** Página pública de preços: título centralizado e a grade de cartões de plano. */
 export function PricingSkeleton({ label }: PageSkeletonProps) {
   return (
-    <SkeletonRegion label={label} className="mx-auto max-w-6xl px-gutter py-section">
+    <SkeletonRegion label={label} className="mx-auto max-w-7xl px-gutter py-section">
       <div aria-hidden="true" className="mx-auto flex max-w-2xl flex-col items-center gap-3">
         <Skeleton className="h-9 w-72 max-w-full" />
         <Skeleton className="h-5 w-96 max-w-full" />
       </div>
       <Skeleton aria-hidden="true" className="mx-auto mt-8 h-12 w-48" />
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
           <SkeletonCard key={i} lines={5} />
         ))}
       </div>

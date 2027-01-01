@@ -208,7 +208,7 @@ export function GettingStarted({ guide: { state, retry } }: { readonly guide: Gu
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
                   "flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start",
-                  isCurrent ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border"
+                  isCurrent ? "border-ring bg-primary/10 ring-1 ring-ring" : "border-border"
                 )}
               >
                 <div className="flex items-start gap-3">
