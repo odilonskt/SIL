@@ -26,6 +26,7 @@ interface CouponCardProps {
 export function CouponCard({ coupon, onPlanBlocked }: CouponCardProps) {
   const t = useTranslations("Coupons");
   const fmt = useCouponFormat();
+  const discount = fmt.discount(coupon);
   const [link, setLink] = useState<SharedCouponLink | null>(null);
   const [isSharing, setIsSharing] = useState(false);
   const [error, setError] = useState("");
@@ -52,17 +53,21 @@ export function CouponCard({ coupon, onPlanBlocked }: CouponCardProps) {
           <Badge variant="outline">{MARKETPLACE_LABEL[coupon.marketplace]}</Badge>
           <span className="font-medium">{coupon.title}</span>
         </div>
-        <p className="text-sm text-muted-foreground">{fmt.discount(coupon)}</p>
+        {discount && <p className="text-sm text-muted-foreground">{discount}</p>}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium">{coupon.code}</code>
-          <CopyButton
-            value={coupon.code}
-            label={t("card.copy")}
-            copiedText={t("card.copied", { code: coupon.code })}
-            failedText={t("card.copyFailed")}
-          />
-        </div>
+        {coupon.code && (
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium">
+              {coupon.code}
+            </code>
+            <CopyButton
+              value={coupon.code}
+              label={t("card.copy")}
+              copiedText={t("card.copied", { code: coupon.code })}
+              failedText={t("card.copyFailed")}
+            />
+          </div>
+        )}
 
         <ul className="space-y-1 text-sm text-muted-foreground">
           <li>{t("card.validUntil", { date: fmt.date(coupon.expiresAt) })}</li>
@@ -98,12 +103,14 @@ export function CouponCard({ coupon, onPlanBlocked }: CouponCardProps) {
           <Button type="button" size="sm" onClick={() => void share()} disabled={isSharing}>
             {isSharing ? t("card.sharing") : t("card.share")}
           </Button>
-          <Link
-            href="/automations?preset=cupom"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            {t("card.createPost")}
-          </Link>
+          {coupon.code && (
+            <Link
+              href="/automations?preset=cupom"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              {t("card.createPost")}
+            </Link>
+          )}
         </div>
         <LiveRegion message={link ? t("card.linkReady") : ""} />
       </CardContent>

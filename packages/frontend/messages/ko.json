@@ -1020,7 +1020,12 @@
         "PAUSED": "일시중지"
       },
       "editNamed": "쿠폰 {code} 편집",
-      "deleteNamed": "쿠폰 {code} 삭제"
+      "deleteNamed": "쿠폰 {code} 삭제",
+      "pause": "일시 중지",
+      "resume": "다시 시작",
+      "pauseNamed": "{title} 혜택 일시 중지",
+      "resumeNamed": "{title} 혜택 다시 시작",
+      "statusError": "상태를 변경하지 못했습니다."
     },
     "form": {
       "newTitle": "새 쿠폰",

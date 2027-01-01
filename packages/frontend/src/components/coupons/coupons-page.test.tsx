@@ -57,6 +57,19 @@ describe("CouponsPage", () => {
     expect(screen.getByText(/divulgado com um link de afiliado/)).toBeInTheDocument();
   });
 
+  it("oferta importada sem código não mostra desconto zerado nem campo para copiar", async () => {
+    mockedList.mockResolvedValue([{ ...COUPON, code: null, kind: "OTHER", value: null }]);
+    mockedClicks.mockResolvedValue([]);
+    render(<CouponsPage />);
+
+    expect(await screen.findByText("Verão")).toBeInTheDocument();
+    expect(screen.queryByText(/de desconto/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copiar" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Criar post com este cupom" })
+    ).not.toBeInTheDocument();
+  });
+
   it("filtra por marketplace pedindo ao backend (sem filtrar no cliente)", async () => {
     render(<CouponsPage />);
     await screen.findByText("VERAO10", { selector: "code" });

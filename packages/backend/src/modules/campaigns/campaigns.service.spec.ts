@@ -1104,6 +1104,24 @@ describe('CampaignsService', () => {
         },
       );
 
+      it.each([
+        ['{cupom}', 'SKIPPED'],
+        ['{validade}', 'PUBLISHED'],
+      ])('oferta sem codigo com template %s', async (variable, expected) => {
+        prisma.campaign.findFirst.mockResolvedValue({
+          ...withCouponLink(),
+          template: { body: `{nome} {link} ${variable}` },
+        });
+        prisma.coupon.findMany.mockResolvedValue([
+          { id: 'c1', code: null, kind: 'OTHER', value: null, expiresAt: new Date('2027-01-01') },
+        ]);
+        prisma.salesPost.create.mockResolvedValue({ id: 'p', message: '', status: 'DRAFT' });
+
+        const result = await service.runOnce('user-1', 'camp-1');
+        expect(prisma.salesPost.create).toHaveBeenCalledTimes(expected === 'SKIPPED' ? 0 : 1);
+        if (expected === 'SKIPPED') expect(result).toMatchObject({ reason: 'NO_VALID_COUPON' });
+      });
+
       it('template sem variaveis de cupom segue enviando mesmo com cupom invalido (e leva o aviso: há link de afiliado)', async () => {
         prisma.campaign.findFirst.mockResolvedValue({
           ...withCouponLink(),

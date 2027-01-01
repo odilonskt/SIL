@@ -448,6 +448,21 @@ describe('SalesPostsService', () => {
         expect(dispatchQueue.enqueue).toHaveBeenCalledWith('post-1');
       });
 
+      it('oferta sem código: recusa pelo texto da data de validade', async () => {
+        prisma.salesPost.findFirst.mockResolvedValueOnce({
+          ...withCoupon,
+          message: 'Válido até 01/07/2026',
+        });
+        prisma.affiliateLink.findFirst
+          .mockResolvedValueOnce({
+            coupon: { code: null, expiresAt: new Date('2026-07-01T00:00:00Z') },
+          })
+          .mockResolvedValueOnce(null);
+
+        await expect(service.approve('user-1', 'post-1')).rejects.toThrow(ConflictException);
+        expect(dispatchQueue.enqueue).not.toHaveBeenCalled();
+      });
+
       it('cupom vencido que não aparece no texto não bloqueia', async () => {
         prisma.salesPost.findFirst
           .mockResolvedValueOnce({ ...withCoupon, message: 'Oferta sem cupom' })

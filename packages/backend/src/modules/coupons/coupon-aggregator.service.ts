@@ -75,6 +75,11 @@ export class CouponAggregatorService {
         if (result.coupons.length > 0 && fresh.length === 0) break;
       }
 
+      // Itens recebidos e nenhum reconhecido é mudança de formato, não catálogo vazio: nada é removido.
+      if (counts.fetched > 0 && seen.size === 0) {
+        throw new CouponProviderError('Nenhuma oferta reconhecida na resposta; nada foi removido');
+      }
+
       if (complete) {
         const { count } = await this.prisma.coupon.updateMany({
           where: { providerId: provider.id, removedAt: null, lastValidatedAt: { lt: startedAt } },

@@ -1020,7 +1020,12 @@
         "PAUSED": "Paused"
       },
       "editNamed": "Edit coupon {code}",
-      "deleteNamed": "Delete coupon {code}"
+      "deleteNamed": "Delete coupon {code}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pauseNamed": "Pause offer {title}",
+      "resumeNamed": "Resume offer {title}",
+      "statusError": "Could not change the status."
     },
     "form": {
       "newTitle": "New coupon",

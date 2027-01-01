@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SocialPlatform } from '../../../generated/prisma/client';
+import { activeCouponWhere } from '../coupons/coupon-validity';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { PublicationMessageService } from './publication-message.service';
 import { ContentTemplatesService } from './content-templates.service';
@@ -123,18 +124,17 @@ export class ContentPreviewService {
 
     const affiliateLink = await this.prisma.affiliateLink.findFirst({
       where: { id: affiliateLinkId, userId },
-      include: { product: true, coupon: true },
+      include: { product: true },
     });
     if (!affiliateLink || !affiliateLink.product) {
       throw new NotFoundException('Link de afiliado não encontrado');
     }
 
-    const now = new Date();
-    const coupon = affiliateLink.coupon;
-    const validCoupon =
-      coupon && coupon.status === 'ACTIVE' && coupon.startsAt <= now && coupon.expiresAt > now
-        ? coupon
-        : null;
+    const validCoupon = affiliateLink.couponId
+      ? await this.prisma.coupon.findFirst({
+          where: { id: affiliateLink.couponId, ...activeCouponWhere(new Date()) },
+        })
+      : null;
 
     return {
       product: {

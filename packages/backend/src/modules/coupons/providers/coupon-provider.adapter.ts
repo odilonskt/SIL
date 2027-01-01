@@ -3,6 +3,8 @@ import { CouponProviderKey } from '../../../../generated/prisma/client';
 /** Oferta normalizada. Só o que o provedor informou: nada é calculado nem completado. */
 export interface ProviderCoupon {
   externalId: string;
+  /** Anunciante dono da oferta, no programa do provedor. */
+  advertiserId: string;
   storeName: string | null;
   title: string;
   description: string | null;

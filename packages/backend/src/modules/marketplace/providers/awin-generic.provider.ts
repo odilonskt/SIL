@@ -24,8 +24,9 @@ export class AwinGenericProvider implements MarketplaceProvider {
   generateAffiliateLink({
     productUrl,
     affiliateTag,
+    advertiserId,
   }: AffiliateLinkInput): Promise<AffiliateLinkResult> {
-    return this.awin.generateLink(productUrl, affiliateTag);
+    return this.awin.generateLink(productUrl, affiliateTag, undefined, advertiserId);
   }
 
   async validateProductUrl(): Promise<ProductData> {

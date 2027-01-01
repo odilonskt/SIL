@@ -718,14 +718,16 @@ export class SalesPostsService {
     }
     const link = await this.prisma.affiliateLink.findFirst({
       where: { id: salesPost.affiliateLinkId, userId, couponId: { not: null } },
-      select: { coupon: { select: { code: true } } },
+      select: { coupon: { select: { code: true, expiresAt: true } } },
     });
-    const code = link?.coupon?.code;
-    if (!code) {
+    const coupon = link?.coupon;
+    if (!coupon) {
       return;
     }
+    // Oferta sem código é reconhecida pela data de validade, no formato de `buildTemplateFacts`.
+    const mark = coupon.code ?? coupon.expiresAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
     const texts = [salesPost.message, ...salesPost.targets.map((target) => target.message ?? '')];
-    if (!texts.some((text) => text.includes(code))) {
+    if (!texts.some((text) => text.includes(mark))) {
       return;
     }
     const stillValid = await this.prisma.affiliateLink.findFirst({

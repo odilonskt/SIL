@@ -1020,7 +1020,12 @@
         "PAUSED": "已暂停"
       },
       "editNamed": "编辑优惠券 {code}",
-      "deleteNamed": "删除优惠券 {code}"
+      "deleteNamed": "删除优惠券 {code}",
+      "pause": "暂停",
+      "resume": "恢复",
+      "pauseNamed": "暂停优惠 {title}",
+      "resumeNamed": "恢复优惠 {title}",
+      "statusError": "无法更改状态。"
     },
     "form": {
       "newTitle": "新建优惠券",

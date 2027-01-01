@@ -4,6 +4,7 @@ import {
   createAdminCoupon,
   deleteAdminCoupon,
   listAdminCoupons,
+  updateAdminCoupon,
   type AdminCoupon,
 } from "@/lib/api";
 import { intlMock as mockIntl } from "@/test-utils/intl-mock";
@@ -38,6 +39,7 @@ const COUPON: AdminCoupon = {
   expiresAt: "2099-12-31T12:00:00Z",
   targetUrl: "https://www.amazon.com.br/promo",
   status: "ACTIVE",
+  providerId: null,
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
 };
@@ -57,6 +59,19 @@ describe("AdminCouponsPage", () => {
 
     expect(await screen.findByText("VERAO10")).toBeInTheDocument();
     expect(screen.getByText("Ativo")).toBeInTheDocument();
+  });
+
+  it("oferta importada só pode ser pausada: sem editar nem excluir", async () => {
+    (listAdminCoupons as jest.Mock).mockResolvedValue([
+      { ...COUPON, code: null, kind: "OTHER", value: null, providerId: "p1" },
+    ]);
+    render(<AdminCouponsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Pausar oferta Verão" }));
+
+    await waitFor(() => expect(updateAdminCoupon).toHaveBeenCalledWith("c1", { status: "PAUSED" }));
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
   });
 
   it("403 mostra a mensagem de permissão", async () => {

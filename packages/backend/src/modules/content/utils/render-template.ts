@@ -45,7 +45,7 @@ export class UnknownTemplateVariableError extends Error {
 // ignorada e deixada literal na mensagem.
 const PLACEHOLDER = /\{(\w+)\}/g;
 
-function placeholdersIn(text: string): string[] {
+export function placeholdersIn(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER)].map((m) => m[1]);
 }
 

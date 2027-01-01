@@ -652,6 +652,8 @@ model Coupon {
   createdByAdminId String?
   providerId       String?
   externalId       String?
+  // Anunciante da oferta na Awin: o link da Awin genérica sai com ele, não com o da credencial do cliente.
+  advertiserId     String?
   storeName        String?
   description      String?
   importedAt       DateTime?

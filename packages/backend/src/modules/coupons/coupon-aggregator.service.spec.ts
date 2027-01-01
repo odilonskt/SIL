@@ -4,6 +4,7 @@ import { CouponProviderError, ProviderCoupon } from './providers/coupon-provider
 
 const coupon = (externalId: string): ProviderCoupon => ({
   externalId,
+  advertiserId: '9',
   storeName: 'Loja',
   title: 't',
   description: null,
@@ -116,6 +117,13 @@ describe('CouponAggregatorService.sync', () => {
       error: 'A Awin respondeu 500',
     });
     expect(prisma.couponProvider.update.mock.calls[0][0].data.status).toBe('ERROR');
+  });
+
+  it('nenhum item reconhecido é mudança de formato: falha e não remove o catálogo', async () => {
+    const { svc, prisma, awin } = setup();
+    awin.fetchCoupons.mockResolvedValue({ coupons: [], received: 2, hasMore: false });
+    await expect(svc.sync('AWIN')).rejects.toThrow('Nenhuma oferta reconhecida');
+    expect(prisma.coupon.updateMany).not.toHaveBeenCalled();
   });
 
   it('erro interno não vai para o histórico', async () => {

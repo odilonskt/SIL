@@ -1020,7 +1020,12 @@
         "PAUSED": "متوقفة مؤقتًا"
       },
       "editNamed": "تعديل القسيمة {code}",
-      "deleteNamed": "حذف القسيمة {code}"
+      "deleteNamed": "حذف القسيمة {code}",
+      "pause": "إيقاف مؤقت",
+      "resume": "استئناف",
+      "pauseNamed": "إيقاف العرض {title} مؤقتًا",
+      "resumeNamed": "استئناف العرض {title}",
+      "statusError": "تعذر تغيير الحالة."
     },
     "form": {
       "newTitle": "قسيمة جديدة",

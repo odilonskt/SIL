@@ -391,14 +391,15 @@ export const addChannelListItem = async (id: string, connectionId: string) =>
 export const removeChannelListItem = async (id: string, connectionId: string) =>
   (await api.delete<ChannelList>(`/channel-lists/${id}/items/${connectionId}`)).data;
 
-export type CouponKind = "PERCENT" | "FIXED" | "FREE_SHIPPING";
+/** OTHER só existe em oferta importada: sem valor e, em promoções, sem código. */
+export type CouponKind = "PERCENT" | "FIXED" | "FREE_SHIPPING" | "OTHER";
 export type CouponStatus = "ACTIVE" | "PAUSED";
 
 /** Item de GET /coupons (só cupons ativos e dentro da validade). */
 export interface Coupon {
   id: string;
   marketplace: Marketplace;
-  code: string;
+  code: string | null;
   title: string;
   kind: CouponKind;
   value: number | null;
@@ -410,6 +411,8 @@ export interface Coupon {
 
 /** Linha completa de /admin/coupons. */
 export interface AdminCoupon extends Coupon {
+  /** Preenchido = importada de um provedor: o admin só pausa ou reativa. */
+  providerId: string | null;
   targetUrl: string;
   status: CouponStatus;
   createdAt: string;

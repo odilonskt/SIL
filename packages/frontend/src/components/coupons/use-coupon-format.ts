@@ -13,6 +13,10 @@ export function useCouponFormat() {
     money,
     date: (iso: string) => new Date(iso).toLocaleDateString(locale),
     discount: (c: Pick<Coupon, "kind" | "value">) => {
+      // Oferta importada: o provedor não informa o desconto como número.
+      if (c.kind === "OTHER") {
+        return null;
+      }
       if (c.kind === "FREE_SHIPPING") {
         return t("freeShipping");
       }
