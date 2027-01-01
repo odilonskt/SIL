@@ -22,7 +22,7 @@ export default async function PricingPage() {
       <SiteHeader />
       <main id="conteudo-principal" tabIndex={-1} className="focus:outline-none">
         <section className="py-section">
-          <div className="mx-auto max-w-6xl px-gutter">
+          <div className="mx-auto max-w-7xl px-gutter">
             <div className="mx-auto mb-8 max-w-2xl text-center">
               <h1 className="text-balance text-3xl font-semibold tracking-tight">{t("title")}</h1>
               <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">

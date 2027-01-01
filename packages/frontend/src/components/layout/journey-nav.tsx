@@ -30,8 +30,9 @@ export function JourneyNav() {
 
   return (
     <div className="mb-6 space-y-2">
-      <nav aria-label={tOverview("journey")}>
-        <ol className="grid grid-cols-2 gap-1 sm:inline-flex sm:max-w-full sm:flex-wrap rounded-lg border border-border bg-card p-1 text-sm">
+      {/* Em tela grande o menu lateral já mostra os quatro passos numerados: aqui fica só a trilha. */}
+      <nav aria-label={tOverview("journey")} className="lg:hidden">
+        <ol className="-mx-gutter flex snap-x gap-1 overflow-x-auto px-gutter text-sm [scrollbar-width:none] sm:mx-0 sm:inline-flex sm:max-w-full sm:rounded-lg sm:border sm:border-border sm:bg-card sm:p-1">
           {STEPS.map((step, index) => (
             <li key={step.key}>
               <Link
@@ -39,8 +40,9 @@ export function JourneyNav() {
                 aria-current={group?.key === step.key ? "step" : undefined}
                 className={cn(
                   LINK,
-                  "flex min-h-11 items-center px-3 text-muted-foreground",
-                  group?.key === step.key && "bg-muted font-semibold text-foreground"
+                  "flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border border-border px-4 text-muted-foreground sm:rounded-md sm:border-0 sm:px-3",
+                  group?.key === step.key &&
+                    "border-foreground bg-foreground font-semibold text-background sm:bg-muted sm:text-foreground"
                 )}
               >
                 {index + 1}. {t(`navGroups.${step.key}`)}
