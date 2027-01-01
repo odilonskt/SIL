@@ -56,8 +56,10 @@ const JSON_CONFIG = JSON.stringify(
   2
 );
 
-const CLAUDE_CODE_CONFIG = `claude mcp add affiliate \\
-  --env AFFILIATE_API_KEY=<sua-chave> \\
+// A chave entra por `read -s` (não aparece na tela nem no histórico do terminal) e vai para o comando pela variável.
+const CLAUDE_CODE_CONFIG = `read -rs AFFILIATE_API_KEY  # cole a chave e tecle Enter
+claude mcp add affiliate \\
+  --env AFFILIATE_API_KEY="$AFFILIATE_API_KEY" \\
   --env AFFILIATE_API_URL=${API_URL} \\
   -- node ${SERVER_PATH}`;
 

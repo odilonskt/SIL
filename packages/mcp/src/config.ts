@@ -5,6 +5,8 @@ export interface McpConfig {
   apiUrl: string;
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+
 const configSchema = z.object({
   AFFILIATE_API_KEY: z
     .string({ error: 'AFFILIATE_API_KEY não definida' })
@@ -20,7 +22,16 @@ const configSchema = z.object({
       } catch {
         return false;
       }
-    }, 'AFFILIATE_API_URL deve ser uma URL http(s) válida, ex.: http://127.0.0.1:3001/api/v1'),
+    }, 'AFFILIATE_API_URL deve ser uma URL http(s) válida, ex.: http://127.0.0.1:3001/api/v1')
+    // A chave vai em todo pedido: fora da própria máquina, só por https (BR-SEC-009).
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
+      } catch {
+        return true;
+      }
+    }, 'AFFILIATE_API_URL precisa usar https (http só vale para 127.0.0.1, ::1 ou localhost)'),
 });
 
 export class ConfigError extends Error {}

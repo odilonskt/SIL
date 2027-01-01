@@ -30,8 +30,8 @@ No painel, em **Configurações → Chaves de API**, crie uma chave só para o M
 O painel ainda não permite definir expiração. A API aceita `expiresAt` em `POST /api/v1/api-keys` (sessão logada);
 enquanto o painel não expõe isso, revogue a chave quando parar de usar o MCP.
 
-- Cada chamada de ferramenta conta na cota mensal de requisições do plano e no limite de 60 requisições por minuto
-  da chave. O servidor não repete chamadas automaticamente.
+- Cada chamada de ferramenta conta na cota mensal de requisições do plano e no limite por minuto da chave: 60 em
+  cada consulta e 10 em `create_post_draft`, `publish_post` e `list_channels`. O servidor não repete chamadas automaticamente.
 - Se a chave vazar, revogue-a no painel: as ferramentas passam a responder pedindo uma nova chave.
 
 ## 2. Compile o servidor
@@ -60,8 +60,9 @@ Em desenvolvimento use `127.0.0.1`, não `localhost`: no Windows `localhost` pod
 **Claude Code:**
 
 ```bash
+read -rs AFFILIATE_API_KEY   # cole a chave e tecle Enter: ela não aparece nem fica no histórico
 claude mcp add affiliate \
-  --env AFFILIATE_API_KEY=<sua-chave> \
+  --env AFFILIATE_API_KEY="$AFFILIATE_API_KEY" \
   --env AFFILIATE_API_URL=http://127.0.0.1:3001/api/v1 \
   -- node /caminho/absoluto/para/packages/mcp/dist/index.js
 ```
