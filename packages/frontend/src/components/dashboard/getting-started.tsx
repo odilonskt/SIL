@@ -208,7 +208,7 @@ export function GettingStarted({ guide: { state, retry } }: { readonly guide: Gu
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
                   "flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start",
-                  isCurrent ? "border-primary bg-accent" : "border-border"
+                  isCurrent ? "border-ring bg-primary/10 ring-1 ring-ring" : "border-border"
                 )}
               >
                 <div className="flex items-start gap-3">
@@ -217,28 +217,16 @@ export function GettingStarted({ guide: { state, retry } }: { readonly guide: Gu
                     className={cn(
                       "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
                       isDone && "border-primary bg-primary text-primary-foreground",
-                      !isDone && isCurrent && "border-accent-foreground text-accent-foreground",
+                      !isDone && isCurrent && "border-primary bg-primary text-primary-foreground",
                       !isDone && !isCurrent && "border-border text-muted-foreground"
                     )}
                   >
                     {isDone ? <Check className="size-3.5" /> : index + 1}
                   </span>
                   <div className="space-y-1">
-                    {/* O destaque é neon nos dois temas: texto escuro sobre ele (o foreground do tema escuro é claro). */}
-                    <p
-                      className={cn(
-                        "font-medium",
-                        isCurrent ? "text-accent-foreground" : "text-foreground"
-                      )}
-                    >
-                      {t(`${step.key}.title`)}
-                    </p>
-                    <p
-                      className={cn(
-                        "text-sm",
-                        isCurrent ? "text-accent-foreground" : "text-muted-foreground"
-                      )}
-                    >
+                    {/* O passo atual é um tom leve do neon com borda: o texto segue o do tema e o neon cheio fica no botão. */}
+                    <p className="font-medium text-foreground">{t(`${step.key}.title`)}</p>
+                    <p className="text-sm text-muted-foreground">
                       {t(`${step.key}.hint`)}
                       {locked && !isDone && ` ${tPlan("planUnavailable")}`}
                     </p>
@@ -248,7 +236,10 @@ export function GettingStarted({ guide: { state, retry } }: { readonly guide: Gu
                 {!isDone && (
                   <Link
                     href={locked ? PLANS_HREF : step.href}
-                    className={cn(buttonVariants({ variant: "outline" }), "min-h-11 shrink-0")}
+                    className={cn(
+                      buttonVariants({ variant: isCurrent ? "default" : "outline" }),
+                      "min-h-11 shrink-0"
+                    )}
                   >
                     {locked ? tHome("quickPlans") : t(`${step.key}.cta`)}
                   </Link>

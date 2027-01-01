@@ -155,7 +155,8 @@ function PlanOption({
       ) : (
         <Button
           className="mt-4 w-full"
-          variant={isCurrent || quiet ? "outline" : "default"}
+          // Neon só no plano em destaque (recomendado ou escolhido); os outros ficam em contorno.
+          variant={!isCurrent && !quiet && (plan.recommended || isChosen) ? "default" : "outline"}
           disabled={busy}
           onClick={() => onSubscribe(plan.id)}
         >

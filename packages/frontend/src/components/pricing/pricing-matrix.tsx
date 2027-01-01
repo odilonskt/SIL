@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
+import { Check, Minus } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -227,10 +228,17 @@ export function PricingMatrix() {
               return (
                 <li
                   key={row.key}
-                  className={included ? undefined : "text-muted-foreground line-through"}
+                  className={cn("flex items-start gap-2", !included && "text-muted-foreground")}
                 >
-                  <span className="sr-only">{included ? t("included") : t("notIncluded")}: </span>
-                  {text}
+                  {included ? (
+                    <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                  ) : (
+                    <Minus className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    <span className="sr-only">{included ? t("included") : t("notIncluded")}: </span>
+                    {text}
+                  </span>
                 </li>
               );
             })}

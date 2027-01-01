@@ -15,7 +15,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 export function CommandMenu() {
   const t = useTranslations("CommandMenu");
@@ -23,7 +23,6 @@ export function CommandMenu() {
   const { user } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
@@ -58,22 +57,6 @@ export function CommandMenu() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button
-          ref={triggerRef}
-          type="button"
-          aria-label={t("open")}
-          aria-keyshortcuts="Control+K Meta+K"
-          // Só em tela grande: abaixo disso seria uma segunda lupa ao lado da busca de produtos.
-          className="hidden h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pointer-coarse:h-11 pointer-coarse:min-w-11 lg:inline-flex"
-        >
-          <span className="hidden xl:inline">{t("open")}</span>
-          <kbd aria-hidden="true" className="rounded border border-border px-1.5 text-xs">
-            Ctrl K
-          </kbd>
-        </button>
-      </DialogTrigger>
-
       <DialogContent
         closeLabel={tNav("closeSearch")}
         aria-describedby={undefined}
@@ -83,7 +66,7 @@ export function CommandMenu() {
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          // Devolve o foco a quem o tinha; aberto pelo atalho sem foco, vai para o botão.
+          // Devolve o foco a quem o tinha.
           const previous = returnFocusRef.current;
           if (
             previous instanceof HTMLElement &&
@@ -92,9 +75,12 @@ export function CommandMenu() {
           ) {
             previous.focus();
           } else {
-            triggerRef.current?.focus();
-            // No celular o botão da busca está oculto e a gaveta já fechou: volta ao botão do menu.
-            if (document.activeElement !== triggerRef.current) {
+            // Aberto pelo atalho sem foco: volta à busca do menu lateral; com a gaveta fechada (celular), ao botão do menu.
+            const sidebarSearch = document.querySelector<HTMLElement>(
+              '[data-sidebar="menu-button"][aria-keyshortcuts]'
+            );
+            sidebarSearch?.focus();
+            if (!sidebarSearch || document.activeElement !== sidebarSearch) {
               document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus();
             }
           }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -27,20 +29,29 @@ export function JourneyNav() {
   );
   const group = navGroups.find((g) => g.items.some((i) => i.href === current));
   const item = group?.items.find((i) => i.href === current);
+  const activeRef = useRef<HTMLAnchorElement>(null);
+
+  // No celular a linha rola de lado: o passo atual entra na tela sem mexer na rolagem vertical.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [group?.key]);
 
   return (
-    <div className="mb-6 space-y-2">
-      <nav aria-label={tOverview("journey")}>
-        <ol className="grid grid-cols-2 gap-1 sm:inline-flex sm:max-w-full sm:flex-wrap rounded-lg border border-border bg-card p-1 text-sm">
+    <div className={cn("mb-6 space-y-2", !(group?.key && item) && "lg:mb-0")}>
+      {/* Em tela grande o menu lateral já mostra os quatro passos numerados: aqui fica só a trilha. */}
+      <nav aria-label={tOverview("journey")} className="lg:hidden">
+        <ol className="-mx-gutter flex snap-x scroll-px-gutter gap-1 overflow-x-auto px-gutter py-1 text-sm [scrollbar-width:none] sm:mx-0 sm:inline-flex sm:max-w-full sm:rounded-lg sm:border sm:border-border sm:bg-card sm:p-1">
           {STEPS.map((step, index) => (
             <li key={step.key}>
               <Link
+                ref={group?.key === step.key ? activeRef : undefined}
                 href={step.href}
                 aria-current={group?.key === step.key ? "step" : undefined}
                 className={cn(
                   LINK,
-                  "flex min-h-11 items-center px-3 text-muted-foreground",
-                  group?.key === step.key && "bg-muted font-semibold text-foreground"
+                  "flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border border-border px-4 text-muted-foreground sm:rounded-md sm:border-0 sm:px-3",
+                  group?.key === step.key &&
+                    "border-foreground bg-foreground font-semibold text-background sm:bg-muted sm:text-foreground"
                 )}
               >
                 {index + 1}. {t(`navGroups.${step.key}`)}
