@@ -51,6 +51,20 @@ describe('ApiClient', () => {
     expect(error.message).not.toContain(KEY);
   });
 
+  it('does not follow redirects, so the key never reaches another host', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 302, headers: { Location: 'https://outro.example.com/x' } }));
+
+    const error = await errorOf(clientWith(fetchFn).get('public-api/products'));
+
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn.mock.calls[0][1].redirect).toBe('manual');
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.message).toMatch(/redirecionamento/);
+    expect(error.message).not.toContain(KEY);
+  });
+
   it('includes the API reason on 403 (monthly quota)', async () => {
     const fetchFn = jest
       .fn()

@@ -43,6 +43,10 @@ async function readApiMessage(response: Response): Promise<string | undefined> {
 const UNKNOWN_WRITE_RESULT =
   'Não dá para saber se o post foi criado. Não repita: peça para a pessoa conferir em Automações, no painel.';
 
+// Um redirecionamento não é seguido (a chave iria junto); quem configurou a URL precisa usar o endereço final.
+const REDIRECT_MESSAGE =
+  'A API respondeu com um redirecionamento. Use em AFFILIATE_API_URL o endereço final da API, com https.';
+
 // Cliente fino da API pública. Não repete requisições: um 429 ou uma falha volta como erro para o assistente,
 // para que um agente em loop não consuma a cota sozinho. Nenhuma mensagem inclui a chave.
 export class ApiClient {
@@ -77,6 +81,8 @@ export class ApiClient {
       response = await this.fetchFn(url, {
         ...init,
         headers: { 'X-API-Key': this.apiKey, Accept: 'application/json', ...contentType },
+        // Sem seguir redirecionamento: o fetch repassaria o X-API-Key para o outro endereço.
+        redirect: 'manual',
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {
@@ -88,6 +94,10 @@ export class ApiClient {
         throw new ApiError(`A API não respondeu em ${Math.round(this.timeoutMs / 1000)}s. Tente novamente mais tarde.`);
       }
       throw new ApiError(`Não foi possível conectar à API em ${this.baseUrl}. Verifique AFFILIATE_API_URL e se o servidor está no ar.`);
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      throw new ApiError(REDIRECT_MESSAGE, response.status);
     }
 
     if (!response.ok) {

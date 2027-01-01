@@ -75,8 +75,9 @@ O servidor lê duas variáveis de ambiente, as duas obrigatórias.
 Claude Code:
 
 ```bash
+read -rs AFFILIATE_API_KEY   # cole a chave e tecle Enter: ela não aparece nem fica no histórico
 claude mcp add affiliate \
-  --env AFFILIATE_API_KEY=<sua-chave> \
+  --env AFFILIATE_API_KEY="$AFFILIATE_API_KEY" \
   --env AFFILIATE_API_URL=https://<seu-servidor>/api/v1 \
   -- node /caminho/absoluto/para/packages/mcp/dist/index.js
 ```
@@ -104,7 +105,7 @@ Se faltar uma variável ou a URL for inválida, o servidor encerra na hora e a m
 
 - A chave fica em texto puro no arquivo de configuração do cliente. Use uma chave só para o MCP e revogue-a se o
   arquivo for compartilhado ou o computador mudar de mãos.
-- Cada chamada de ferramenta conta na cota mensal do seu plano e no limite de 60 requisições por minuto da chave.
+- Cada chamada de ferramenta conta na cota mensal do seu plano e no limite por minuto da chave: 60 em cada consulta e 10 ao criar rascunho, publicar ou listar canais.
   O servidor não repete chamadas sozinho.
 - Os dados que o assistente lê passam a fazer parte da conversa com o provedor de IA que você usa.
 

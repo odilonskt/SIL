@@ -509,6 +509,7 @@ export class SalesPostsService {
       id,
       'SCHEDULED',
       salesPost.apiKeyId ? usableConnections : undefined,
+      salesPost.apiKeyId ? salesPost.affiliateLinkId : undefined,
     );
 
     await this.enqueueOrFail(id);
@@ -539,6 +540,7 @@ export class SalesPostsService {
         scheduledAt: true,
         idempotencyKey: true,
         affiliateLinkId: true,
+        apiKeyId: true,
         targets: { select: { connectionId: true, message: true } },
       },
     });
@@ -581,6 +583,14 @@ export class SalesPostsService {
     await this.prisma.$transaction(async (tx) => {
       await lockUserPublishing(tx, userId);
       await this.planAccess.assertCanPublish(userId, tx);
+      if (post.apiKeyId && post.affiliateLinkId) {
+        await this.publishGuard.assertNoDuplicate(tx, {
+          userId,
+          affiliateLinkId: post.affiliateLinkId,
+          targets: connections,
+          now: scheduledAt,
+        });
+      }
       const pacing = await this.planAccess.getChannelPacing(userId);
       await this.publishGuard.assertCadence(tx, {
         userId,
@@ -773,6 +783,7 @@ export class SalesPostsService {
     id: string,
     next: 'SCHEDULED' | 'CANCELED',
     pacedTargets?: { id: string; label: string }[],
+    dedupeLinkId?: string | null,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       // Só no rascunho de IA: o horário do envio, e não o da criação, é o que ocupa o canal nas próximas checagens.
@@ -784,6 +795,15 @@ export class SalesPostsService {
         if (pacedTargets) {
           const when = new Date();
           sendAt = when;
+          // BR-USER-010: dois rascunhos da IA com textos diferentes não podem mandar o mesmo link ao mesmo canal.
+          if (dedupeLinkId) {
+            await this.publishGuard.assertNoDuplicate(tx, {
+              userId,
+              affiliateLinkId: dedupeLinkId,
+              targets: pacedTargets,
+              now: when,
+            });
+          }
           const pacing = await this.planAccess.getChannelPacing(userId);
           await this.publishGuard.assertCadence(tx, {
             userId,
